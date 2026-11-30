@@ -18,6 +18,19 @@ Scenario('within on form @WebDriverIO @Puppeteer @Playwright', async ({ I }) => 
   I.dontSeeCheckboxIsChecked({ css: 'form[name=form1] input[name=first_test_radio]' })
 })
 
+Scenario('wait functions inside within @Playwright', async ({ I }) => {
+  I.amOnPage('/form/wait_enabled')
+  await within('body', async () => {
+    I.waitForEnabled('#text', 2)
+    I.waitForEnabled("//*[@name = 'test']", 2)
+  })
+  I.amOnPage('/info')
+  await within('#grab-multiple', async () => {
+    I.waitNumberOfVisibleElements('a', 3)
+    I.waitNumberOfVisibleElements('//a', 3)
+  })
+})
+
 Scenario('switch iframe manually @WebDriverIO @Puppeteer @Playwright', ({ I }) => {
   I.amOnPage('/iframe')
 

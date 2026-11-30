@@ -1029,6 +1029,12 @@ describe('Playwright', function () {
         .then(() => I.waitForEnabled('#text', 2))
         .then(() => I.click('#button'))
         .then(() => I.see('button was clicked', '#message')))
+
+    it('should keep waiting when the page navigates', async () => {
+      await I.amOnPage('/info')
+      await I.executeScript(() => setTimeout(() => (location.href = '/form/wait_enabled'), 300))
+      await I.waitForEnabled('#text', 5)
+    })
   })
 
   describe('#waitForDisabled', () => {
@@ -1074,6 +1080,59 @@ describe('Playwright', function () {
         .then(() => I.waitForValue('.inputbox', 'Brisbane', 4))
         .then(() => I.seeInField('#text', 'Brisbane'))
         .then(() => I.seeInField('#text2', 'London')))
+  })
+
+  describe('#waitForEnabled #waitForDisabled #waitForValue #waitNumberOfVisibleElements - within block', () => {
+    afterEach(() => I._withinEnd())
+
+    it('should wait for an element to be enabled', async () => {
+      await I.amOnPage('/form/wait_enabled')
+      await I._withinBegin('body')
+      await I.waitForEnabled('#text', 2)
+      await I.waitForEnabled("//*[@name = 'test']", 2)
+    })
+
+    it('should wait for an element to be disabled', async () => {
+      await I.amOnPage('/form/wait_disabled')
+      await I._withinBegin('body')
+      await I.waitForDisabled('#text', 1)
+      await I.waitForDisabled("//*[@name = 'test']", 1)
+    })
+
+    it('should wait for a value', async () => {
+      await I.amOnPage('/form/wait_value')
+      await I._withinBegin('body')
+      await I.waitForValue('#text', 'Brisbane', 2.5)
+      await I.waitForValue('//input[@name = "test"]', 'Brisbane', 2.5)
+    })
+
+    it('should wait for a number of visible elements inside the within element', async () => {
+      await I.amOnPage('/info')
+      await I._withinBegin('#grab-multiple')
+      await I.waitNumberOfVisibleElements('a', 3)
+      await I.waitNumberOfVisibleElements('//a', 3)
+    })
+
+    it('should not find elements outside the within element', async () => {
+      await I.amOnPage('/info')
+      await I._withinBegin('#grab-multiple')
+      let err
+      try {
+        await I.waitForValue('input[name="rus"]', 'Верно', 0.1)
+      } catch (e) {
+        err = e
+      }
+      expect(err).to.exist
+      expect(err.message).to.include('element (input[name="rus"]) is not in DOM or there is no element(input[name="rus"]) with value "Верно" after 0.1 sec')
+    })
+
+    it('should wait inside a frame', async () => {
+      await I.amOnPage('/iframe')
+      await I._withinBegin({ frame: '#number-frame-1234' })
+      await I.waitForEnabled('input[name="rus"]')
+      await I.waitForValue('//input[@name = "rus"]', 'Верно')
+      await I.waitNumberOfVisibleElements('#grab-multiple > a', 3)
+    })
   })
 
   describe('#waitForText timeout fix', () => {
