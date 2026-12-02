@@ -51,6 +51,39 @@ expectType<void>(customClass._afterSuite())
 
 expectType<void>(customClass._useTo())
 
+class AsyncHooksHelper extends Helper {
+  async _init() {
+    expectType<void | Promise<void>>(super._init())
+  }
+  async _before(test?: Mocha.Test) {
+    expectType<void | Promise<void>>(super._before(test))
+  }
+  async _after(test?: Mocha.Test) {
+    expectType<void | Promise<void>>(super._after(test))
+  }
+  async _passed(test: Mocha.Test) {
+    expectType<void | Promise<void>>(super._passed(test))
+  }
+  async _failed(test: Mocha.Test) {
+    expectType<void | Promise<void>>(super._failed(test))
+  }
+  async _beforeStep(step: CodeceptJS.Step) {
+    expectType<void | Promise<void>>(super._beforeStep(step))
+  }
+  async _afterStep(step: CodeceptJS.Step) {
+    expectType<void | Promise<void>>(super._afterStep(step))
+  }
+  async _beforeSuite(suite: Mocha.Suite) {
+    expectType<void | Promise<void>>(super._beforeSuite(suite))
+  }
+  async _afterSuite(suite: Mocha.Suite) {
+    expectType<void | Promise<void>>(super._afterSuite(suite))
+  }
+  async _finishTest(suite: Mocha.Suite) {
+    expectType<void | Promise<void>>(super._finishTest(suite))
+  }
+}
+
 class CapableHelper extends Helper {
   capabilities: CodeceptJS.HelperCapabilities = { screenshot: true, video: false, trace: false, aria: true }
 }

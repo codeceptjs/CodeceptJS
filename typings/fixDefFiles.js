@@ -44,5 +44,6 @@ function modifyContent(content) {
     .replace(/    type LightpandaConfig = {/, '    // @ts-ignore\n' + '    type LightpandaConfig = {')
     .replace(/    type MoliConfig = {/, '    // @ts-ignore\n' + '    type MoliConfig = {')
     .replace(/    type KitesurfConfig = {/, '    // @ts-ignore\n' + '    type KitesurfConfig = {')
+    .replace(/( {8}protected _(?:init|before|after|passed|failed|beforeStep|afterStep|beforeSuite|afterSuite|finishTest)\([^)]*\)): void;/g, '$1: void | Promise<void>;')
   return modifiedContent
 }
