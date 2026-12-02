@@ -15,8 +15,6 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-22.04
-    strategy:
-      matrix: {}
     steps:
       - uses: actions/checkout@v6
       - name: Use Node.js
