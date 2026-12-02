@@ -109,7 +109,7 @@
     "cheerio": "^1.0.0",
     "chokidar": "^5.0.0",
     "commander": "15.0.0",
-    "cross-spawn": "7.0.6",
+    "cross-spawn": "7.1.2",
     "css-to-xpath": "0.1.0",
     "csstoxpath": "1.6.0",
     "envinfo": "7.21.0",
