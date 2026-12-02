@@ -1058,21 +1058,21 @@ export function tests() {
 
     it('should see text copied to the clipboard', async () => {
       await I.click('#copy')
-      await I.see('copied')
+      await I.waitForText('copied')
       await I.seeInClipboard('Copy')
       await I.seeClipboardEquals('Copy me')
     })
 
     it('should grab text from the clipboard', async () => {
       await I.click('#copy')
-      await I.see('copied')
+      await I.waitForText('copied')
       const clipboard = await I.grabFromClipboard()
       assert.equal(clipboard, 'Copy me')
     })
 
     it('should not see text which was not copied', async () => {
       await I.click('#copy')
-      await I.see('copied')
+      await I.waitForText('copied')
       let err
       try {
         await I.seeInClipboard('Paste me')
@@ -1085,7 +1085,7 @@ export function tests() {
 
     it('should clear the clipboard', async () => {
       await I.click('#copy')
-      await I.see('copied')
+      await I.waitForText('copied')
       await I.seeClipboardEquals('Copy me')
       await I.clearClipboard()
       await I.seeClipboardEquals('')
@@ -1618,7 +1618,7 @@ export function tests() {
       await I.amOnPage('/form/file')
       await I.attachFile('#avatar', 'app/avatar.jpg')
       await I.click('Submit')
-      await I.see('Thank you')
+      await I.waitForText('Thank you')
       expect(formContents().files).to.have.key('avatar')
       expect(formContents().files.avatar.name).to.eql('avatar.jpg')
       expect(formContents().files.avatar.type).to.eql('image/jpeg')
@@ -1631,7 +1631,7 @@ export function tests() {
       await I.amOnPage('/form/file')
       await I.attachFile('Avatar', 'app/avatar.jpg')
       await I.click('Submit')
-      await I.see('Thank you')
+      await I.waitForText('Thank you')
       expect(formContents().files).to.have.key('avatar')
       expect(formContents().files.avatar.name).to.eql('avatar.jpg')
       expect(formContents().files.avatar.type).to.eql('image/jpeg')
