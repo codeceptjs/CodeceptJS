@@ -618,10 +618,9 @@ describe('CodeceptJS Workers Runner', function () {
     if (!semver.satisfies(process.version, '>=11.7.0')) this.skip('not for node version')
     const outputDir = path.join(codecept_dir, 'output', 'testomatio-multiple')
     fs.rmSync(outputDir, { recursive: true, force: true })
-    const htmlDir = path.join(outputDir, 'html')
     const nodePath = fs.mkdtempSync(path.join(os.tmpdir(), 'cjs-node-path-'))
     fs.symlinkSync(path.join(__dirname, '../..'), path.join(nodePath, 'codeceptjs'), 'dir')
-    const env = { ...process.env, NODE_PATH: nodePath, TESTOMATIO_HTML_REPORT_SAVE: '1', TESTOMATIO_HTML_REPORT_FOLDER: htmlDir }
+    const env = { ...process.env, NODE_PATH: nodePath, TESTOMATIO_HTML_REPORT_SAVE: '1' }
     delete env.TESTOMATIO
 
     exec(`${codecept_run_glob('codecept.workers-testomatio-multiple.conf.js')} 2 dev --by suite`, { env }, (err, stdout) => {
@@ -630,16 +629,18 @@ describe('CodeceptJS Workers Runner', function () {
       expect(err).toEqual(null)
 
       const reports = fs.readdirSync(outputDir, { recursive: true }).filter(file => file.endsWith('testomatio-report.html'))
-      expect(reports).toHaveLength(1)
-      const html = fs.readFileSync(path.join(outputDir, reports[0]), 'utf8')
-      const entries = new Set([...html.matchAll(/"rid":"[^"]*@(dev_\w+)"[^{}]*?"title":"([^"]*)","suite_title":"([^"]*)"/g)].map(([, run, title, suite]) => `${run} ${suite}: ${title}`))
-      const expected = []
+      expect(reports).toHaveLength(2)
       for (const run of ['dev_chromium1', 'dev_webkit1']) {
+        const reportFile = path.join(outputDir, run, 'report', 'testomatio-report.html')
+        expect(fs.existsSync(reportFile)).toEqual(true)
+        const html = fs.readFileSync(reportFile, 'utf8')
+        const entries = new Set([...html.matchAll(/"rid":"[^"]*@(dev_\w+)"[^{}]*?"title":"([^"]*)","suite_title":"([^"]*)"/g)].map(([, rid, title, suite]) => `${rid} ${suite}: ${title}`))
+        const expected = []
         for (const suite of ['MultipleBrowsersSuiteA', 'MultipleBrowsersSuiteB']) {
           expected.push(`${run} ${suite}: scenario 1`, `${run} ${suite}: scenario 2`)
         }
+        expect([...entries].sort()).toEqual(expected)
       }
-      expect([...entries].sort()).toEqual(expected)
       done()
     })
   })
