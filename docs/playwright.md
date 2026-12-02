@@ -126,7 +126,7 @@ export const config = {
 }
 ```
 
-Set `APP_URL` to an address that the remote browser can reach. Pass the complete browser-level WebSocket URL as `CDP_ENDPOINT`, including any path and query string. Keep URLs that contain credentials in a secret store. For an example of a hosted service that issues such an endpoint, see the [Cloudbrowser connection guide](https://cloudbrowser.tv/docs/connections).
+Set `APP_URL` to an address that the remote browser can reach. Pass the complete browser-level WebSocket URL as `CDP_ENDPOINT`, including any path and query string. Keep URLs that contain credentials in a secret store.
 
 In this example, `restart: 'browser'` reconnects for each scenario and CodeceptJS opens a fresh test context. The test context is separate from the browser's existing tabs and profile state. Use [`storageState`](#reusing-auth-state-storagestate) to start scenarios with test authentication. Manage the hosted browser's lifetime separately.
 
