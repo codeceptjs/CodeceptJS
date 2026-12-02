@@ -106,6 +106,30 @@ It will wait for a small amount of time (100ms) by default after each user actio
 
 > ▶ More options are listed in [helper reference](https://codecept.io/helpers/playwright/).
 
+### Connect to an existing Chromium browser over CDP
+
+Set `cdpConnection: true` when your endpoint speaks the [Chrome DevTools Protocol](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp). Put the endpoint under `chromium.browserWSEndpoint`.
+
+```js
+export const config = {
+  helpers: {
+    Playwright: {
+      url: process.env.APP_URL,
+      browser: 'chromium',
+      restart: 'browser',
+      chromium: {
+        browserWSEndpoint: process.env.CDP_ENDPOINT,
+        cdpConnection: true,
+      },
+    },
+  },
+}
+```
+
+Set `APP_URL` to an address that the remote browser can reach. Pass the complete browser-level WebSocket URL as `CDP_ENDPOINT`, including any path and query string. Keep URLs that contain credentials in a secret store.
+
+In this example, `restart: 'browser'` reconnects for each scenario and CodeceptJS opens a fresh test context. The test context is separate from the browser's existing tabs and profile state. Use [`storageState`](#reusing-auth-state-storagestate) to start scenarios with test authentication. Manage the hosted browser's lifetime separately.
+
 ## Writing Tests
 
 Additional CodeceptJS tests should be created with `gt` command:
