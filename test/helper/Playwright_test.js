@@ -1367,6 +1367,29 @@ describe('Playwright', function () {
         .then(() => I.dontSee('Iframe test', 'h1'))
         .then(() => I.switchTo())
         .then(() => I.see('Iframe test', 'h1')))
+
+    it('should grab text from the current frame', async () => {
+      await I.amOnPage('/iframe')
+      await I.switchTo('iframe')
+      const text = await I.grabTextFrom('h1')
+      assert.include(text, 'Information')
+      assert.notInclude(text, 'Iframe test')
+    })
+  })
+
+  describe('#fillField with hidden fields', () => {
+    it('should fill the visible field when a hidden field has the same label', async () => {
+      await I.amOnPage('/form/hidden_fields')
+      await I.fillField('Email', 'test@example.com')
+      await I.seeInField('#visible-email', 'test@example.com')
+      assert.equal(await I.grabValueFrom('#hidden-email'), '')
+    })
+
+    it('should append to the visible field when a hidden field has the same label', async () => {
+      await I.amOnPage('/form/hidden_fields')
+      await I.appendField('Email', '@example.com')
+      await I.seeInField('#visible-email', '@example.com')
+    })
   })
 
   describe('#dragSlider', () => {
