@@ -2,7 +2,9 @@
 // - Before parsing JS file, change class name and remove configuration already exported
 // - For each method set by default 'Promise<any>' if there is no returns tag or if the returns tag doesn't handle a promise
 
-const isHelper = path => path.includes('docs/build')
+const { sep } = require('node:path')
+
+const isHelper = filePath => filePath.split(sep).join('/').includes('docs/build')
 const isDocumentedMethod = doclet => doclet.undocumented !== true && doclet.kind === 'function' && doclet.scope === 'instance'
 const shouldOverrideReturns = doclet => !doclet.returns || !doclet.returns[0].type || !doclet.returns[0].type.names[0].includes('Promise')
 
