@@ -465,6 +465,31 @@ declare namespace CodeceptJS {
     y: number
   }
 
+  // types of Playwright used in the JSDoc of the helper Playwright
+  type PlaywrightConsoleMessage = import('playwright').ConsoleMessage
+  type PlaywrightURLMatcher = Parameters<import('playwright').Page['waitForURL']>[0]
+  type PlaywrightRequestMatcher = Parameters<import('playwright').Page['waitForRequest']>[0]
+  type PlaywrightResponseMatcher = Parameters<import('playwright').Page['waitForResponse']>[0]
+  type PlaywrightRouteURL = Parameters<import('playwright').BrowserContext['route']>[0]
+  type PlaywrightRouteHandler = Parameters<import('playwright').BrowserContext['route']>[1]
+  type PlaywrightClickOptions = Parameters<import('playwright').Locator['click']>[0]
+  type PlaywrightDragAndDropOptions = Parameters<import('playwright').Page['dragAndDrop']>[2]
+  type PlaywrightWaitForURLOptions = Parameters<import('playwright').Page['waitForURL']>[1]
+  type PlaywrightWaitForNavigationOptions = Parameters<import('playwright').Page['waitForNavigation']>[0]
+
+  // properties of the helper Playwright, set when the browser starts
+  interface Playwright {
+    readonly browser: import('playwright').Browser
+    readonly browserContext: import('playwright').BrowserContext
+    readonly page: import('playwright').Page
+  }
+
+  interface PlaywrightTs {
+    readonly browser: import('playwright').Browser
+    readonly browserContext: import('playwright').BrowserContext
+    readonly page: import('playwright').Page
+  }
+
   /**
    * Features an acting helper supports. Plugins read them to decide what to capture.
    * `null` means the value is detected at runtime.

@@ -239,11 +239,13 @@ expectType<CodeceptJS.StepPromise>(wd.seeNumberOfVisibleElements('div', num))
 
 expectError(wd.seeCssPropertiesOnElements())
 expectError(wd.seeCssPropertiesOnElements('div'))
-expectType<CodeceptJS.StepPromise>(wd.seeCssPropertiesOnElements('div', str))
+expectType<CodeceptJS.StepPromise>(wd.seeCssPropertiesOnElements('div', { color: str }))
+expectError(wd.seeCssPropertiesOnElements('div', str))
 
 expectError(wd.seeAttributesOnElements())
 expectError(wd.seeAttributesOnElements('div'))
-expectType<CodeceptJS.StepPromise>(wd.seeAttributesOnElements('div', str))
+expectType<CodeceptJS.StepPromise>(wd.seeAttributesOnElements('div', { href: str }))
+expectError(wd.seeAttributesOnElements('div', str))
 
 expectError(wd.seeInCurrentUrl())
 expectType<CodeceptJS.StepPromise>(wd.seeInCurrentUrl(str))
@@ -444,7 +446,7 @@ expectType<Promise<string[]>>(wd.grabAttributeFromAll('div', 'style'))
 
 expectError(wd.grabAttributeFrom())
 expectError(wd.grabAttributeFrom('div'))
-expectType<Promise<string>>(wd.grabAttributeFrom('div', 'style'))
+expectType<Promise<string | null>>(wd.grabAttributeFrom('div', 'style'))
 
 expectType<Promise<string>>(wd.grabTitle())
 
@@ -457,8 +459,8 @@ expectType<Promise<string>>(wd.grabCurrentUrl())
 expectError(wd.grabNumberOfVisibleElements())
 expectType<Promise<number>>(wd.grabNumberOfVisibleElements('div'))
 
-expectType<Promise<any>>(wd.grabCookie())
-expectType<Promise<any>>(wd.grabCookie('name'))
+expectType<Promise<CodeceptJS.Cookie[]>>(wd.grabCookie())
+expectType<Promise<CodeceptJS.Cookie | undefined>>(wd.grabCookie('name'))
 
 expectType<Promise<string>>(wd.grabPopupText())
 
