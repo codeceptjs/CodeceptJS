@@ -45,5 +45,15 @@ function modifyContent(content) {
     .replace(/    type MoliConfig = {/, '    // @ts-ignore\n' + '    type MoliConfig = {')
     .replace(/    type KitesurfConfig = {/, '    // @ts-ignore\n' + '    type KitesurfConfig = {')
     .replace(/( {8}protected _(?:init|before|after|passed|failed|beforeStep|afterStep|beforeSuite|afterSuite|finishTest)\([^)]*\)): void;/g, '$1: void | Promise<void>;')
+    // overloads, JSDoc cannot declare them
+    .replace(/( {8})grabCookie\(name\?: string\): Promise<any>;/g, '$1grabCookie(): Promise<Cookie[]>;\n$1grabCookie(name: string): Promise<Cookie | undefined>;')
+    .replace(
+      /( {8})grabElementBoundingRect\(locator: LocatorOrString, elementSize\?: string\): Promise<DOMRect> \| Promise<number>;/g,
+      "$1grabElementBoundingRect(locator: LocatorOrString): Promise<DOMRect>;\n$1grabElementBoundingRect(locator: LocatorOrString, elementSize: 'x' | 'y' | 'width' | 'height'): Promise<number>;",
+    )
+    .replace(
+      /( {8})executeScript\(fn: string \| \(\(\.\.\.params: any\[\]\) => any\), arg\?: any\): Promise<any>;/g,
+      '$1executeScript<T>(fn: (arg?: any) => T | Promise<T>, arg?: any): Promise<T>;\n$1executeScript(fn: string, arg?: any): Promise<any>;',
+    )
   return modifiedContent
 }
