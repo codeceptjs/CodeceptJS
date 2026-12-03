@@ -65,7 +65,7 @@ Type: [object][8]
 *   `getPageTimeout` **[number][17]?** config option to set maximum navigation time in milliseconds.
 *   `waitForTimeout` **[number][17]?** default wait* timeout in ms. Default: 1000.
 *   `basicAuth` **[object][8]?** the basic authentication to pass to base url. Example: {username: 'username', password: 'password'}
-*   `windowSize` **[string][7]?** default window size. Set a dimension like `640x480`.
+*   `windowSize` **[string][7]?** default window size. Set a dimension like `640x480`. A device emulated with `emulate` or in a session keeps its own viewport.
 *   `colorScheme` **(`"dark"` | `"light"` | `"no-preference"`)?** default color scheme. Possible values: `dark` | `light` | `no-preference`.
 *   `userAgent` **[string][7]?** user-agent string.
 *   `locale` **[string][7]?** locale string. Example: 'en-GB', 'de-DE', 'fr-FR', ...
