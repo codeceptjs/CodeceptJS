@@ -46,6 +46,8 @@ CLI examples:
 
 > ℹ When running with `run-workers`, steps are serialized between processes and substep nesting is flattened.
 
+> ℹ When running with `run-rerun`, the report shows the last run.
+
 ### Parameters
 
 *   `config` **any**  
