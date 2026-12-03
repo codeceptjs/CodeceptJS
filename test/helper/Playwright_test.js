@@ -17,7 +17,7 @@ import Playwright from '../../lib/helper/Playwright.js'
 import AssertionFailedError from '../../lib/assert/error.js'
 import * as webApiTests from './webapi.js'
 import FileSystem from '../../lib/helper/FileSystem.js'
-import { deleteDir } from '../../lib/utils.js'
+import { deepClone, deepMerge, deleteDir } from '../../lib/utils.js'
 import Secret from '../../lib/secret.js'
 import storeModule from '../../lib/store.js'
 import Container from '../../lib/container.js'
@@ -1757,8 +1757,79 @@ describe('Playwright - Emulation', () => {
 
   it('should open page as iPhone ', async () => {
     await I.amOnPage('/')
-    const width = await I.executeScript('window.innerWidth')
+    // layout width of a mobile page without a viewport meta tag
+    const width = await I.executeScript('document.documentElement.clientWidth')
     assert.equal(width, 980)
+    // the device keeps its screen, `windowSize` does not apply
+    const screenWidth = await I.executeScript('screen.width')
+    assert.equal(screenWidth, devices['iPhone 6'].viewport.width)
+  })
+})
+
+describe('Playwright - windowSize, device emulation and video size', function () {
+  this.timeout(35000)
+
+  const iPhone = devices['iPhone 6']
+  const videoDir = path.join(__dirname, '../data/output/video-size')
+  let helper
+  let contextOptions
+
+  // starts a test with the config of the helper and the config of the test, and records the options of new browser contexts
+  async function startTest(helperConfig = {}, testConfig = {}) {
+    helper = new Playwright({ url: siteUrl, browser: 'chromium', show: false, restart: 'context', windowSize: '500x700', video: true, recordVideo: { dir: videoDir }, ...helperConfig })
+    await helper._init()
+    await helper._beforeSuite()
+    contextOptions = []
+    const newContext = helper.browser.newContext.bind(helper.browser)
+    helper.browser.newContext = options => {
+      contextOptions.push(options)
+      return newContext(options)
+    }
+    // as Scenario().config() does
+    helper._setConfig(deepMerge(deepClone(helper.options), testConfig))
+    await helper._before()
+  }
+
+  afterEach(async () => {
+    await helper._after()
+    await helper._afterSuite()
+    deleteDir(videoDir)
+  })
+
+  it('should set the viewport of windowSize and record videos in its size', async () => {
+    await startTest()
+    expect(helper.page.viewportSize()).to.deep.equal({ width: 500, height: 700 })
+    expect(contextOptions[0].recordVideo).to.deep.equal({ dir: videoDir, size: { width: 500, height: 700 } })
+  })
+
+  it('should keep the viewport of a device from the config of the helper', async () => {
+    await startTest({ emulate: iPhone })
+    expect(helper.page.viewportSize()).to.deep.equal(iPhone.viewport)
+    expect(contextOptions[0].recordVideo.size).to.deep.equal(iPhone.viewport)
+  })
+
+  it('should keep the viewport of a device from the config of a test', async () => {
+    await startTest({}, { emulate: iPhone })
+    expect(helper.page.viewportSize()).to.deep.equal(iPhone.viewport)
+    expect(contextOptions[0].recordVideo.size).to.deep.equal(iPhone.viewport)
+  })
+
+  it('should keep the viewport of a device from the config of a session', async () => {
+    await startTest()
+    await helper._session().start('mobile', iPhone)
+    expect(helper.page.viewportSize()).to.deep.equal(iPhone.viewport)
+    expect(contextOptions[1].recordVideo.size).to.deep.equal(iPhone.viewport)
+    expect(helper.contextOptions).to.not.have.property('viewport')
+  })
+
+  it('should record videos in the configured size', async () => {
+    await startTest({ emulate: iPhone, recordVideo: { dir: videoDir, size: { width: 400, height: 600 } } })
+    expect(contextOptions[0].recordVideo.size).to.deep.equal({ width: 400, height: 600 })
+  })
+
+  it('should leave the size of videos to Playwright without windowSize', async () => {
+    await startTest({ windowSize: undefined })
+    expect(contextOptions[0].recordVideo).to.deep.equal({ dir: videoDir })
   })
 })
 
