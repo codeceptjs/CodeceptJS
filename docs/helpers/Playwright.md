@@ -74,12 +74,12 @@ Type: [object][8]
 *   `firefox` **[object][8]?** pass additional firefox options
 *   `electron` **[object][8]?** (pass additional electron options
 *   `channel` **any?** (While Playwright can operate against the stock Google Chrome and Microsoft Edge browsers available on the machine. In particular, current Playwright version will support Stable and Beta channels of these browsers. See [Google Chrome & Microsoft Edge][47].
-*   `ignoreLog` **[Array][9]<[string][7]>?** An array with console message types that are not logged to debug log. Default value is `['warning', 'log']`. E.g. you can set `[]` to log all messages. See all possible [values][48].
+*   `ignoreLog` **[Array][10]<[string][7]>?** An array with console message types that are not logged to debug log. Default value is `['warning', 'log']`. E.g. you can set `[]` to log all messages. See all possible [values][48].
 *   `ignoreHTTPSErrors` **[boolean][26]?** Allows access to untrustworthy pages, e.g. to a page with an expired certificate. Default value is `false`
 *   `bypassCSP` **[boolean][26]?** bypass Content Security Policy or CSP
 *   `highlightElement` **[boolean][26]?** highlight the interacting elements. Default: false. Note: only activate under verbose mode (--verbose).
 *   `visibleLocator` **[boolean][26]?** append [`visible()`][49] to locators, so only visible elements are matched. Requires Playwright 1.63 or newer. Switch it off for a single step with `stepOpts({ visibleLocator: false })`. Not applied to `dragAndDrop`, which passes selectors to Playwright directly, nor to steps that must reach hidden elements: `grab*` methods, `scrollTo`, `seeElementInDOM`, `dontSeeElementInDOM` and `seeNumberOfElements`. When enabled, a locator matching only hidden elements fails as "element not found" instead of timing out on actionability, `strict` mode ignores hidden duplicates, and elements hidden by CSS (like a custom checkbox built on a visually hidden `input`) are no longer found.
-*   `blockResources` **[Array][9]<[string][7]>?** resource types to skip loading: `'image'`, `'media'`, `'font'`, `'stylesheet'`. Matching requests are aborted before they reach the network.
+*   `blockResources` **[Array][10]<[string][7]>?** resource types to skip loading: `'image'`, `'media'`, `'font'`, `'stylesheet'`. Matching requests are aborted before they reach the network.
 *   `instantAnimations` **[boolean][26]?** run CSS transitions, CSS animations and Web Animations 1000 times faster, so a click waits for a moving element for one frame instead of the whole animation. `transitionend` and `animationend` still fire. Chromium only. Timers and JS-driven animations keep their speed. Not applied inside cross-origin iframes that Chromium runs in a separate process.
 *   `recordHar` **[object][8]?** record HAR and will be saved to `output/har`. See more of [HAR options][3].
 *   `testIdAttribute` **[string][7]?** locate elements based on the testIdAttribute. See more of [locate by test id][50].
@@ -411,7 +411,7 @@ I.blockTraffic(['http://example.com/css/style.css', 'http://example.com/css/*.cs
 
 #### Parameters
 
-*   `urls` **([string][7] | [Array][9] | [RegExp][10])** URL or a list of URLs to block . URL can contain * for wildcards. Example: [https://www.example.com][11]** to block all traffic for that domain. Regexp are also supported.
+*   `urls` **([string][7] | [RegExp][9] | [Array][10]<([string][7] | [RegExp][9])>)** URL or a list of URLs to block . URL can contain * for wildcards. Example: [https://www.example.com][11]** to block all traffic for that domain. Regexp are also supported.
 
 ### blur
 
@@ -562,7 +562,7 @@ I.click({role: 'button', name: 'Submit'});
 
 *   `locator` **([string][7] | [object][8])** (optional, `'//body'` by default) clickable link or button located by text, or any element located by CSS|XPath|strict locator. 
 *   `context` **([string][7]? | [object][8] | null)** (optional, `null` by default) element to search in CSS|XPath|Strict locator. 
-*   `options` **any?** [Additional options][16] for click available as 3rd argument. 
+*   `options` **PlaywrightClickOptions?** [Additional options][16] for click available as 3rd argument. 
 
 #### Examples
 
@@ -739,7 +739,7 @@ I.dontSeeFileDownloaded('*.pdf');
 
 #### Parameters
 
-*   `fileName` **([string][7] | [RegExp][10])?** file name, glob pattern or regular expression. Matches any file when omitted.
+*   `fileName` **([string][7] | [RegExp][9])?** file name, glob pattern or regular expression. Matches any file when omitted.
 
 Returns **void** automatically synchronized promise through #recorder
 
@@ -820,7 +820,7 @@ I.dontSeeTraffic({ name: 'Unexpected API Call of "user" endpoint', url: /api.exa
 *   `opts` **[Object][8]** options when checking the traffic network.
 
     *   `opts.name` **[string][7]** A name of that request. Can be any value. Only relevant to have a more meaningful error message in case of fail.
-    *   `opts.url` **([string][7] | [RegExp][10])** Expected URL of request in network traffic. Can be a string or a regular expression.
+    *   `opts.url` **([string][7] | [RegExp][9])** Expected URL of request in network traffic. Can be a string or a regular expression.
 
 Returns **void** automatically synchronized promise through #recorder
 
@@ -862,7 +862,7 @@ I.dragAndDrop('#dragHandle', '#container');
 
 *   `srcElement` **([string][7] | [object][8])** located by CSS|XPath|strict locator.
 *   `destElement` **([string][7] | [object][8])** located by CSS|XPath|strict locator.
-*   `options` **any?** [Additional options][18] can be passed as 3rd argument.
+*   `options` **PlaywrightDragAndDropOptions?** [Additional options][18] can be passed as 3rd argument.
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
 
@@ -1047,7 +1047,7 @@ let hint = await I.grabAttributeFrom('#tooltip', 'title');
 *   `locator` **([string][7] | [object][8])** element located by CSS|XPath|strict locator.
 *   `attr` **[string][7]** attribute name.
 
-Returns **[Promise][20]<[string][7]>** attribute value
+Returns **[Promise][20]<([string][7] | null)>** attribute value, or `null` if the element has no such attribute
 
 ### grabAttributeFromAll
 
@@ -1063,7 +1063,7 @@ let hints = await I.grabAttributeFromAll('.tooltip', 'title');
 *   `locator` **([string][7] | [object][8])** element located by CSS|XPath|strict locator.
 *   `attr` **[string][7]** attribute name.
 
-Returns **[Promise][20]<[Array][9]<[string][7]>>** attribute value
+Returns **[Promise][20]<[Array][10]<[string][7]>>** attribute value
 
 ### grabBrowserLogs
 
@@ -1077,7 +1077,7 @@ console.log(JSON.stringify(errors));
 
 [Learn more about console messages][24]
 
-Returns **[Promise][20]<[Array][9]<any>>**&#x20;
+Returns **[Promise][20]<[Array][10]<PlaywrightConsoleMessage>>**&#x20;
 
 ### grabCheckedElementStatus
 
@@ -1140,7 +1140,7 @@ const values = await I.grabCssPropertyFromAll('h3', 'font-weight');
 *   `locator` **([string][7] | [object][8])** element located by CSS|XPath|strict locator.
 *   `cssProperty` **[string][7]** CSS property name.
 
-Returns **[Promise][20]<[Array][9]<[string][7]>>** CSS value
+Returns **[Promise][20]<[Array][10]<[string][7]>>** CSS value
 
 ### grabCurrentUrl
 
@@ -1198,7 +1198,7 @@ Returns names of files downloaded during the current test.
 const files = await I.grabDownloadedFileNames();
 ```
 
-Returns **[Promise][20]<[Array][9]<[string][7]>>** file names
+Returns **[Promise][20]<[Array][10]<[string][7]>>** file names
 
 ### grabElementBoundingRect
 
@@ -1274,7 +1274,7 @@ let postHTMLs = await I.grabHTMLFromAll('.post');
 *   `locator` &#x20;
 *   `element` **([string][7] | [object][8])** located by CSS|XPath|strict locator.
 
-Returns **[Promise][20]<[Array][9]<[string][7]>>** HTML code for an element
+Returns **[Promise][20]<[Array][10]<[string][7]>>** HTML code for an element
 
 ### grabMetrics
 
@@ -1329,7 +1329,7 @@ const metrics = await I.grabMetrics();
 
 ```
 
-Returns **[Promise][20]<[Array][9]<[Object][8]>>**&#x20;
+Returns **[Promise][20]<[Array][10]<[Object][8]>>**&#x20;
 
 ### grabNumberOfOpenTabs
 
@@ -1391,7 +1391,7 @@ expect(traffics[0].response.status).to.equal(200);
 expect(traffics[0].response.body).to.contain({ name: 'this was mocked' });
 ```
 
-Returns **[Promise][20]<[Array][9]<any>>** recorded network traffics
+Returns **[Promise][20]<[Array][10]<any>>** recorded network traffics
 
 ### grabSource
 
@@ -1458,7 +1458,7 @@ let pins = await I.grabTextFromAll('#pin li');
 
 *   `locator` **([string][7] | [object][8])** element located by CSS|XPath|strict locator.
 
-Returns **[Promise][20]<[Array][9]<[string][7]>>** attribute value
+Returns **[Promise][20]<[Array][10]<[string][7]>>** attribute value
 
 ### grabTitle
 
@@ -1484,7 +1484,7 @@ I.grabTrafficUrl(/session.*start/);
 
 #### Parameters
 
-*   `urlMatch` **([string][7] | [RegExp][10])** Expected URL of request in network traffic. Can be a string or a regular expression.
+*   `urlMatch` **([string][7] | [RegExp][9])** Expected URL of request in network traffic. Can be a string or a regular expression.
 
 Returns **[Promise][20]<[string][7]>**&#x20;
 
@@ -1517,7 +1517,7 @@ let inputs = await I.grabValueFromAll('//form/input');
 
 *   `locator` **([string][7] | [object][8])** field located by label|name|CSS|XPath|strict locator.
 
-Returns **[Promise][20]<[Array][9]<[string][7]>>** attribute value
+Returns **[Promise][20]<[Array][10]<[string][7]>>** attribute value
 
 ### grabWebElement
 
@@ -1547,13 +1547,13 @@ const webElements = await I.grabWebElements('#button');
 
 *   `locator` **([string][7] | [object][8])** element located by CSS|XPath|strict locator.
 
-Returns **[Promise][20]<[Array][9]<CodeceptJS.WebElement>>** WebElements of being used Web helper
+Returns **[Promise][20]<[Array][10]<CodeceptJS.WebElement>>** WebElements of being used Web helper
 
 ### grabWebSocketMessages
 
 Grab the recording WS messages
 
-Returns **[Array][9]<any>**&#x20;
+Returns **[Array][10]<any>**&#x20;
 
 ### handleDownloads
 
@@ -1609,8 +1609,8 @@ This method allows intercepting and mocking requests & responses. [Learn more ab
 
 #### Parameters
 
-*   `url` **([string][7] | [RegExp][10])?** URL, regex or pattern for to match URL
-*   `handler` **[function][19]?** a function to process request
+*   `url` **PlaywrightRouteURL** URL, regex or pattern for to match URL
+*   `handler` **PlaywrightRouteHandler** a function to process request
 
 ### mockTraffic
 
@@ -1737,7 +1737,7 @@ Some of the supported key names are:
 
 #### Parameters
 
-*   `key` **([string][7] | [Array][9]<[string][7]>)** key or array of keys to press.
+*   `key` **([string][7] | [Array][10]<[string][7]>)** key or array of keys to press.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1952,7 +1952,7 @@ I.seeAttributesOnElements('//form', { method: "post"});
 #### Parameters
 
 *   `locator` **([string][7] | [object][8])** located by CSS|XPath|strict locator.
-*   `attributes` **[object][8]** attributes and their values to check.
+*   `attributes` **[Object][8]<[string][7], any>** attributes and their values to check.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -2015,7 +2015,7 @@ I.seeCssPropertiesOnElements('h3', { 'font-weight': "bold"});
 #### Parameters
 
 *   `locator` **([string][7] | [object][8])** located by CSS|XPath|strict locator.
-*   `cssProperties` **[object][8]** object with CSS properties and their values to check.
+*   `cssProperties` **[Object][8]<[string][7], any>** object with CSS properties and their values to check.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -2106,7 +2106,7 @@ I.seeFileDownloaded('export.pdf', 10); // wait up to 10 seconds
 
 #### Parameters
 
-*   `fileName` **([string][7] | [RegExp][10])?** file name, glob pattern or regular expression. Matches any file when omitted.
+*   `fileName` **([string][7] | [RegExp][9])?** file name, glob pattern or regular expression. Matches any file when omitted.
 *   `sec` **[number][17]?** seconds to wait for the download to start. Defaults to `waitForTimeout`. 
 
 Returns **void** automatically synchronized promise through #recorderDownloaded files are saved into `output/downloads` and removed before the next test.
@@ -2342,7 +2342,7 @@ I.selectOption('Which OS do you use?', ['Android', 'iOS']);
 #### Parameters
 
 *   `select` **([string][7] | [object][8])** field located by label|name|CSS|XPath|strict locator.
-*   `option` **([string][7] | [Array][9]<any>)** visible text or value of option.
+*   `option` **([string][7] | [Array][10]<[string][7]>)** visible text or value of option.
 *   `context` **([string][7]? | [object][8])** (optional, `null` by default) element located by CSS | XPath | strict locator. 
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
@@ -2365,7 +2365,7 @@ I.setCookie([
 
 #### Parameters
 
-*   `cookie` **(Cookie | [Array][9]<Cookie>)** a cookie object or array of cookie objects.
+*   `cookie` **(Cookie | [Array][10]<Cookie>)** a cookie object or array of cookie objects.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -2381,7 +2381,7 @@ I.setPlaywrightRequestHeaders({
 
 #### Parameters
 
-*   `customHeaders` **[object][8]** headers to set
+*   `customHeaders` **[Object][8]<[string][7], [string][7]>** headers to set
 
 ### startRecordingTraffic
 
@@ -2418,8 +2418,8 @@ If no handler is passed, all mock requests for the rote are disabled.
 
 #### Parameters
 
-*   `url` **([string][7] | [RegExp][10])?** URL, regex or pattern for to match URL
-*   `handler` **[function][19]?** a function to process request
+*   `url` **PlaywrightRouteURL** URL, regex or pattern for to match URL
+*   `handler` **PlaywrightRouteHandler?** a function to process request
 
 ### stopRecordingTraffic
 
@@ -2504,7 +2504,7 @@ I.type(secret('123456'));
 
 *   `keys` &#x20;
 *   `delay` **[number][17]?** (optional) delay in ms between key presses 
-*   `key` **([string][7] | [Array][9]<[string][7]>)** or array of keys to type.
+*   `key` **([string][7] | [Array][10]<[string][7]>)** or array of keys to type.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -2682,16 +2682,18 @@ Running in browser context.
 I.waitForFunction(fn[, [args[, timeout]])
 ```
 
+Unlike in the other helpers, the function receives the arguments as one array:
+
 ```js
 I.waitForFunction(() => window.requests == 0);
 I.waitForFunction(() => window.requests == 0, 5); // waits for 5 sec
-I.waitForFunction((count) => window.requests == count, [3], 5) // pass args and wait for 5 sec
+I.waitForFunction(([count]) => window.requests == count, [3], 5) // pass args and wait for 5 sec
 ```
 
 #### Parameters
 
-*   `fn` **([string][7] | [function][19])** to be executed in browser context.
-*   `argsOrSec` **([Array][9]<any> | [number][17])?** (optional, `1` by default) arguments for function or seconds. 
+*   `fn` **([string][7] | [function][19])** to be executed in browser context, receives the arguments as one array.
+*   `argsOrSec` **([Array][10]<any> | [number][17])?** (optional, `1` by default) arguments for function or seconds. 
 *   `sec` **[number][17]?** (optional, `1` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
@@ -2720,7 +2722,7 @@ See [Playwright's reference][41]
 
 #### Parameters
 
-*   `options` **any**  
+*   `options` **PlaywrightWaitForNavigationOptions?**  
 
 ### waitForNumberOfTabs
 
@@ -2748,7 +2750,7 @@ I.waitForRequest(request => request.url() === 'http://example.com' && request.me
 
 #### Parameters
 
-*   `urlOrPredicate` **([string][7] | [function][19])**&#x20;
+*   `urlOrPredicate` **PlaywrightRequestMatcher**&#x20;
 *   `sec` **[number][17]?** seconds to wait 
 
 ### waitForResponse
@@ -2762,7 +2764,7 @@ I.waitForResponse(response => response.url() === 'https://example.com' && respon
 
 #### Parameters
 
-*   `urlOrPredicate` **([string][7] | [function][19])**&#x20;
+*   `urlOrPredicate` **PlaywrightResponseMatcher**&#x20;
 *   `sec` **[number][17]?** number of seconds to wait 
 
 ### waitForText
@@ -2792,8 +2794,8 @@ See [Playwright's reference][42]
 
 #### Parameters
 
-*   `url` **([string][7] | [RegExp][10])** A glob pattern, regex pattern or predicate receiving URL to match while waiting for the navigation. Note that if the parameter is a string without wildcard characters, the method will wait for navigation to URL that is exactly equal to the string.
-*   `options` **any**  
+*   `url` **PlaywrightURLMatcher** A glob pattern, regex pattern or predicate receiving URL to match while waiting for the navigation. Note that if the parameter is a string without wildcard characters, the method will wait for navigation to URL that is exactly equal to the string.
+*   `options` **PlaywrightWaitForURLOptions?**  
 
 ### waitForValue
 
@@ -2999,9 +3001,9 @@ Set current page
 
 [8]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Object
 
-[9]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array
+[9]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/RegExp
 
-[10]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/RegExp
+[10]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array
 
 [11]: https://www.example.com
 

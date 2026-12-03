@@ -1129,7 +1129,7 @@ let hint = await I.grabAttributeFrom('#tooltip', 'title');
 *   `locator` **([string][18] | [object][19])** element located by CSS|XPath|strict locator.
 *   `attr` **[string][18]** attribute name.
 
-Returns **[Promise][24]<[string][18]>** attribute value
+Returns **[Promise][24]<([string][18] | null)>** attribute value, or `null` if the element has no such attribute
 
 ### grabAttributeFromAll
 
@@ -1812,7 +1812,7 @@ I.seeAttributesOnElements('//form', { method: "post"});
 #### Parameters
 
 *   `locator` **([string][18] | [object][19])** located by CSS|XPath|strict locator.
-*   `attributes` **[object][19]** attributes and their values to check.
+*   `attributes` **[Object][19]<[string][18], any>** attributes and their values to check.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1876,7 +1876,7 @@ I.seeCssPropertiesOnElements('h3', { 'font-weight': "bold"});
 #### Parameters
 
 *   `locator` **([string][18] | [object][19])** located by CSS|XPath|strict locator.
-*   `cssProperties` **[object][19]** object with CSS properties and their values to check.
+*   `cssProperties` **[Object][19]<[string][18], any>** object with CSS properties and their values to check.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -2155,7 +2155,7 @@ I.selectOption('Which OS do you use?', ['Android', 'iOS']);
 #### Parameters
 
 *   `select` **([string][18] | [object][19])** field located by label|name|CSS|XPath|strict locator.
-*   `option` **([string][18] | [Array][31]<any>)** visible text or value of option.
+*   `option` **([string][18] | [Array][31]<[string][18]>)** visible text or value of option.
 *   `context` **([string][18]? | [object][19])** (optional, `null` by default) element located by CSS | XPath | strict locator. 
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
