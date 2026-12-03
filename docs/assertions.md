@@ -115,7 +115,7 @@ npm i -D @codeceptjs/expect-helper
 ```js
 helpers: {
   Playwright: { /* ... */ },
-  ExpectHelper: {},
+  ExpectHelper: { require: '@codeceptjs/expect-helper' },
 }
 ```
 
