@@ -92,12 +92,14 @@ describe('JUnit Reporter Plugin', () => {
     prevOutputDir = store._outputDir
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cjs-junit-'))
     store.outputDir = tmpDir
+    event.dispatcher.removeAllListeners(event.all.before)
     event.dispatcher.removeAllListeners(event.all.result)
     event.dispatcher.removeAllListeners(event.workers.result)
     event.dispatcher.removeAllListeners(event.hook.failed)
   })
 
   afterEach(() => {
+    event.dispatcher.removeAllListeners(event.all.before)
     event.dispatcher.removeAllListeners(event.all.result)
     event.dispatcher.removeAllListeners(event.workers.result)
     event.dispatcher.removeAllListeners(event.hook.failed)
@@ -200,6 +202,27 @@ describe('JUnit Reporter Plugin', () => {
     event.dispatcher.emit(event.workers.result, makeResult())
     const secondMtime = fs.statSync(path.join(tmpDir, 'report.xml')).mtimeMs
     expect(secondMtime).to.equal(firstMtime)
+  })
+
+  it('writes the report of the last run when another run starts', async () => {
+    junitReporter({})
+
+    // first run: a failed test and a failed BeforeSuite hook
+    event.dispatcher.emit(event.all.before)
+    const suite = { title: 'Login', file: '/tests/login_test.js' }
+    const runnable = { title: '"before all" hook: BeforeSuite for "logs in"', parent: suite, file: suite.file }
+    event.dispatcher.emit(event.hook.failed, new BeforeSuiteHook({ ctx: { test: runnable } }, new Error('BeforeSuite failed')))
+    event.dispatcher.emit(event.all.result, makeResult())
+
+    // second run: all tests pass
+    event.dispatcher.emit(event.all.before)
+    const result = makeResult()
+    result.tests = result.tests.map(test => ({ ...test, state: 'passed', err: undefined }))
+    event.dispatcher.emit(event.all.result, result)
+
+    const parsed = await parseReport(tmpDir)
+    expect(parsed.testsuites.$.tests).to.equal('3')
+    expect(parsed.testsuites.$.failures).to.equal('0')
   })
 
   it('adds suite hook failures as failed testcases', async () => {
