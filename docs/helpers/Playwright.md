@@ -2898,14 +2898,6 @@ Add the 'dialog' event listener to a page
 
 *   `page` &#x20;
 
-### _contextLocator
-
-Grab Locator if called within Context
-
-#### Parameters
-
-*   `locator` **any**&#x20;
-
 ### _createContextPage
 
 Create a new browser context with a page. 
