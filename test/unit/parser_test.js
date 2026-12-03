@@ -14,6 +14,20 @@ class Obj {
 
   method5({ locator, sec }) {}
 }
+
+class ModernObj {
+  #count = 0
+
+  countUp(step = 1) {
+    this.#count += step
+    return this.#count
+  }
+
+  remember(value) {
+    this.value ??= value
+    return this.value
+  }
+}
 const fixturesDestructuredArgs = ['function namedFn({locator, sec}) {}', 'function * namedFn({locator, sec}) {}', '({locator, sec}) => {}', '({locator, sec}) => {}']
 
 describe('parser', () => {
@@ -53,6 +67,22 @@ describe('parser', () => {
       it(`should get params for one-line arrow function with ${title}`, () => {
         expect(getParams(fn)).to.eql(params)
       })
+    })
+
+    it('should get params for methods with private fields and logical assignment', () => {
+      const modern = new ModernObj()
+      expect(getParamsToString(modern.countUp)).to.eql('step=1')
+      expect(getParamsToString(modern.remember)).to.eql('value')
+    })
+
+    it('should get params for arrow function with logical assignment', () => {
+      expect(
+        getParams(({ I }) => {
+          let value
+          value ??= 'x'
+          return I
+        }),
+      ).to.eql(['I'])
     })
   })
 })

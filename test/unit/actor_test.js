@@ -9,6 +9,7 @@ import step from '../../lib/steps.js'
 import event from '../../lib/event.js'
 import store from '../../lib/store.js'
 import AssertionFailedError from '../../lib/assert/error.js'
+import { getParamsToString } from '../../lib/parser.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -82,6 +83,18 @@ describe('Actor', () => {
     recorder.start()
     const promise = I.customStep()
     return promise.then(val => expect(val).toEqual('hello world'))
+  })
+
+  it('should keep the parameters of custom steps readable', () => {
+    actor(
+      {
+        login(name, password) {
+          return name + password
+        },
+      },
+      container,
+    )
+    expect(getParamsToString(I.login)).toEqual('name, password')
   })
 
   it('should init pageobject methods as metastep', () => {
