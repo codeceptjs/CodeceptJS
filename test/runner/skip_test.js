@@ -9,7 +9,7 @@ const __dirname = path.dirname(__filename);
 
 const runner = path.join(__dirname, '/../../bin/codecept.js')
 const codecept_dir = path.join(__dirname, '/../data/sandbox/configs/skip')
-const codecept_run = `${runner} run --config ${codecept_dir}/codecept.conf.js `
+const codecept_run = `node ${runner} run --config ${codecept_dir}/codecept.conf.js `
 
 describe('Skip', () => {
   it('should skip test with skip', done => {

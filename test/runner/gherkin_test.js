@@ -56,7 +56,7 @@ describe('gherkin bdd commands', () => {
       },
     ].forEach(({ codecept_dir_test, extension }) => {
       it(`prepare CodeceptJS to run feature files (codecept.conf.${extension})`, done => {
-        exec(`${runner} gherkin:init ${codecept_dir_test}`, (err, stdout) => {
+        exec(`node ${runner} gherkin:init ${codecept_dir_test}`, (err, stdout) => {
           let dir = path.join(codecept_dir_test, 'features')
           // Convert to relative path for output comparison
           let relativeDir = path.relative(process.cwd(), dir)

@@ -10,7 +10,7 @@ const __dirname = path.dirname(__filename);
 
 const runner = path.join(__dirname, '/../../bin/codecept.js')
 const codecept_dir = path.join(__dirname, '/../data/sandbox')
-const codecept_run = `${runner} run --config ${codecept_dir}/codecept.beforetest.failure.js `
+const codecept_run = `node ${runner} run --config ${codecept_dir}/codecept.beforetest.failure.js `
 
 describe('Failure in before', function () {
   this.timeout(40000)

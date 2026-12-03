@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename)
 
 const runner = path.join(__dirname, '/../../bin/codecept.js')
 const codecept_dir = path.join(__dirname, '/../data/sandbox')
-const codecept_run = `${runner} run`
+const codecept_run = `node ${runner} run`
 const config_run_config = config => `${codecept_run} --config ${codecept_dir}/${config}`
 
 describe('BDD Gherkin', () => {
@@ -258,7 +258,7 @@ describe('BDD Gherkin', () => {
   })
 
   it('should show all available steps', done => {
-    exec(`${runner} gherkin:steps --config ${codecept_dir}/codecept.bdd.js`, (err, stdout, stderr) => {
+    exec(`node ${runner} gherkin:steps --config ${codecept_dir}/codecept.bdd.js`, (err, stdout, stderr) => {
       stdout.should.include('Gherkin')
       stdout.should.include('/I have product with \\$(\\d+) price/')
       stdout.should.include('step_definitions/my_steps.js:3:1')
@@ -271,7 +271,7 @@ describe('BDD Gherkin', () => {
   })
 
   it('should generate snippets for missing steps', done => {
-    exec(`${runner} gherkin:snippets --dry-run --config ${codecept_dir}/codecept.dummy.bdd.js`, (err, stdout, stderr) => {
+    exec(`node ${runner} gherkin:snippets --dry-run --config ${codecept_dir}/codecept.dummy.bdd.js`, (err, stdout, stderr) => {
       stdout.should.include(`Given('I open a browser on a site', () => {
   // From "support/dummy.feature" {"line":4,"column":5}
   throw new Error('Not implemented yet');
@@ -342,7 +342,7 @@ When(/^I define a step with a \\( paren and a "(.*?)" string$/, () => {
   })
 
   it('should not generate duplicated steps', done => {
-    exec(`${runner} gherkin:snippets --dry-run --config ${codecept_dir}/codecept.duplicate.bdd.js`, (err, stdout, stderr) => {
+    exec(`node ${runner} gherkin:snippets --dry-run --config ${codecept_dir}/codecept.duplicate.bdd.js`, (err, stdout, stderr) => {
       assert.equal(stdout.match(/I open a browser on a site/g).length, 1)
       assert(!err)
       done()
