@@ -55,7 +55,7 @@ describe('Definitions', function () {
 
   describe('Static files', () => {
     it('should have internal object that is available as variable codeceptjs', done => {
-      exec(`${runner} def --config ${codecept_dir}/codecept.inject.po.js`, () => {
+      exec(`node ${runner} def --config ${codecept_dir}/codecept.inject.po.js`, () => {
         const types = typesFrom(`${codecept_dir}/steps.d.ts`)
         types.should.be.valid
 
@@ -70,7 +70,7 @@ describe('Definitions', function () {
   })
 
   it('def should create definition file', done => {
-    exec(`${runner} def ${codecept_dir}`, (err, stdout) => {
+    exec(`node ${runner} def ${codecept_dir}`, (err, stdout) => {
       stdout.should.include('Definitions were generated in steps.d.ts')
       const types = typesFrom(`${codecept_dir}/steps.d.ts`)
       types.should.be.valid
@@ -99,7 +99,7 @@ describe('Definitions', function () {
   })
 
   it('def should create definition file with correct page def', done => {
-    exec(`${runner} def --config ${codecept_dir}/codecept.inject.po.js`, (err, stdout) => {
+    exec(`node ${runner} def --config ${codecept_dir}/codecept.inject.po.js`, (err, stdout) => {
       stdout.should.include('Definitions were generated in steps.d.ts')
       const types = typesFrom(`${codecept_dir}/steps.d.ts`)
       types.should.be.valid
@@ -116,7 +116,7 @@ describe('Definitions', function () {
   })
 
   it('def should create definition file given a config file', done => {
-    exec(`${runner} def --config ${codecept_dir}/../../codecept.ddt.js`, (err, stdout) => {
+    exec(`node ${runner} def --config ${codecept_dir}/../../codecept.ddt.js`, (err, stdout) => {
       stdout.should.include('Definitions were generated in steps.d.ts')
       const types = typesFrom(`${codecept_dir}/../../steps.d.ts`)
       types.should.be.valid
@@ -126,7 +126,7 @@ describe('Definitions', function () {
   })
 
   it('def should create definition file with support object', done => {
-    exec(`${runner} def --config ${codecept_dir}/codecept.inject.po.js`, () => {
+    exec(`node ${runner} def --config ${codecept_dir}/codecept.inject.po.js`, () => {
       const types = typesFrom(`${codecept_dir}/steps.d.ts`)
       types.should.be.valid
 
@@ -165,7 +165,7 @@ describe('Definitions', function () {
   })
 
   it('def should create definition file with inject which contains support objects', done => {
-    exec(`${runner} def --config ${codecept_dir}/codecept.inject.po.js`, () => {
+    exec(`node ${runner} def --config ${codecept_dir}/codecept.inject.po.js`, () => {
       const types = typesFrom(`${codecept_dir}/steps.d.ts`)
       types.should.be.valid
 
@@ -184,7 +184,7 @@ describe('Definitions', function () {
   })
 
   it('def should create definition file with inject which contains I object', done => {
-    exec(`${runner} def --config ${codecept_dir}/codecept.inject.po.js`, err => {
+    exec(`node ${runner} def --config ${codecept_dir}/codecept.inject.po.js`, err => {
       assert(!err)
       const types = typesFrom(`${codecept_dir}/steps.d.ts`)
       types.should.be.valid
@@ -204,7 +204,7 @@ describe('Definitions', function () {
   })
 
   it('def should create definition file with inject which contains I object from helpers', done => {
-    exec(`${runner} def --config ${codecept_dir}/codecept.inject.powi.js`, () => {
+    exec(`node ${runner} def --config ${codecept_dir}/codecept.inject.powi.js`, () => {
       const types = typesFrom(`${codecept_dir}/steps.d.ts`)
       types.should.be.valid
 
@@ -220,7 +220,7 @@ describe('Definitions', function () {
   })
 
   it('def should create definition file with callback params', done => {
-    exec(`${runner} def --config ${codecept_dir}/codecept.inject.po.js`, () => {
+    exec(`node ${runner} def --config ${codecept_dir}/codecept.inject.po.js`, () => {
       const types = typesFrom(`${codecept_dir}/steps.d.ts`)
       types.should.be.valid
 
@@ -236,7 +236,7 @@ describe('Definitions', function () {
   })
 
   it('def should create definition file with promise-based feature', done => {
-    exec(`${runner} def --config ${codecept_dir}/codecept.promise.based.js`, (err, stdout) => {
+    exec(`node ${runner} def --config ${codecept_dir}/codecept.promise.based.js`, (err, stdout) => {
       stdout.should.include('Definitions were generated in steps.d.ts')
       const types = typesFrom(`${codecept_dir}/steps.d.ts`)
       types.should.be.valid
@@ -266,7 +266,7 @@ describe('Definitions', function () {
 
   it('def should create definition file with custom helper using ESM default export', done => {
     const customHelperDir = `${codecept_dir}/../custom-helper-esm`
-    exec(`${runner} def --config ${customHelperDir}/codecept.conf.js`, (err, stdout) => {
+    exec(`node ${runner} def --config ${customHelperDir}/codecept.conf.js`, (err, stdout) => {
       stdout.should.include('Definitions were generated in steps.d.ts')
       const types = typesFrom(`${customHelperDir}/steps.d.ts`)
       types.should.be.valid
@@ -287,7 +287,7 @@ describe('Definitions', function () {
   })
 
   it('def should create definition file with empty Methods interface when no helpers configured', done => {
-    exec(`${runner} def --config ${codecept_dir}/codecept.no-helpers.js`, (err, stdout) => {
+    exec(`node ${runner} def --config ${codecept_dir}/codecept.no-helpers.js`, (err, stdout) => {
       stdout.should.include('Definitions were generated in steps.d.ts')
       const types = typesFrom(`${codecept_dir}/steps.d.ts`)
       types.should.be.valid

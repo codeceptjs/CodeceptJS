@@ -19,7 +19,7 @@ let pidFile
 
 function run(command, env) {
   return new Promise(resolve => {
-    exec(`${runner} ${command} ${config}`, { env: { ...process.env, WEB_SERVER_PID_FILE: pidFile, ...env } }, (err, stdout, stderr) => {
+    exec(`node ${runner} ${command} ${config}`, { env: { ...process.env, WEB_SERVER_PID_FILE: pidFile, ...env } }, (err, stdout, stderr) => {
       debug(stdout)
       debug(stderr)
       resolve({ err, stdout: stdout + stderr })

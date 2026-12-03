@@ -19,14 +19,14 @@ const hooksResultFile = path.join(hooks_dir, 'output', 'result.json')
 
 const run = (command, env = {}) =>
   new Promise(resolve => {
-    exec(`${runner} ${command} ${config}`, { env: { ...process.env, LAST_FAILED_FIXED: '', ...env } }, (err, stdout) => {
+    exec(`node ${runner} ${command} ${config}`, { env: { ...process.env, LAST_FAILED_FIXED: '', ...env } }, (err, stdout) => {
       resolve({ code: err ? err.code : 0, stdout })
     })
   })
 
 const runHooks = (command, env = {}) =>
   new Promise(resolve => {
-    exec(`${runner} ${command} ${hooksConfig}`, { env: { ...process.env, LAST_FAILED_HOOKS_OK: '', ...env } }, (err, stdout) => {
+    exec(`node ${runner} ${command} ${hooksConfig}`, { env: { ...process.env, LAST_FAILED_HOOKS_OK: '', ...env } }, (err, stdout) => {
       resolve({ code: err ? err.code : 0, stdout })
     })
   })

@@ -13,8 +13,8 @@ const __dirname = path.dirname(__filename)
 
 const runner = path.join(__dirname, '/../../bin/codecept.js')
 const codecept_dir = path.join(__dirname, '/../data/sandbox')
-const codecept_run = `${runner} run-workers --config ${codecept_dir}/codecept.workers.conf.js `
-const codecept_run_glob = config => `${runner} run-workers --config ${codecept_dir}/${config} `
+const codecept_run = `node ${runner} run-workers --config ${codecept_dir}/codecept.workers.conf.js `
+const codecept_run_glob = config => `node ${runner} run-workers --config ${codecept_dir}/${config} `
 
 describe('CodeceptJS Workers Runner', function () {
   this.timeout(40000)

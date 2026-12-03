@@ -10,7 +10,7 @@ const __dirname = path.dirname(__filename);
 
 const runner = path.join(__dirname, '/../../bin/codecept.js')
 const codecept_dir = path.join(__dirname, '/../data/sandbox')
-const codecept_run = `${runner} run-multiple --config ${codecept_dir}/codecept.multiple.js `
+const codecept_run = `node ${runner} run-multiple --config ${codecept_dir}/codecept.multiple.js `
 
 describe('CodeceptJS Multiple Runner', function () {
   this.timeout(40000)
@@ -143,7 +143,7 @@ describe('CodeceptJS Multiple Runner', function () {
 
   it('should run features in parallel', done => {
     process.chdir(codecept_dir)
-    exec(`${runner} run-multiple --config codecept.multiple.features.js chunks --features  --grep '(?=.*)^(?!.*@fail)'`, (err, stdout) => {
+    exec(`node ${runner} run-multiple --config codecept.multiple.features.js chunks --features  --grep '(?=.*)^(?!.*@fail)'`, (err, stdout) => {
       stdout.should.match(/\[\d\.chunks:chunk\d:default\] Checkout examples process/)
       // stdout.should.not.match(/\[\d\.chunks:chunk\d:default\] Checkout examples process/)
       stdout.should.match(/\[\d\.chunks:chunk\d:default\] Checkout string/)
@@ -158,7 +158,7 @@ describe('CodeceptJS Multiple Runner', function () {
 
   it('should run features & tests in parallel', done => {
     process.chdir(codecept_dir)
-    exec(`${runner} run-multiple --config codecept.multiple.features.js chunks --grep '(?=.*)^(?!.*@fail)'`, (err, stdout) => {
+    exec(`node ${runner} run-multiple --config codecept.multiple.features.js chunks --grep '(?=.*)^(?!.*@fail)'`, (err, stdout) => {
       stdout.should.include('@feature_grep')
       stdout.should.include('Checkout examples process')
       stdout.should.include('Checkout string')
@@ -169,7 +169,7 @@ describe('CodeceptJS Multiple Runner', function () {
 
   it('should run only tests in parallel', done => {
     process.chdir(codecept_dir)
-    exec(`${runner} run-multiple --config codecept.multiple.features.js chunks --tests`, (err, stdout) => {
+    exec(`node ${runner} run-multiple --config codecept.multiple.features.js chunks --tests`, (err, stdout) => {
       stdout.should.include('@feature_grep')
       stdout.should.not.include('Checkout examples process')
       stdout.should.not.include('Checkout string')
@@ -180,7 +180,7 @@ describe('CodeceptJS Multiple Runner', function () {
 
   it('should exit with non-zero code for failures during init process', done => {
     process.chdir(codecept_dir)
-    exec(`${runner} run-multiple --config codecept.multiple.initFailure.js default --all`, (err, stdout, stderr) => {
+    exec(`node ${runner} run-multiple --config codecept.multiple.initFailure.js default --all`, (err, stdout, stderr) => {
       expect(err).not.toBeFalsy()
       expect(err.code).toBe(1)
       expect(stdout + stderr).toContain('Failed on FailureHelper')
@@ -190,7 +190,7 @@ describe('CodeceptJS Multiple Runner', function () {
 
   it('should exit code 1 when error in config', done => {
     process.chdir(codecept_dir)
-    exec(`${runner} run-multiple --config configs/codecept-invalid.config.js default --all`, (err, stdout, stderr) => {
+    exec(`node ${runner} run-multiple --config configs/codecept-invalid.config.js default --all`, (err, stdout, stderr) => {
       expect(stdout).not.toContain('UnhandledPromiseRejectionWarning')
       expect(stderr).not.toContain('UnhandledPromiseRejectionWarning')
       expect(stdout).toContain('badFn is not defined')
@@ -200,7 +200,7 @@ describe('CodeceptJS Multiple Runner', function () {
   })
 
   it('should load plugins with runInWorker:false in each child process and give each its own reportDir', done => {
-    exec(`${runner} run-multiple --config ${codecept_dir}/codecept.multiple.plugin.runInWorkerFalse.js default`, (err, stdout) => {
+    exec(`node ${runner} run-multiple --config ${codecept_dir}/codecept.multiple.plugin.runInWorkerFalse.js default`, (err, stdout) => {
       // Plugin must be initialised once per forked child (chrome + firefox = 2 times).
       // Regression: in 4.x the plugin was silently skipped because options.child was
       // truthy in run-multiple children, same as in worker threads.
@@ -219,7 +219,7 @@ describe('CodeceptJS Multiple Runner', function () {
   describe('bootstrapAll and teardownAll', () => {
     const _codecept_run = `run-multiple --config ${codecept_dir}`
     it('should be executed from async function in config', done => {
-      exec(`${runner} ${_codecept_run}/codecept.async.bootstrapall.multiple.code.js default`, (err, stdout) => {
+      exec(`node ${runner} ${_codecept_run}/codecept.async.bootstrapall.multiple.code.js default`, (err, stdout) => {
         stdout.should.include('CodeceptJS') // feature
         stdout.should.include('Results: inside Promise\n"event.multiple.before" is called')
         stdout.should.include('"teardownAll" is called.')
@@ -229,7 +229,7 @@ describe('CodeceptJS Multiple Runner', function () {
     })
 
     it('should be executed from function in config', done => {
-      exec(`${runner} ${_codecept_run}/codecept.bootstrapall.multiple.code.js default`, (err, stdout) => {
+      exec(`node ${runner} ${_codecept_run}/codecept.bootstrapall.multiple.code.js default`, (err, stdout) => {
         stdout.should.include('CodeceptJS') // feature
         stdout.should.include('"bootstrapAll" is called.')
         stdout.should.include('"teardownAll" is called.')
@@ -246,7 +246,7 @@ describe('CodeceptJS Multiple Runner', function () {
 
     it('should be executed with module when described', done => {
       process.chdir(codecept_dir)
-      exec(`${runner} ${_codecept_run}/codecept.require.multiple.single.json default`, (err, stdout) => {
+      exec(`node ${runner} ${_codecept_run}/codecept.require.multiple.single.json default`, (err, stdout) => {
         stdout.should.include(moduleOutput)
         stdout.should.not.include(moduleOutput2)
         ;(stdout.match(new RegExp(moduleOutput, 'g')) || []).should.have.lengthOf(2)
@@ -257,7 +257,7 @@ describe('CodeceptJS Multiple Runner', function () {
 
     it('should be executed with several module when described', done => {
       process.chdir(codecept_dir)
-      exec(`${runner} ${_codecept_run}/codecept.require.multiple.several.js default`, (err, stdout) => {
+      exec(`node ${runner} ${_codecept_run}/codecept.require.multiple.several.js default`, (err, stdout) => {
         stdout.should.include(moduleOutput)
         stdout.should.include(moduleOutput2)
         ;(stdout.match(new RegExp(moduleOutput, 'g')) || []).should.have.lengthOf(2)
@@ -269,7 +269,7 @@ describe('CodeceptJS Multiple Runner', function () {
 
     it('should not be executed without module when not described', done => {
       process.chdir(codecept_dir)
-      exec(`${runner} ${_codecept_run}/codecept.require.multiple.without.json default`, (err, stdout) => {
+      exec(`node ${runner} ${_codecept_run}/codecept.require.multiple.without.json default`, (err, stdout) => {
         stdout.should.not.include(moduleOutput)
         stdout.should.not.include(moduleOutput2)
         assert(!err)

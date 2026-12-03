@@ -16,7 +16,7 @@ const __dirname = path.dirname(__filename)
 
 const runner = path.join(__dirname, '/../../bin/codecept.js')
 const codecept_dir = path.join(__dirname, '/../data/sandbox')
-const codecept_run = `${runner} run`
+const codecept_run = `node ${runner} run`
 const codecept_run_config = config => `${codecept_run} --config ${codecept_dir}/${config}`
 
 describe('CodeceptJS Runner', () => {
