@@ -27,7 +27,9 @@ jobs:
       - run: npm install -g npm@latest
 
       - name: Generate TypeScript definitions
-        run: npm run def
+        run: |
+          npm run def
+          npm run types-fix
 
       - name: Set package version
         run: |
