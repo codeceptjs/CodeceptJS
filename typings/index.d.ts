@@ -800,6 +800,16 @@ declare module 'codeceptjs/effects' {
   export const tryTo: TryTo
   export const retryTo: RetryTo
   export const hopeThat: HopeThat
+  export const within: typeof CodeceptJS.within
+  export const isEffectActive: typeof CodeceptJS.isEffectActive
+  const effects: {
+    tryTo: TryTo
+    retryTo: RetryTo
+    hopeThat: HopeThat
+    within: typeof within
+    isEffectActive: typeof isEffectActive
+  }
+  export default effects
 }
 
 declare module 'codeceptjs/steps' {

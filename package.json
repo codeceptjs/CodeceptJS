@@ -215,7 +215,8 @@
   "tsd": {
     "directory": "typings",
     "compilerOptions": {
-      "strict": false
+      "strict": false,
+      "allowJs": false
     }
   },
   "overrides": {
