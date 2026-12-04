@@ -130,6 +130,8 @@ Set `APP_URL` to an address that the remote browser can reach. Pass the complete
 
 In this example, `restart: 'browser'` reconnects for each scenario and CodeceptJS opens a fresh test context. The test context is separate from the browser's existing tabs and profile state. Use [`storageState`](#reusing-auth-state-storagestate) to start scenarios with test authentication. Manage the hosted browser's lifetime separately.
 
+For a concrete hosted setup, create a browser with [Cloudbrowser](https://cloudbrowser.tv/docs/connections), put its browser-level `wss://` URL in `CDP_ENDPOINT`, and set `APP_URL` to a page the browser can reach. Cloudbrowser embeds the connection credential in the query string, so keep the complete URL in the secret store rather than logging it or committing it to `codecept.conf.js`.
+
 ## Writing Tests
 
 Additional CodeceptJS tests should be created with `gt` command:
