@@ -154,9 +154,9 @@ expectType<Promise<any>>(playwright.mockRoute(str, route => route.abort()));
 expectError(playwright.mockRoute(str));
 expectType<Promise<any>>(playwright.stopMockingRoute(str));
 expectType<Promise<any>>(playwright.blockTraffic([str, /png$/]));
-expectType<import('playwright').Browser>(playwright.browser);
-expectType<import('playwright').BrowserContext>(playwright.browserContext);
-expectType<import('playwright').Page>(playwright.page);
+expectType<import('playwright-core').Browser>(playwright.browser);
+expectType<import('playwright-core').BrowserContext>(playwright.browserContext);
+expectType<import('playwright-core').Page>(playwright.page);
 
 expectType<CodeceptJS.StepPromise>(playwright.startRecordingTraffic());
 expectType<Promise<string>>(playwright.grabTrafficUrl(str));
