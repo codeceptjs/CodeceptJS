@@ -1230,7 +1230,9 @@ export function tests() {
     async function open(page, initial) {
       const q = initial != null ? `?initial=${encodeURIComponent(initial)}` : ''
       await I.amOnPage(`/form/richtext/${page}${q}`)
-      await I.waitForFunction(() => window.__editorReady === true, [], 30)
+      await I.waitForFunction(() => window.__editorReady === true, [], 30).catch(() => {
+        throw new Error(`${page} editor did not initialize within 30 sec (its script is loaded from a CDN)`)
+      })
     }
 
     async function submitAndGrab() {
