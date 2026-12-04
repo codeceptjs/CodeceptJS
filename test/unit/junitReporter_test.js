@@ -8,7 +8,7 @@ import xml2js from 'xml2js'
 import junitReporter from '../../lib/plugin/junitReporter.js'
 import event from '../../lib/event.js'
 import store from '../../lib/store.js'
-import { BeforeSuiteHook, BeforeHook } from '../../lib/mocha/hooks.js'
+import { BeforeSuiteHook, BeforeHook, AfterHook } from '../../lib/mocha/hooks.js'
 import Step from '../../lib/step/base.js'
 import MetaStep from '../../lib/step/meta.js'
 
@@ -252,6 +252,77 @@ describe('JUnit Reporter Plugin', () => {
 
     const tagsProp = suiteEl.testcase[0].properties[0].property.find(p => p.$.name === 'tags')
     expect(tagsProp.$.value).to.equal('@smoke')
+  })
+
+  it('reports a test whose Before hook failed as failed', async () => {
+    junitReporter({})
+
+    const suite = { title: 'Hooks', file: '/tests/hooks_test.js' }
+    const err = new Error('Before failed')
+    const test = (title, state) => ({ title, state, err, parent: suite, file: suite.file, meta: {}, steps: [] })
+    event.dispatcher.emit(event.all.result, {
+      // the failed hook adds its error to all tests of the suite, also to tests that passed before
+      tests: [test('passes', 'passed'), test('has a failed Before hook', undefined), test('is skipped', 'skipped')],
+      stats: { start: new Date(), passes: 1, failures: 1, pending: 1, tests: 3 },
+    })
+
+    const parsed = await parseReport(tmpDir)
+    expect(parsed.testsuites.$.failures).to.equal('1')
+    expect(parsed.testsuites.$.skipped).to.equal('1')
+
+    const [passed, failed, skipped] = parsed.testsuites.testsuite[0].testcase
+    expect(passed.failure).to.be.undefined
+    expect(failed.failure[0].$.message).to.equal('Before failed')
+    expect(skipped.skipped).to.have.length(1)
+  })
+
+  it('keeps the skipped tests of a suite whose BeforeSuite hook failed', async () => {
+    junitReporter({})
+
+    const suite = { title: 'Suite hooks', file: '/tests/hooks_test.js' }
+    const err = new Error('BeforeSuite failed')
+    const runnable = { title: '"before all" hook: BeforeSuite for "first"', parent: suite, file: suite.file }
+    event.dispatcher.emit(event.hook.failed, new BeforeSuiteHook({ ctx: { test: runnable } }, err))
+
+    const test = (title, state) => ({ title, state, err, parent: suite, file: suite.file, meta: {}, steps: [] })
+    event.dispatcher.emit(event.all.result, {
+      tests: [test('first', undefined), test('second', 'skipped')],
+      stats: { start: new Date(), passes: 0, failures: 1, pending: 1, tests: 2 },
+    })
+
+    const parsed = await parseReport(tmpDir)
+    expect(parsed.testsuites.$.tests).to.equal('2')
+    expect(parsed.testsuites.$.failures).to.equal('1')
+    expect(parsed.testsuites.$.skipped).to.equal('1')
+
+    const testcases = parsed.testsuites.testsuite[0].testcase
+    expect(testcases.map(tc => tc.$.name)).to.deep.equal(['second', '"before all" hook: BeforeSuite for "first"'])
+    expect(testcases[0].skipped).to.have.length(1)
+  })
+
+  it('adds a failed After hook as failed testcase and keeps the passed and skipped tests', async () => {
+    junitReporter({})
+
+    const suite = { title: 'Hooks', file: '/tests/hooks_test.js' }
+    const err = new Error('After failed')
+    const runnable = { title: '"after each" hook: After for "first"', parent: suite, file: suite.file }
+    event.dispatcher.emit(event.hook.failed, new AfterHook({ ctx: { test: runnable } }, err))
+
+    const test = (title, state) => ({ title, state, err, parent: suite, file: suite.file, meta: {}, steps: [] })
+    event.dispatcher.emit(event.all.result, {
+      tests: [test('first', 'passed'), test('second', 'skipped')],
+      stats: { start: new Date(), passes: 1, failures: 1, pending: 1, tests: 2 },
+    })
+
+    const parsed = await parseReport(tmpDir)
+    expect(parsed.testsuites.$.tests).to.equal('3')
+    expect(parsed.testsuites.$.failures).to.equal('1')
+    expect(parsed.testsuites.$.skipped).to.equal('1')
+
+    const testcases = parsed.testsuites.testsuite[0].testcase
+    expect(testcases.map(tc => tc.$.name)).to.deep.equal(['first', 'second', '"after each" hook: After for "first"'])
+    expect(testcases[0].failure).to.be.undefined
+    expect(testcases[2].failure[0].$.message).to.equal('After failed')
   })
 
   it('groups worker tests with separately deserialized parents into one testsuite per suite', async () => {
