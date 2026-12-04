@@ -10,3 +10,6 @@ expectType<boolean>(isEffectActive())
 expectType<Promise<boolean>>(effects.tryTo(() => {}))
 expectType<Promise<any> | undefined>(effects.within('#section', () => {}))
 expectType<boolean>(effects.isEffectActive())
+
+expectType<void>(hopeThat.noErrors())
+expectType<void>(effects.hopeThat.noErrors())

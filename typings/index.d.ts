@@ -621,10 +621,6 @@ declare namespace CodeceptJS {
   function addStep(step: string | RegExp, fn: Function): Promise<void>
 }
 
-type TryTo = (fn: () => void) => Promise<boolean>
-type HopeThat = (fn: () => void) => Promise<boolean>
-type RetryTo = (fn: (tries: number) => Promise<void> | void, maxTries: number, pollInterval?: number) => Promise<boolean>
-
 // Globals
 declare const codecept_dir: string
 declare const output_dir: string
@@ -819,41 +815,4 @@ declare module 'codeceptjs' {
 
 declare module '@codeceptjs/helper' {
   export default CodeceptJS.Helper
-}
-
-declare module 'codeceptjs/effects' {
-  export const tryTo: TryTo
-  export const retryTo: RetryTo
-  export const hopeThat: HopeThat
-  export const within: typeof CodeceptJS.within
-  export const isEffectActive: typeof CodeceptJS.isEffectActive
-  const effects: {
-    tryTo: TryTo
-    retryTo: RetryTo
-    hopeThat: HopeThat
-    within: typeof within
-    isEffectActive: typeof isEffectActive
-  }
-  export default effects
-}
-
-declare module 'codeceptjs/steps' {
-  const step: {
-    opts(opts: CodeceptJS.StepOptions): CodeceptJS.StepConfig;
-    timeout(timeout: number): CodeceptJS.StepConfig;
-    retry(retry: number): CodeceptJS.StepConfig;
-    customMessage(message: string): CodeceptJS.StepConfig;
-    stepOpts(opts: CodeceptJS.StepOptions): CodeceptJS.StepConfig;
-    stepTimeout(timeout: number): CodeceptJS.StepConfig;
-    stepRetry(retry: number): CodeceptJS.StepConfig;
-    stepCustomMessage(message: string): CodeceptJS.StepConfig;
-    section(name: string): any;
-    endSection(): any;
-    Section(name: string): any;
-    EndSection(): any;
-    Given(): any;
-    When(): any;
-    Then(): any;
-  }
-  export default step
 }
