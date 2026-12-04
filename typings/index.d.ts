@@ -4,7 +4,7 @@
 /// <reference path="./promiseBasedTypes.d.ts" />
 /// <reference types="webdriverio" />
 /// <reference path="./Mocha.d.ts" />
-/// <reference types="playwright" />
+/// <reference types="playwright-core" />
 
 declare namespace CodeceptJS {
   type WithTranslation<T> = T &
@@ -466,28 +466,28 @@ declare namespace CodeceptJS {
   }
 
   // types of Playwright used in the JSDoc of the helper Playwright
-  type PlaywrightConsoleMessage = import('playwright').ConsoleMessage
-  type PlaywrightURLMatcher = Parameters<import('playwright').Page['waitForURL']>[0]
-  type PlaywrightRequestMatcher = Parameters<import('playwright').Page['waitForRequest']>[0]
-  type PlaywrightResponseMatcher = Parameters<import('playwright').Page['waitForResponse']>[0]
-  type PlaywrightRouteURL = Parameters<import('playwright').BrowserContext['route']>[0]
-  type PlaywrightRouteHandler = Parameters<import('playwright').BrowserContext['route']>[1]
-  type PlaywrightClickOptions = Parameters<import('playwright').Locator['click']>[0]
-  type PlaywrightDragAndDropOptions = Parameters<import('playwright').Page['dragAndDrop']>[2]
-  type PlaywrightWaitForURLOptions = Parameters<import('playwright').Page['waitForURL']>[1]
-  type PlaywrightWaitForNavigationOptions = Parameters<import('playwright').Page['waitForNavigation']>[0]
+  type PlaywrightConsoleMessage = import('playwright-core').ConsoleMessage
+  type PlaywrightURLMatcher = Parameters<import('playwright-core').Page['waitForURL']>[0]
+  type PlaywrightRequestMatcher = Parameters<import('playwright-core').Page['waitForRequest']>[0]
+  type PlaywrightResponseMatcher = Parameters<import('playwright-core').Page['waitForResponse']>[0]
+  type PlaywrightRouteURL = Parameters<import('playwright-core').BrowserContext['route']>[0]
+  type PlaywrightRouteHandler = Parameters<import('playwright-core').BrowserContext['route']>[1]
+  type PlaywrightClickOptions = Parameters<import('playwright-core').Locator['click']>[0]
+  type PlaywrightDragAndDropOptions = Parameters<import('playwright-core').Page['dragAndDrop']>[2]
+  type PlaywrightWaitForURLOptions = Parameters<import('playwright-core').Page['waitForURL']>[1]
+  type PlaywrightWaitForNavigationOptions = Parameters<import('playwright-core').Page['waitForNavigation']>[0]
 
   // properties of the helper Playwright, set when the browser starts
   interface Playwright {
-    readonly browser: import('playwright').Browser
-    readonly browserContext: import('playwright').BrowserContext
-    readonly page: import('playwright').Page
+    readonly browser: import('playwright-core').Browser
+    readonly browserContext: import('playwright-core').BrowserContext
+    readonly page: import('playwright-core').Page
   }
 
   interface PlaywrightTs {
-    readonly browser: import('playwright').Browser
-    readonly browserContext: import('playwright').BrowserContext
-    readonly page: import('playwright').Page
+    readonly browser: import('playwright-core').Browser
+    readonly browserContext: import('playwright-core').BrowserContext
+    readonly page: import('playwright-core').Page
   }
 
   /**
