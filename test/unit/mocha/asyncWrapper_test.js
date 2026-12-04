@@ -229,6 +229,47 @@ describe('AsyncWrapper', () => {
       expect(onFailed.called, 'test.failed emitted for suite tests').to.be.true
       expect(suiteTests[0].err, 'the suite test got the hook error attached').to.be.instanceof(Error)
     })
+
+    it('a rejecting before-hook keeps the result of the tests that finished before', async () => {
+      const onFailed = sinon.spy()
+      event.dispatcher.on(event.test.failed, onFailed)
+      const suiteTests = [{ title: 'passed test', state: 'passed' }, { title: 'current test' }, { title: 'next test' }]
+      const suite = {
+        opts: {},
+        ctx: { test: { title: '"before each" hook' }, currentTest: suiteTests[1] },
+        eachTest: cb => suiteTests.forEach(cb),
+      }
+      const fn = async () => {
+        throw new Error('hookfail')
+      }
+      await runHook(injected(fn, suite, 'before').bind({ test: {} }))
+      expect(onFailed.args.map(args => args[0].title)).to.deep.equal(['current test', 'next test'])
+      expect(suiteTests[0].err, 'the passed test got no error').to.be.undefined
+      expect(suiteTests[1].err.message).to.equal('hookfail')
+    })
+
+    it('a rejecting afterSuite-hook keeps the results of the tests of the suite', async () => {
+      const onFailed = sinon.spy()
+      event.dispatcher.on(event.test.failed, onFailed)
+      const testError = new Error('testfail')
+      const suiteTests = [
+        { title: 'passed test', state: 'passed' },
+        { title: 'failed test', state: 'failed', err: testError },
+      ]
+      const suite = {
+        opts: {},
+        ctx: { test: { title: '"after all" hook' } },
+        eachTest: cb => suiteTests.forEach(cb),
+      }
+      const fn = async () => {
+        throw new Error('hookfail')
+      }
+      const { arg } = await runHook(injected(fn, suite, 'afterSuite').bind({ test: {} }))
+      expect(arg.message).to.equal('hookfail')
+      expect(onFailed.called, 'test.failed emitted').to.be.false
+      expect(suiteTests[0].err, 'the passed test got no error').to.be.undefined
+      expect(suiteTests[1].err, 'the failed test keeps its error').to.equal(testError)
+    })
   })
 
   describe('setup/teardown import hardening (regression)', () => {
