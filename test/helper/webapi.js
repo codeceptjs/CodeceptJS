@@ -1032,6 +1032,22 @@ export function tests() {
       assert.equal(val, 'Information')
     })
 
+    it('should pass the argument to a script in iframe', async function () {
+      if (isHelper('CDPBrowser')) this.skip() // switchTo/iframes are not implemented in CDPBrowser
+      await I.amOnPage('/iframe')
+      await I.switchTo({ css: 'iframe' })
+      const val = await I.executeScript(a => a + 5, 5)
+      assert.equal(val, 10)
+    })
+
+    it('should pass the argument to a script within nested frames', async function () {
+      if (isHelper('CDPBrowser')) this.skip() // frame switching not implemented
+      await I.amOnPage('/iframe_nested')
+      await I._withinBegin({ frame: ['#wrapperId', '[name=content]'] })
+      const val = await I.executeScript(tag => document.getElementsByTagName(tag)[0].innerText, 'h1')
+      assert.equal(val, 'Information')
+    })
+
     it('should execute async script', async function () {
       if (isHelper('Playwright')) return // It won't be implemented
 
