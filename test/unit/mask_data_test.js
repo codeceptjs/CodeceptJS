@@ -60,6 +60,25 @@ describe('Mask Data Utility Tests', () => {
       const config = { enabled: false }
       expect(maskData(input, config)).toBe(input)
     })
+
+    it('should return non-string inputs unchanged when masking is enabled', () => {
+      const err = new Error('boom')
+      const obj = { key: 'value' }
+      for (const config of [true, { enabled: true }]) {
+        expect(maskData(undefined, config)).toBeUndefined()
+        expect(maskData(null, config)).toBeNull()
+        expect(maskData(123, config)).toBe(123)
+        expect(maskData(obj, config)).toBe(obj)
+        expect(maskData(err, config)).toBe(err)
+      }
+    })
+
+    it('should return empty or whitespace-only strings unchanged when masking is enabled', () => {
+      for (const config of [true, { enabled: true }]) {
+        expect(maskData('', config)).toBe('')
+        expect(maskData('   ', config)).toBe('   ')
+      }
+    })
   })
 
   describe('getMaskConfig', () => {
