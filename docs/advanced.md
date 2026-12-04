@@ -63,7 +63,7 @@ Data(accounts.filter(account => account.login == 'admin')
 });
 ```
 
-This will limit data sets accoring passed function:
+This will limit data sets according to the passed function:
 
 ```sh
 ✓ Test Login | {"login":"admin","password":"123456"}

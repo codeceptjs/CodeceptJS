@@ -582,7 +582,7 @@ The recording is attached to the test as `test.artifacts.screencast`; the `.srt`
 
 ## Trace 
 
-If video is not enough to descover why a test failed a [trace](https://playwright.dev/docs/trace-viewer) can be recorded.
+If video is not enough to discover why a test failed a [trace](https://playwright.dev/docs/trace-viewer) can be recorded.
 
 ![](https://user-images.githubusercontent.com/220264/128403246-7e1b9b33-9ce2-42d5-b87b-b8749d5d7a78.png)
 

@@ -29,7 +29,7 @@ With CodeceptUI you can write your tests without closing a browser at all.
 
 Write initial commands and execute a test. An interactive pause will be started when test finishes.
 
-Share one browser accross test runs to save time on opening a browser.
+Share one browser across test runs to save time on opening a browser.
 :::
 
 

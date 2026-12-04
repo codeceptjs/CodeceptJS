@@ -98,7 +98,7 @@ Feature: Business rules
     Given I have a defined step
 ```
 
-This text should be rewritten to follow your buisness rules. Don't think about a web interface for a while.
+This text should be rewritten to follow your business rules. Don't think about a web interface for a while.
 Think about how user interacts with your system and what goals they want to achieve. Then write interaction scenarios.
 
 #### Scenarios
@@ -191,7 +191,7 @@ Use `grep` to find steps in a list (grep works on Linux & MacOS):
 npx codeceptjs gherkin:steps | grep user
 ```
 
-To run tests and see step-by step output use `--steps` optoin:
+To run tests and see step-by step output use `--steps` option:
 
 ```
 npx codeceptjs run --steps
@@ -427,7 +427,7 @@ Given('I see {popup_type} popup', (popup) => {
 
 ```gherkin
   Scenario: Display error message if user doesn't have permissions
-    Given I on "Main" page without permissons
+    Given I on "Main" page without permissions
     Then I see error popup
 ```
 

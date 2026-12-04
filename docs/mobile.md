@@ -222,7 +222,7 @@ I.seeElement('//android.widget.ScrollView/android.widget.LinearLayout')
 
 CSS locators are not supported in native mobile apps, you need to switch to web context to use them.
 
-Elements can also be located by their accessability id, available both at Android and iOS.
+Elements can also be located by their accessibility id, available both at Android and iOS.
 Accessibility id is recommended to use for locating element, as it rarely changed.
 
 * iOS uses [UIAccessibilityIdentification](https://developer.apple.com/documentation/uikit/uiaccessibilityidentification)

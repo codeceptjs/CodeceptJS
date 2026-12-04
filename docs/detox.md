@@ -154,7 +154,7 @@ I.see('Welcome, davert')
 I.seeElement('Button')
 ```
 
-Text locators can be combined with others, as methods `tap`, `click` and `see` can receive a second paramater, which defines a context where to perfrom a search.
+Text locators can be combined with others, as methods `tap`, `click` and `see` can receive a second parameter, which defines a context where to perform a search.
 
 ```js
 // tap "Start" inside "#Layout"
