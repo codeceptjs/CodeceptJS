@@ -59,6 +59,23 @@ describe('Output', () => {
     expect(console.log).to.have.been.called
   })
 
+  it('should not throw when maskSensitiveData is enabled and non-string or empty values are logged', () => {
+    const originalMaskConfig = global.maskSensitiveData
+    global.maskSensitiveData = true
+    try {
+      expect(() => {
+        output.debug(undefined)
+        output.debug('')
+        output.log(null)
+        output.log('   ')
+        output.error(new Error('test error'))
+        output.success(123)
+      }).to.not.throw()
+    } finally {
+      global.maskSensitiveData = originalMaskConfig
+    }
+  })
+
   afterEach(() => {
     console.log.restore()
   })
