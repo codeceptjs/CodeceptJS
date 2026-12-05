@@ -104,7 +104,7 @@ export default new CheckoutForm();
 export { CheckoutForm }; // for inheritance
 ```
 
-* for components that are repeated accross a website (widgets) but don't belong to any page, use component objects. They are the same as page objects but focused only aroung one element:
+* for components that are repeated across a website (widgets) but don't belong to any page, use component objects. They are the same as page objects but focused only around one element:
 
 ```js
 class DropDownComponent {

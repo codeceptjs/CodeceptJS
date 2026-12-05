@@ -208,7 +208,7 @@ Feature('CodeceptJS Demonstration')
 Scenario('test page title', async ({ I }) => {
   I.amOnPage('http://simple-form-bootstrap.plataformatec.com.br/documentation')
   const title = await I.grabTitle()
-  I.expectEqual(title, 'Example application with SimpleForm and Twitter Bootstrap') // Avaiable with Expect helper. -> https://codecept.io/helpers/expect/
+  I.expectEqual(title, 'Example application with SimpleForm and Twitter Bootstrap') // Available with Expect helper. -> https://codecept.io/helpers/expect/
 })
 ```
 
