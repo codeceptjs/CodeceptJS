@@ -89,6 +89,14 @@ program
   .action(commandHandler('../lib/command/initAgent.js'))
 
 program
+  .command('skills [name] [skill]')
+  .description('List CodeceptJS skills for AI agents, show one by <name>, or "install [skill]" them')
+  .option('-g, --global', 'install skills for all projects (user-level)')
+  .option('-a, --agent <agents>', 'agents to install skills to, e.g. claude-code, codex, cursor')
+  .option('-y, --yes', 'skip prompts while installing')
+  .action(commandHandler('../lib/command/skills.js'))
+
+program
   .command('check')
   .option(commandFlags.config.flag, commandFlags.config.description)
   .description('Checks configuration and environment before running tests')
@@ -327,6 +335,11 @@ program.on('command:*', cmd => {
 
 if (process.argv.length <= 2) {
   program.outputHelp()
+  print()
+  print('Working with AI agents?')
+  print('  codeceptjs skills                    list CodeceptJS skills, show one with: codeceptjs skills <name>')
+  print('  codeceptjs skills install [--global] install skills to this project or for all projects')
+  print('  codeceptjs init:agent                register MCP server (npx codeceptjs-mcp) to run and debug tests from an agent')
 } else {
   program.parse(process.argv)
 }
