@@ -35,11 +35,14 @@ Use `codex`, `cursor`, or `opencode` instead of `claude` for other agents, or om
 
 ### Manual setup
 
-Install the skills:
+Install the skills into the project, or for all your projects with `--global`:
 
 ```bash
-npx skills add codeceptjs/skills
+npx codeceptjs skills install
+npx codeceptjs skills install --global
 ```
+
+List available skills with `npx codeceptjs skills` and read one with `npx codeceptjs skills <name>`.
 
 Connect the MCP server (`npx codeceptjs-mcp`).
 

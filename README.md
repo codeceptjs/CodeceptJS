@@ -62,6 +62,7 @@ You don't need to worry about asynchronous nature of NodeJS or about various API
 ## Features
 
 - 🪄 **AI-powered** with GPT features to assist and heal failing tests.
+- 🤖 **Agent-ready** with built-in MCP server and official [skills](#ai-agents--skills) for coding agents.
 - ☕ Based on [Mocha](https://mochajs.org/) testing framework.
 - 💼 Designed for scenario driven acceptance testing in BDD-style.
 - 💻 Uses ES6 natively without transpiler.
@@ -109,6 +110,40 @@ Later you can even automagically update Type Definitions to include your own cus
 Note:
 
 - CodeceptJS 4.2 requires Node.js `22.12.0` or later.
+
+## AI Agents & Skills
+
+CodeceptJS ships an [MCP server](docs/mcp.md) and official [skills](https://github.com/codeceptjs/skills) that teach coding agents (Claude Code, Codex, Cursor, OpenCode and others) to write, debug, refactor and migrate tests. See [Agentic Testing](docs/agents.md).
+
+Set up both the MCP server and skills for your agent in one step:
+
+```sh
+npx codeceptjs init:agent claude
+```
+
+### Install skills
+
+**With CodeceptJS:**
+
+```sh
+npx codeceptjs skills                    # list available skills
+npx codeceptjs skills writing-codeceptjs-tests  # show a skill
+npx codeceptjs skills install            # install to the current project
+npx codeceptjs skills install --global   # install for all projects
+```
+
+**With the [skills](https://skills.sh) CLI:**
+
+```sh
+npx skills add codeceptjs/skills
+```
+
+**From the Claude Code plugin marketplace** (inside Claude Code):
+
+```text
+/plugin marketplace add codeceptjs/skills
+/plugin install codeceptjs@codeceptjs-skills
+```
 
 ## Usage
 
