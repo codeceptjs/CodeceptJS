@@ -11,6 +11,13 @@ The `Obscura`, `Lightpanda`, `Moli` and `Kitesurf` helpers are experimental. Kee
 
 Playwright drives full Chromium, Firefox and WebKit: the most accurate way to test what users see, at the cost of a heavy browser per worker. Alternative engines trade part of that accuracy for speed, a small footprint, or cloud scale. Obscura, Lightpanda, Moli and Kitesurf are open source and run on your machine; Kitesurf also runs in Cloudflare's cloud. They are a good fit for functional tests (text appears, form submits, redirect happens, cookie is set) and a poor one for anything visual.
 
+| Engine | Screenshots | Video (`screencast` plugin) |
+| --- | --- | --- |
+| Obscura | yes | yes |
+| Lightpanda | text layout only | no |
+| Moli | yes | yes |
+| Kitesurf | yes | yes |
+
 Your tests do not change. `I.amOnPage`, `I.click`, `I.fillField`, `I.see`, `I.seeElement` and the rest of the `I.*` web API work the same; you only swap the helper in the config. All engines below speak Chrome DevTools Protocol, so there is no `npx playwright install` step.
 
 Compared to Playwright, none of them supports iframes (`switchTo`), multiple tabs, popups, `dragAndDrop`, `moveCursorTo`, or Playwright-only APIs such as `usePlaywrightTo` and `mockRoute`. Tag scenarios that need those and skip them on the alternative engine:
@@ -32,6 +39,7 @@ npx codeceptjs list
 Limitations:
 
 - `attachFile` does not upload files.
+- `Secure` cookies are stored but not sent to `http://localhost`: a login that sets a `Secure` session cookie does not stick on a local HTTP server.
 - Clicks inside nested shadow DOM do not work.
 - `focus` and `blur` have no effect.
 - Clipboard actions do not work.
@@ -90,7 +98,8 @@ All options: [Obscura helper reference](/helpers/obscura).
 
 Limitations:
 
-- No screenshots: `saveScreenshot`, failure screenshots and the `screencast` plugin do not work.
+- Screenshots show the text layout Lightpanda computes, not what a browser paints: no images, web fonts, backgrounds or CSS colours. Good enough to see what was on the page when a test failed.
+- No video: the `screencast` plugin records nothing.
 - No scrolling: `scrollTo` and `scrollPageToBottom` have no effect.
 - `clickXY` does not work.
 - Clipboard actions do not work.
@@ -145,11 +154,14 @@ All options: [Lightpanda helper reference](/helpers/lightpanda).
 
 ## Moli
 
-[Moli](https://github.com/lexmount/moli) is an open-source headless browser built in Rust for automation. It runs your app's JavaScript in V8 and computes real CSS, but skips layout and painting, so it starts fast and stays small. Visibility checks such as `seeElement` and `waitForVisible` work.
+[Moli](https://github.com/lexmount/moli) is an open-source headless browser built in Rust for automation. It runs your app's JavaScript in V8, computes real CSS and lays out and paints pages, so screenshots, failure screenshots and the `screencast` plugin work. In our measurements on a login flow it used about 40% of headless Chromium's memory and 35% less CPU, with a similar total run time.
 
 Limitations:
 
-- No screenshots: `saveScreenshot`, failure screenshots and the `screencast` plugin do not work.
+- Screenshots are close to Chromium's, but icon fonts that use ligatures (Material Symbols) render as text.
+- The screencast records about one frame per second.
+- Each step takes a few milliseconds longer: Moli updates its layout only when it paints, so the helper paints a single pixel before reading the page.
+- The TinyMCE inline editor does not work.
 - `clickXY` does not work.
 - `attachFile` uploads files without a MIME type; the server receives `application/octet-stream`.
 - Links have no default color: `a` computes `color: rgb(0, 0, 0)`.
@@ -171,6 +183,15 @@ export const config = {
 
 If the binary is not on `PATH`, set `binaryPath` in the config or the `MOLI_PATH` environment variable.
 
+If you don't need screenshots, set `layout: false`. Moli then skips layout and painting and uses about 40% less CPU; visibility checks still work on placeholder geometry, but screenshots and the `screencast` plugin do nothing:
+
+```js
+Moli: {
+  url: 'http://localhost:3000',
+  layout: false,
+}
+```
+
 ### Usage
 
 ```sh
@@ -186,7 +207,7 @@ npx codeceptjs run-workers 8
 To connect to a Moli you started yourself, set `endpoint`; the helper then never starts or stops it:
 
 ```sh
-moli serve --host 127.0.0.1 --port 9222
+moli serve --layout --host 127.0.0.1 --port 9222
 ```
 
 ```js

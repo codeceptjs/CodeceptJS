@@ -66,10 +66,10 @@ describe('Lightpanda helper (self-managed lightpanda serve)', function () {
     await I.dontSeeElement('#does-not-exist')
   })
 
-  it('skips screenshots without failing', async () => {
+  it('skips the screencast without failing', async () => {
     await I.amOnPage('/')
-    await I.saveScreenshot('nope.png')
-    expect(fs.existsSync(path.join(global.output_dir || '.', 'nope.png'))).to.be.false
+    await I.startScreencast()
+    expect(await I.stopScreencast()).to.equal(null)
   })
 
   webApiTests.tests()
@@ -78,17 +78,18 @@ describe('Lightpanda helper (self-managed lightpanda serve)', function () {
 describe('Lightpanda helper config and spawn lifecycle (does not touch :9222)', function () {
   this.timeout(30000)
 
-  it('presets synthetic input, real layout and no screenshots', () => {
+  it('presets synthetic input, real layout, screenshots and no video', () => {
     const helper = new Lightpanda({ url: siteUrl })
     expect(helper.options.input).to.equal('synthetic')
     expect(helper.capabilities.layout).to.equal('real')
-    expect(helper.capabilities.screenshot).to.equal(false)
+    expect(helper.capabilities.screenshot).to.equal(true)
+    expect(helper.capabilities.video).to.equal(false)
   })
 
   it('keeps the layout preset when capabilities are partially overridden', () => {
     const helper = new Lightpanda({ url: siteUrl, capabilities: { xpath: 'polyfill' } })
     expect(helper.capabilities.layout).to.equal('real')
-    expect(helper.capabilities.screenshot).to.equal(false)
+    expect(helper.capabilities.screenshot).to.equal(true)
     expect(helper.capabilities.xpath).to.equal('polyfill')
   })
 

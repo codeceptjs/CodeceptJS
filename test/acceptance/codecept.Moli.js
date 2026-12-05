@@ -23,6 +23,9 @@ export const config = {
     retryFailedStep: {
       enabled: true,
     },
+    screencast: {
+      enabled: true,
+    },
   },
   name: 'acceptance',
   gherkin: {
