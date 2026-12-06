@@ -94,7 +94,7 @@ import { openai } from '@ai-sdk/openai'
 export default {
   ai: {
     model: openai('gpt-5'),
-    // or use gpt-4o, gpt-3.5-turbo, etc.
+    // or use gpt-4o, gpt-4o-mini, etc.
   },
 }
 ```
@@ -147,8 +147,8 @@ import { google } from '@ai-sdk/google'
 
 export default {
   ai: {
-    model: google('gemini-1.5-flash'),
-    // or use gemini-1.5-pro, gemini-2.0-flash-exp, etc.
+    model: google('gemini-3.8-flash'),
+    // or use gemini-3.6-flash, gemini-3.1-pro-preview, etc.
   },
 }
 ```
