@@ -106,19 +106,19 @@ Type: [object][4]
 
 *   `endpoint` **[string][3]?** connect to a running Obscura instead of starting one (ATTACH mode).
 *   `binaryPath` **[string][3]?** path to the `obscura` executable. Checked before `OBSCURA_PATH` and `PATH`.
-*   `port` **[number][8]?** port for `obscura serve`. A free port is picked when unset, so parallel workers never collide.
-*   `serverStartTimeout` **[number][8]?** how long to wait for `obscura serve` to start, in milliseconds.
+*   `port` **[number][7]?** port for `obscura serve`. A free port is picked when unset, so parallel workers never collide.
+*   `serverStartTimeout` **[number][7]?** how long to wait for `obscura serve` to start, in milliseconds.
 *   `url` **[string][3]?** base url of website to be tested.
 *   `headers` **[object][4]?** headers sent when connecting to the endpoint, e.g. for authenticated remote browsers.
 *   `input` **[string][3]?** how actions are dispatched: `cdp` (real mouse and keyboard events) or `synthetic` (DOM events). `auto` picks `cdp` when the browser renders layout.
-*   `xpathPolyfill` **([string][3] | [boolean][18])?** inject an XPath polyfill for browsers with incomplete XPath support. `auto` detects when it is needed.
+*   `xpathPolyfill` **([string][3] | [boolean][16])?** inject an XPath polyfill for browsers with incomplete XPath support. `auto` detects when it is needed.
 *   `capabilities` **[object][4]?** browser capabilities (`layout`, `xpath`, `screenshot`, `video`, `innerText`, `aria`) to use instead of detecting them at runtime.
-*   `waitForTimeout` **[number][8]?** default timeout for wait* actions, in seconds.
-*   `waitForAction` **[number][8]?** fixed delay after each action, in milliseconds. When unset, actions wait only for the navigation they trigger.
-*   `pollInterval` **[number][8]?** interval between checks while waiting, in milliseconds.
-*   `getPageTimeout` **[number][8]?** maximum time to wait for a page to load, in seconds.
+*   `waitForTimeout` **[number][7]?** default timeout for wait* actions, in seconds.
+*   `waitForAction` **[number][7]?** fixed delay after each action, in milliseconds. When unset, actions wait only for the navigation they trigger.
+*   `pollInterval` **[number][7]?** interval between checks while waiting, in milliseconds.
+*   `getPageTimeout` **[number][7]?** maximum time to wait for a page to load, in seconds.
 *   `waitForNavigation` **[string][3]?** when a navigation is considered finished: `load`, `domcontentloaded`, or `networkidle`.
-*   `blockResources` **[Array][15]<[string][3]>?** resource types to skip loading: `'image'`, `'media'`, `'font'`, `'stylesheet'`. Matching requests are aborted before they reach the network.
+*   `blockResources` **[Array][13]<[string][3]>?** resource types to skip loading: `'image'`, `'media'`, `'font'`, `'stylesheet'`. Matching requests are aborted before they reach the network.
 
 
 
@@ -247,7 +247,6 @@ I.dontSee('#add-to-cart-btn');
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** field located by label|name|CSS|XPath|strict locator.
-*   `options` **any?** Playwright only: [Additional options][6] for available options object as 2nd argument.
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
 
@@ -353,7 +352,7 @@ I.click({css: 'nav a.login'});
 I.click({role: 'button', name: 'Submit'});
 ```
 
-> ℹ️ ARIA role locators (`{role, name}`) match elements the way assistive technology does and survive markup refactors. See [Locators][7].
+> ℹ️ ARIA role locators (`{role, name}`) match elements the way assistive technology does and survive markup refactors. See [Locators][6].
 
 #### Parameters
 
@@ -374,9 +373,9 @@ I.clickXY('#area', 50, 30); // relative to #area
 
 #### Parameters
 
-*   `locator` **([string][3] | [object][4] | [number][8])** element to click relative to, or the X page coordinate.
-*   `x` **[number][8]?** X coordinate relative to the element, or the Y page coordinate if `locator` is a number.
-*   `y` **[number][8]?** Y coordinate relative to the element.
+*   `locator` **([string][3] | [object][4] | [number][7])** element to click relative to, or the X page coordinate.
+*   `x` **[number][7]?** X coordinate relative to the element, or the Y page coordinate if `locator` is a number.
+*   `y` **[number][7]?** Y coordinate relative to the element.
 
 Returns **void** automatically synchronized promise through #recorder
 
@@ -569,7 +568,7 @@ I.dontSeeTraffic({ name: 'Unexpected API Call of "user" endpoint', url: /api.exa
 *   `opts` **[Object][4]** options when checking the traffic network.
 
     *   `opts.name` **[string][3]** A name of that request. Can be any value. Only relevant to have a more meaningful error message in case of fail.
-    *   `opts.url` **([string][3] | [RegExp][9])** Expected URL of request in network traffic. Can be a string or a regular expression.
+    *   `opts.url` **([string][3] | [RegExp][8])** Expected URL of request in network traffic. Can be a string or a regular expression.
 
 Returns **void** automatically synchronized promise through #recorder
 
@@ -597,7 +596,7 @@ Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise thr
 Executes async script on page.
 Provided function should execute a passed callback (as first argument) to signal it is finished.
 
-Example: In Vue.js to make components completely rendered we are waiting for [nextTick][10].
+Example: In Vue.js to make components completely rendered we are waiting for [nextTick][9].
 
 ```js
 I.executeAsyncScript(function(done) {
@@ -617,10 +616,10 @@ let val = await I.executeAsyncScript(function(url, done) {
 
 #### Parameters
 
-*   `fn` **([string][3] | [function][11])** function to be executed in browser context.
+*   `fn` **([string][3] | [function][10])** function to be executed in browser context.
 *   `args` **...any** to be passed to function.
 
-Returns **[Promise][12]<any>** script return value
+Returns **[Promise][11]<any>** script return value
 
 ### executeScript
 
@@ -650,10 +649,10 @@ let date = await I.executeScript(function(el) {
 
 #### Parameters
 
-*   `fn` **([string][3] | [function][11])** function to be executed in browser context.
+*   `fn` **([string][3] | [function][10])** function to be executed in browser context.
 *   `args` **...any** to be passed to function.
 
-Returns **[Promise][12]<any>** script return value
+Returns **[Promise][11]<any>** script return value
 
 ### fillField
 
@@ -677,7 +676,7 @@ I.fillField({role: 'textbox', name: 'Email'}, 'hello@world.com');
 I.fillField('Name', 'John', '#section2');
 ```
 
-> ℹ️ ARIA role locators (`{role, name}`) match fields by their accessible name and survive markup refactors. See [Locators][7].
+> ℹ️ ARIA role locators (`{role, name}`) match fields by their accessible name and survive markup refactors. See [Locators][6].
 
 #### Parameters
 
@@ -710,7 +709,6 @@ I.see('#add-to-cart-bnt');
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** field located by label|name|CSS|XPath|strict locator.
-*   `options` **any?** Playwright only: [Additional options][13] for available options object as 2nd argument.
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
 
@@ -751,7 +749,7 @@ Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise thr
 ### grabAriaSnapshot
 
 Retrieves the ARIA snapshot of the page, or of an element, built from the browser accessibility tree.
-The format matches Playwright's [ARIA snapshots][14].
+The format matches Playwright's [ARIA snapshots][12].
 
 ```js
 const snapshot = await I.grabAriaSnapshot();
@@ -762,7 +760,7 @@ const formSnapshot = await I.grabAriaSnapshot('#login-form');
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator. Defaults to body element. 
 
-Returns **[Promise][12]<[string][3]>** YAML representation of the accessibility tree
+Returns **[Promise][11]<[string][3]>** YAML representation of the accessibility tree
 
 ### grabAttributeFrom
 
@@ -779,7 +777,7 @@ let hint = await I.grabAttributeFrom('#tooltip', 'title');
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
 *   `attr` **[string][3]** attribute name.
 
-Returns **[Promise][12]<([string][3] | null)>** attribute value, or `null` if the element has no such attribute
+Returns **[Promise][11]<([string][3] | null)>** attribute value, or `null` if the element has no such attribute
 
 ### grabAttributeFromAll
 
@@ -795,7 +793,7 @@ let hints = await I.grabAttributeFromAll('.tooltip', 'title');
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
 *   `attr` **[string][3]** attribute name.
 
-Returns **[Promise][12]<[Array][15]<[string][3]>>** attribute value
+Returns **[Promise][11]<[Array][13]<[string][3]>>** attribute value
 
 ### grabCookie
 
@@ -812,7 +810,7 @@ assert(cookie.value, '123456');
 
 *   `name` **[string][3]?** cookie name. 
 
-Returns **[Promise][12]<any>** cookie object, or all cookies if no name is given
+Returns **[Promise][11]<any>** cookie object, or all cookies if no name is given
 
 ### grabCookies
 
@@ -823,7 +821,7 @@ Resumes test execution, so **should be used inside async function with `await`**
 let cookies = await I.grabCookies();
 ```
 
-Returns **[Promise][12]<[Array][15]<CodeceptJS.Cookie>>** array of cookie objects.
+Returns **[Promise][11]<[Array][13]<CodeceptJS.Cookie>>** array of cookie objects.
 
 ### grabCssPropertyFrom
 
@@ -840,7 +838,7 @@ const value = await I.grabCssPropertyFrom('h3', 'font-weight');
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
 *   `cssProperty` **[string][3]** CSS property name.
 
-Returns **[Promise][12]<[string][3]>** CSS value
+Returns **[Promise][11]<[string][3]>** CSS value
 
 ### grabCssPropertyFromAll
 
@@ -856,7 +854,7 @@ const values = await I.grabCssPropertyFromAll('h3', 'font-weight');
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
 *   `cssProperty` **[string][3]** CSS property name.
 
-Returns **[Promise][12]<[Array][15]<[string][3]>>** CSS value
+Returns **[Promise][11]<[Array][13]<[string][3]>>** CSS value
 
 ### grabCurrentUrl
 
@@ -868,7 +866,7 @@ let url = await I.grabCurrentUrl();
 console.log(`Current URL is [${url}]`);
 ```
 
-Returns **[Promise][12]<[string][3]>** current URL
+Returns **[Promise][11]<[string][3]>** current URL
 
 ### grabFromClipboard
 
@@ -883,7 +881,7 @@ let url = await I.grabFromClipboard();
 Reading the clipboard requires a secure context (`https` or `localhost`) and is supported
 in Chromium-based browsers, where read access is granted automatically.
 
-Returns **[Promise][12]<[string][3]>** the system clipboard contents.
+Returns **[Promise][11]<[string][3]>** the system clipboard contents.
 
 ### grabHTMLFrom
 
@@ -900,7 +898,7 @@ let postHTML = await I.grabHTMLFrom('#post');
 *   `locator` &#x20;
 *   `element` **([string][3] | [object][4])** located by CSS|XPath|strict locator.
 
-Returns **[Promise][12]<[string][3]>** HTML code for an element
+Returns **[Promise][11]<[string][3]>** HTML code for an element
 
 ### grabHTMLFromAll
 
@@ -916,7 +914,7 @@ let postHTMLs = await I.grabHTMLFromAll('.post');
 *   `locator` &#x20;
 *   `element` **([string][3] | [object][4])** located by CSS|XPath|strict locator.
 
-Returns **[Promise][12]<[Array][15]<[string][3]>>** HTML code for an element
+Returns **[Promise][11]<[Array][13]<[string][3]>>** HTML code for an element
 
 ### grabNumberOfElements
 
@@ -931,7 +929,7 @@ let numOfElements = await I.grabNumberOfElements('p');
 
 *   `locator` **([string][3] | [object][4])** located by CSS|XPath|strict locator.
 
-Returns **[Promise][12]<[number][8]>** number of matched elements.
+Returns **[Promise][11]<[number][7]>** number of matched elements.
 
 ### grabNumberOfVisibleElements
 
@@ -946,7 +944,7 @@ let numOfElements = await I.grabNumberOfVisibleElements('p');
 
 *   `locator` **([string][3] | [object][4])** located by CSS|XPath|strict locator.
 
-Returns **[Promise][12]<[number][8]>** number of visible elements
+Returns **[Promise][11]<[number][7]>** number of visible elements
 
 ### grabPageScrollPosition
 
@@ -957,7 +955,7 @@ Resumes test execution, so **should be used inside an async function with `await
 let { x, y } = await I.grabPageScrollPosition();
 ```
 
-Returns **[Promise][12]<PageScrollPosition>** scroll position
+Returns **[Promise][11]<PageScrollPosition>** scroll position
 
 ### grabRecordedNetworkTraffics
 
@@ -972,7 +970,7 @@ expect(traffics[0].response.status).to.equal(200);
 expect(traffics[0].response.body).to.contain({ name: 'this was mocked' });
 ```
 
-Returns **[Promise][12]<[Array][15]<any>>** recorded network traffics
+Returns **[Promise][11]<[Array][13]<any>>** recorded network traffics
 
 ### grabSource
 
@@ -983,7 +981,7 @@ Resumes test execution, so **should be used inside async function with `await`**
 let pageSource = await I.grabSource();
 ```
 
-Returns **[Promise][12]<[string][3]>** source code
+Returns **[Promise][11]<[string][3]>** source code
 
 ### grabTextFrom
 
@@ -1000,7 +998,7 @@ If multiple elements found returns first element.
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
 
-Returns **[Promise][12]<[string][3]>** attribute value
+Returns **[Promise][11]<[string][3]>** attribute value
 
 ### grabTextFromAll
 
@@ -1015,7 +1013,7 @@ let pins = await I.grabTextFromAll('#pin li');
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
 
-Returns **[Promise][12]<[Array][15]<[string][3]>>** attribute value
+Returns **[Promise][11]<[Array][13]<[string][3]>>** attribute value
 
 ### grabTitle
 
@@ -1026,7 +1024,7 @@ Resumes test execution, so **should be used inside async with `await`** operator
 let title = await I.grabTitle();
 ```
 
-Returns **[Promise][12]<[string][3]>** title
+Returns **[Promise][11]<[string][3]>** title
 
 ### grabValueFrom
 
@@ -1042,7 +1040,7 @@ let email = await I.grabValueFrom('input[name=email]');
 
 *   `locator` **([string][3] | [object][4])** field located by label|name|CSS|XPath|strict locator.
 
-Returns **[Promise][12]<[string][3]>** attribute value
+Returns **[Promise][11]<[string][3]>** attribute value
 
 ### grabValueFromAll
 
@@ -1057,7 +1055,7 @@ let inputs = await I.grabValueFromAll('//form/input');
 
 *   `locator` **([string][3] | [object][4])** field located by label|name|CSS|XPath|strict locator.
 
-Returns **[Promise][12]<[Array][15]<[string][3]>>** attribute value
+Returns **[Promise][11]<[Array][13]<[string][3]>>** attribute value
 
 ### grabWebElement
 
@@ -1072,7 +1070,7 @@ const webElement = await I.grabWebElement('#button');
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
 
-Returns **[Promise][12]<CodeceptJS.WebElement>** WebElement of being used Web helper
+Returns **[Promise][11]<CodeceptJS.WebElement>** WebElement of being used Web helper
 
 ### grabWebElements
 
@@ -1087,7 +1085,7 @@ const webElements = await I.grabWebElements('#button');
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
 
-Returns **[Promise][12]<[Array][15]<CodeceptJS.WebElement>>** WebElements of being used Web helper
+Returns **[Promise][11]<[Array][13]<CodeceptJS.WebElement>>** WebElements of being used Web helper
 
 ### pressKey
 
@@ -1100,7 +1098,7 @@ I.pressKey(['Control', 'a']);
 
 #### Parameters
 
-*   `key` **([string][3] | [Array][15]<[string][3]>)** a key or an array of keys to combine (modifiers first).
+*   `key` **([string][3] | [Array][13]<[string][3]>)** a key or an array of keys to combine (modifiers first).
 
 Returns **void** automatically synchronized promise through #recorder
 
@@ -1121,8 +1119,8 @@ First parameter can be set to `maximize`.
 
 #### Parameters
 
-*   `width` **[number][8]** width in pixels or `maximize`.
-*   `height` **[number][8]** height in pixels.
+*   `width` **[number][7]** width in pixels or `maximize`.
+*   `height` **[number][7]** height in pixels.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1210,8 +1208,8 @@ I.scrollTo('#submit', 5, 5);
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** located by CSS|XPath|strict locator.
-*   `offsetX` **[number][8]** (optional, `0` by default) X-axis offset. 
-*   `offsetY` **[number][8]** (optional, `0` by default) Y-axis offset. 
+*   `offsetX` **[number][7]** (optional, `0` by default) X-axis offset. 
+*   `offsetY` **[number][7]** (optional, `0` by default) Y-axis offset. 
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
 
@@ -1359,7 +1357,7 @@ I.seeElement('#modal', '#container');
 I.seeElement({role: 'dialog'});
 ```
 
-> ℹ️ ARIA role locators (`{role, name}`) match elements the way assistive technology does and survive markup refactors. See [Locators][7].
+> ℹ️ ARIA role locators (`{role, name}`) match elements the way assistive technology does and survive markup refactors. See [Locators][6].
 
 #### Parameters
 
@@ -1479,7 +1477,7 @@ I.seeNumberOfVisibleElements('.buttons', 3);
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
-*   `num` **[number][8]** number of elements.
+*   `num` **[number][7]** number of elements.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1522,7 +1520,7 @@ await I.seeTraffic({
     *   `opts.url` **[string][3]** Expected URL of request in network traffic
     *   `opts.parameters` **[Object][4]?** Expected parameters of that request in network traffic
     *   `opts.requestPostData` **[Object][4]?** Expected that request contains post data in network traffic
-    *   `opts.timeout` **[number][8]?** Timeout to wait for request in seconds. Default is 10 seconds.
+    *   `opts.timeout` **[number][7]?** Timeout to wait for request in seconds. Default is 10 seconds.
 
 Returns **void** automatically synchronized promise through #recorder
 
@@ -1554,7 +1552,7 @@ I.selectOption('Which OS do you use?', ['Android', 'iOS']);
 #### Parameters
 
 *   `select` **([string][3] | [object][4])** field located by label|name|CSS|XPath|strict locator.
-*   `option` **([string][3] | [Array][15]<[string][3]>)** visible text or value of option.
+*   `option` **([string][3] | [Array][13]<[string][3]>)** visible text or value of option.
 *   `context` **([string][3]? | [object][4])** (optional, `null` by default) element located by CSS | XPath | strict locator. 
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
@@ -1577,7 +1575,7 @@ I.setCookie([
 
 #### Parameters
 
-*   `cookie` **(Cookie | [Array][15]<Cookie>)** a cookie object or array of cookie objects.
+*   `cookie` **(Cookie | [Array][13]<Cookie>)** a cookie object or array of cookie objects.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1627,13 +1625,13 @@ const video = await I.stopScreencast();
 
 *   `options` **[object][4]?** `{ lastFrameDelayMs }`: how long the last frame is shown, in milliseconds (1000 by default). 
 
-Returns **[Promise][12]<([Buffer][16] | null)>** APNG data, or `null` if no frames were recorded.
+Returns **[Promise][11]<([Buffer][14] | null)>** APNG data, or `null` if no frames were recorded.
 
 ### type
 
 Types out the given text into an active field.
 To slow down typing use a second parameter, to set interval between key presses.
-*Note:* Should be used when [`fillField`][17] is not an option.
+*Note:* Should be used when [`fillField`][15] is not an option.
 
 ```js
 // passing in a string
@@ -1652,8 +1650,8 @@ I.type(secret('123456'));
 #### Parameters
 
 *   `keys` &#x20;
-*   `delay` **[number][8]?** (optional) delay in ms between key presses 
-*   `key` **([string][3] | [Array][15]<[string][3]>)** or array of keys to type.
+*   `delay` **[number][7]?** (optional) delay in ms between key presses 
+*   `key` **([string][3] | [Array][13]<[string][3]>)** or array of keys to type.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1687,7 +1685,7 @@ I.wait(2); // wait 2 secs
 
 #### Parameters
 
-*   `sec` **[number][8]** number of second to wait.
+*   `sec` **[number][7]** number of second to wait.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1703,7 +1701,7 @@ I.waitCurrentPathEquals('/info', 5);
 #### Parameters
 
 *   `path` **[string][3]** value to check.
-*   `sec` **[number][8]?** (optional, `waitForTimeout` by default) time in seconds to wait 
+*   `sec` **[number][7]?** (optional, `waitForTimeout` by default) time in seconds to wait 
 
 Returns **void** automatically synchronized promise through #recorder
 
@@ -1718,7 +1716,7 @@ I.waitForCookie("token");
 #### Parameters
 
 *   `name` **[string][3]** expected cookie name.
-*   `sec` **[number][8]** (optional, `3` by default) time in seconds to wait 
+*   `sec` **[number][7]** (optional, `3` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1734,7 +1732,7 @@ I.waitForDetached('#popup');
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
-*   `sec` **[number][8]** (optional, `1` by default) time in seconds to wait 
+*   `sec` **[number][7]** (optional, `1` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1751,7 +1749,7 @@ I.waitForElement('.btn.continue', 5); // wait for 5 secs
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
-*   `sec` **[number][8]?** (optional, `1` by default) time in seconds to wait 
+*   `sec` **[number][7]?** (optional, `1` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1772,9 +1770,9 @@ I.waitForFunction((count) => window.requests == count, [3], 5) // pass args and 
 
 #### Parameters
 
-*   `fn` **([string][3] | [function][11])** to be executed in browser context.
-*   `argsOrSec` **([Array][15]<any> | [number][8])?** (optional, `1` by default) arguments for function or seconds. 
-*   `sec` **[number][8]?** (optional, `1` by default) time in seconds to wait 
+*   `fn` **([string][3] | [function][10])** to be executed in browser context.
+*   `argsOrSec` **([Array][13]<any> | [number][7])?** (optional, `1` by default) arguments for function or seconds. 
+*   `sec` **[number][7]?** (optional, `1` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1790,7 +1788,7 @@ I.waitForInvisible('#popup');
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
-*   `sec` **[number][8]** (optional, `1` by default) time in seconds to wait 
+*   `sec` **[number][7]** (optional, `1` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1808,7 +1806,7 @@ I.waitForText('Thank you, form has been submitted', 5, '#modal');
 #### Parameters
 
 *   `text` **[string][3]** to wait for.
-*   `sec` **[number][8]** (optional, `1` by default) time in seconds to wait 
+*   `sec` **[number][7]** (optional, `1` by default) time in seconds to wait 
 *   `context` **([string][3] | [object][4])?** (optional) element located by CSS|XPath|strict locator. 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
@@ -1825,7 +1823,7 @@ I.waitForVisible('#popup');
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
-*   `sec` **[number][8]** (optional, `1` by default) time in seconds to wait 
+*   `sec` **[number][7]** (optional, `1` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1840,7 +1838,7 @@ I.waitInUrl('/info', 2);
 #### Parameters
 
 *   `urlPart` **[string][3]** value to check.
-*   `sec` **[number][8]** (optional, `1` by default) time in seconds to wait 
+*   `sec` **[number][7]** (optional, `1` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1856,7 +1854,7 @@ I.waitToHide('#popup');
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** element located by CSS|XPath|strict locator.
-*   `sec` **[number][8]** (optional, `1` by default) time in seconds to wait 
+*   `sec` **[number][7]** (optional, `1` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1872,7 +1870,7 @@ I.waitUrlEquals('http://127.0.0.1:8000/info');
 #### Parameters
 
 *   `urlPart` **[string][3]** value to check.
-*   `sec` **[number][8]** (optional, `1` by default) time in seconds to wait 
+*   `sec` **[number][7]** (optional, `1` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1888,7 +1886,7 @@ Picks a free TCP port on 127.0.0.1 by briefly listening on port 0 and reading ba
 OS-assigned port. Used when `options.port` isn't explicitly set, so multiple `run-workers`
 workers never collide on the same port.
 
-Returns **[Promise][12]<[number][8]>** a free port.
+Returns **[Promise][11]<[number][7]>** a free port.
 
 ### _manageServer
 
@@ -1918,7 +1916,7 @@ Probes a `/json/version`-style URL with a short timeout, used for the courtesy-a
 
 *   `url` **[string][3]**&#x20;
 
-Returns **[Promise][12]<[boolean][18]>** true if the URL answered.
+Returns **[Promise][11]<[boolean][16]>** true if the URL answered.
 
 ### _resolveBinary
 
@@ -1959,28 +1957,24 @@ per run and counts directly toward real-world startup latency.
 
 [5]: https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/focus
 
-[6]: https://playwright.dev/docs/api/class-locator#locator-blur
+[6]: /locators#aria-locators
 
-[7]: /locators#aria-locators
+[7]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Number
 
-[8]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Number
+[8]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/RegExp
 
-[9]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/RegExp
+[9]: https://vuejs.org/v2/api/#Vue-nextTick
 
-[10]: https://vuejs.org/v2/api/#Vue-nextTick
+[10]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Statements/function
 
-[11]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Statements/function
+[11]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise
 
-[12]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise
+[12]: https://playwright.dev/docs/aria-snapshots
 
-[13]: https://playwright.dev/docs/api/class-locator#locator-focus
+[13]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array
 
-[14]: https://playwright.dev/docs/aria-snapshots
+[14]: https://nodejs.org/api/buffer.html
 
-[15]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array
+[15]: #fillfield
 
-[16]: https://nodejs.org/api/buffer.html
-
-[17]: #fillfield
-
-[18]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Boolean
+[16]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Boolean

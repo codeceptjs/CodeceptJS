@@ -434,7 +434,7 @@ I.dontSee('#add-to-cart-btn');
 #### Parameters
 
 *   `locator` **([string][7] | [object][8])** field located by label|name|CSS|XPath|strict locator.
-*   `options` **any?** Playwright only: [Additional options][13] for available options object as 2nd argument. 
+*   `options` **PlaywrightBlurOptions?** [Additional options][13] for blur available as 2nd argument. 
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
 
@@ -972,7 +972,7 @@ I.see('#add-to-cart-bnt');
 #### Parameters
 
 *   `locator` **([string][7] | [object][8])** field located by label|name|CSS|XPath|strict locator.
-*   `options` **any?** Playwright only: [Additional options][21] for available options object as 2nd argument. 
+*   `options` **PlaywrightFocusOptions?** [Additional options][21] for focus available as 2nd argument. 
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
 
@@ -1611,6 +1611,7 @@ This method allows intercepting and mocking requests & responses. [Learn more ab
 
 *   `url` **PlaywrightRouteURL** URL, regex or pattern for to match URL
 *   `handler` **PlaywrightRouteHandler** a function to process request
+*   `options` **PlaywrightRouteOptions?** [Additional options][30], e.g. `{ times: 1 }` to handle the route only once.
 
 ### mockTraffic
 
