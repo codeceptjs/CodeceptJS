@@ -1119,7 +1119,7 @@ const width = await I.grabElementBoundingRect('h3', 'width');
 *   `prop` &#x20;
 *   `elementSize` **[string][5]?** x, y, width or height of the given element.
 
-Returns **([Promise][11]<DOMRect> | [Promise][11]<[number][10]>)** Element bounding rectangle
+Returns **([Promise][11]<BoundingRect> | [Promise][11]<[number][10]>)** Element bounding rectangle
 
 ### grabFromClipboard
 
