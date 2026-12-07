@@ -19,15 +19,7 @@ wd.focus({ android: 'div' })
 wd.focus({ ios: 'div' })
 // @ts-ignore
 wd.focus(locate('div'))
-wd.focus('div', 'body')
-// @ts-ignore
-wd.focus('div', locate('div'))
-wd.focus('div', { css: 'div' })
-wd.focus('div', { xpath: '//div' })
-wd.focus('div', { name: '//div' })
-wd.focus('div', { id: '//div' })
-wd.focus('div', { android: '//div' })
-wd.focus('div', { ios: '//div' })
+expectError(wd.focus('div', 'body'))
 
 expectError(wd.blur())
 expectType<CodeceptJS.ElementStepPromise>(wd.blur('div'))
@@ -39,15 +31,7 @@ wd.blur({ android: 'div' })
 wd.blur({ ios: 'div' })
 // @ts-ignore
 wd.blur(locate('div'))
-wd.blur('div', 'body')
-// @ts-ignore
-wd.blur('div', locate('div'))
-wd.blur('div', { css: 'div' })
-wd.blur('div', { xpath: '//div' })
-wd.blur('div', { name: '//div' })
-wd.blur('div', { id: '//div' })
-wd.blur('div', { android: '//div' })
-wd.blur('div', { ios: '//div' })
+expectError(wd.blur('div', 'body'))
 
 expectType<CodeceptJS.ElementStepPromise>(wd.click())
 expectType<CodeceptJS.ElementStepPromise>(wd.click('div'))

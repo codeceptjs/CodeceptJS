@@ -57,7 +57,11 @@ expectType<CodeceptJS.ElementStepPromise>(playwright.click(str, null, { position
 expectError(playwright.click(str, null, { forced: true }));
 expectType<CodeceptJS.ElementStepPromise>(playwright.forceClick(str));
 expectType<CodeceptJS.ElementStepPromise>(playwright.focus(str));
+expectType<CodeceptJS.ElementStepPromise>(playwright.focus(str, { timeout: 1000 }));
+expectError(playwright.focus(str, { timout: 1000 }));
 expectType<CodeceptJS.ElementStepPromise>(playwright.blur(str));
+expectType<CodeceptJS.ElementStepPromise>(playwright.blur(str, { timeout: 1000 }));
+expectError(playwright.blur(str, { timout: 1000 }));
 expectType<CodeceptJS.ElementStepPromise>(playwright.doubleClick(str));
 expectType<CodeceptJS.ElementStepPromise>(playwright.rightClick(str));
 expectType<CodeceptJS.ElementStepPromise>(playwright.checkOption(str));
@@ -151,6 +155,8 @@ expectType<Promise<{ responseEnd: number; domInteractive: number; domContentLoad
 expectType<Promise<DOMRect>>(playwright.grabElementBoundingRect(str));
 expectType<Promise<number>>(playwright.grabElementBoundingRect(str, 'width'));
 expectType<Promise<any>>(playwright.mockRoute(str, route => route.abort()));
+expectType<Promise<any>>(playwright.mockRoute(str, route => route.abort(), { times: 1 }));
+expectError(playwright.mockRoute(str, route => route.abort(), { time: 1 }));
 expectError(playwright.mockRoute(str));
 expectType<Promise<any>>(playwright.stopMockingRoute(str));
 expectType<Promise<any>>(playwright.blockTraffic([str, /png$/]));
