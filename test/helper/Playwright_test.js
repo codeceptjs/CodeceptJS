@@ -1135,6 +1135,74 @@ describe('Playwright', function () {
     })
   })
 
+  describe('#waitForDetached #waitForText with XPath - within block', () => {
+    afterEach(() => I._withinEnd())
+
+    it('should wait for an element located by XPath to be detached', async () => {
+      await I.amOnPage('/form/wait_detached')
+      await I._withinBegin('body')
+      await I.waitForDetached('//div[@id="step_2"]', 2)
+      await I.dontSeeElementInDOM('//div[@id="step_2"]')
+    })
+
+    it('should fail when an element located by XPath stays attached', async () => {
+      await I.amOnPage('/form/wait_detached')
+      await I._withinBegin('body')
+      let err
+      try {
+        await I.waitForDetached('//div[@id="step_1"]', 1.5)
+      } catch (e) {
+        err = e
+      }
+      expect(err).to.exist
+      expect(err.message).to.include('element (//div[@id="step_1"]) still on page after 1.5 sec')
+      expect(err.message).to.include('Timeout 1500ms exceeded')
+    })
+
+    it('should wait for text in a context located by XPath', async () => {
+      await I.amOnPage('/dynamic')
+      await I._withinBegin('body')
+      await I.waitForText('Dynamic text', 2, '//div[@id="text"]')
+    })
+
+    it('should not find elements outside the within element', async () => {
+      await I.amOnPage('/info')
+      await I._withinBegin('#grab-multiple')
+      await I.waitForDetached('//h1', 0.1)
+      let err
+      try {
+        await I.waitForText('Information', 0.1, '//h1')
+      } catch (e) {
+        err = e
+      }
+      expect(err).to.exist
+      expect(err.message).to.include('Text "Information" was not found on page after 0.1 sec.')
+    })
+
+    it('should wait inside a frame', async () => {
+      await I.amOnPage('/iframe')
+      await I._withinBegin({ frame: '#number-frame-1234' })
+      await I.waitForText('Information', 1, '//h1')
+      await I.waitForDetached('//div[@id="step_2"]', 1)
+    })
+  })
+
+  describe('#waitForDetached - shadow DOM', () => {
+    it('should wait for an element inside shadow DOM to be detached', async () => {
+      await I.amOnPage('/form/shadow_dom')
+      await I.waitForDetached({ shadow: ['my-button', 'select'] }, 1)
+      let err
+      try {
+        await I.waitForDetached({ shadow: ['my-button', 'button'] }, 0.5)
+      } catch (e) {
+        err = e
+      }
+      expect(err).to.exist
+      expect(err.message).to.include('still on page after 0.5 sec')
+      expect(err.message).to.include('Timeout 500ms exceeded')
+    })
+  })
+
   describe('#waitForText timeout fix', () => {
     it('should wait for the full timeout duration when text is not found', async function () {
       this.timeout(10000) // Allow up to 10 seconds for this test

@@ -31,6 +31,17 @@ Scenario('wait functions inside within @Playwright', async ({ I }) => {
   })
 })
 
+Scenario('XPath waitForDetached and waitForText inside within @Playwright', async ({ I }) => {
+  I.amOnPage('/form/wait_detached')
+  await within('body', async () => {
+    I.waitForDetached('//div[@id="step_2"]', 2)
+  })
+  I.amOnPage('/dynamic')
+  await within('body', async () => {
+    I.waitForText('Dynamic text', 2, '//div[@id="text"]')
+  })
+})
+
 Scenario('switch iframe manually @WebDriverIO @Puppeteer @Playwright', ({ I }) => {
   I.amOnPage('/iframe')
 
