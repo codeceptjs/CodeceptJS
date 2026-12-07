@@ -5,6 +5,7 @@ const wd = new CodeceptJS.WebDriver()
 
 const str = 'text'
 const num = 1
+const readonlyStrs: readonly string[] = [str]
 
 expectError(wd.amOnPage())
 expectType<CodeceptJS.StepPromise>(wd.amOnPage(''))
@@ -149,6 +150,7 @@ wd.clearField({ ios: 'div' })
 expectError(wd.selectOption())
 expectError(wd.selectOption('div'))
 expectType<CodeceptJS.ElementStepPromise>(wd.selectOption('div', str))
+expectType<CodeceptJS.ElementStepPromise>(wd.selectOption('div', readonlyStrs))
 
 expectError(wd.attachFile())
 expectError(wd.attachFile('div'))
@@ -225,11 +227,15 @@ expectError(wd.seeCssPropertiesOnElements())
 expectError(wd.seeCssPropertiesOnElements('div'))
 expectType<CodeceptJS.StepPromise>(wd.seeCssPropertiesOnElements('div', { color: str }))
 expectError(wd.seeCssPropertiesOnElements('div', str))
+expectType<CodeceptJS.StepPromise>(wd.seeCssPropertiesOnElements('div', { opacity: num }))
+expectError(wd.seeCssPropertiesOnElements('div', { opacity: true }))
 
 expectError(wd.seeAttributesOnElements())
 expectError(wd.seeAttributesOnElements('div'))
 expectType<CodeceptJS.StepPromise>(wd.seeAttributesOnElements('div', { href: str }))
 expectError(wd.seeAttributesOnElements('div', str))
+expectType<CodeceptJS.StepPromise>(wd.seeAttributesOnElements('div', { maxlength: num }))
+expectError(wd.seeAttributesOnElements('div', { disabled: true }))
 
 expectError(wd.seeInCurrentUrl())
 expectType<CodeceptJS.StepPromise>(wd.seeInCurrentUrl(str))
