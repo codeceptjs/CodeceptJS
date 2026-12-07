@@ -465,6 +465,14 @@ declare namespace CodeceptJS {
     y: number
   }
 
+  // position and size of an element, the result of grabElementBoundingRect
+  interface BoundingRect {
+    x: number
+    y: number
+    width: number
+    height: number
+  }
+
   // types of Playwright used in the JSDoc of the helper Playwright
   type PlaywrightConsoleMessage = import('playwright-core').ConsoleMessage
   type PlaywrightURLMatcher = Parameters<import('playwright-core').Page['waitForURL']>[0]

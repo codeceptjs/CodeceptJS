@@ -48,8 +48,8 @@ function modifyContent(content) {
     // overloads, JSDoc cannot declare them
     .replace(/( {8})grabCookie\(name\?: string\): Promise<any>;/g, '$1grabCookie(): Promise<Cookie[]>;\n$1grabCookie(name: string): Promise<Cookie | undefined>;')
     .replace(
-      /( {8})grabElementBoundingRect\(locator: LocatorOrString, elementSize\?: string\): Promise<DOMRect> \| Promise<number>;/g,
-      "$1grabElementBoundingRect(locator: LocatorOrString): Promise<DOMRect>;\n$1grabElementBoundingRect(locator: LocatorOrString, elementSize: 'x' | 'y' | 'width' | 'height'): Promise<number>;",
+      /( {8})grabElementBoundingRect\(locator: LocatorOrString, elementSize\?: string\): Promise<BoundingRect> \| Promise<number>;/g,
+      "$1grabElementBoundingRect(locator: LocatorOrString): Promise<BoundingRect>;\n$1grabElementBoundingRect(locator: LocatorOrString, elementSize: 'x' | 'y' | 'width' | 'height'): Promise<number>;",
     )
     .replace(
       /( {8})executeScript\(fn: string \| \(\(\.\.\.params: any\[\]\) => any\), arg\?: any\): Promise<any>;/g,
