@@ -104,8 +104,10 @@ expectType<CodeceptJS.StepPromise>(playwright.seeNumberOfVisibleElements(str, nu
 expectType<CodeceptJS.StepPromise>(playwright.setCookie({ name: str, value: str }));
 expectType<CodeceptJS.StepPromise>(playwright.seeCookie(str));
 expectType<CodeceptJS.StepPromise>(playwright.dontSeeCookie(str));
-expectType<Promise<CodeceptJS.Cookie[]>>(playwright.grabCookie());
-expectType<Promise<CodeceptJS.Cookie | undefined>>(playwright.grabCookie(str));
+expectType<Promise<CodeceptJS.PlaywrightCookie[]>>(playwright.grabCookie());
+expectType<Promise<CodeceptJS.PlaywrightCookie | undefined>>(playwright.grabCookie(str));
+playwright.grabCookie().then(cookies => expectType<string>(cookies[0].value));
+playwright.grabCookie().then(cookies => expectType<number>(cookies[0].expires));
 expectType<Promise<object>>(playwright.grabStorageState());
 expectType<Promise<any>>(playwright.clearCookie());
 expectType<Promise<void>>(playwright.executeScript(() => {}));

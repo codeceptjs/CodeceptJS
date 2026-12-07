@@ -479,6 +479,7 @@ declare namespace CodeceptJS {
   type PlaywrightDragAndDropOptions = Parameters<import('playwright-core').Page['dragAndDrop']>[2]
   type PlaywrightWaitForURLOptions = Parameters<import('playwright-core').Page['waitForURL']>[1]
   type PlaywrightWaitForNavigationOptions = Parameters<import('playwright-core').Page['waitForNavigation']>[0]
+  type PlaywrightCookie = Awaited<ReturnType<import('playwright-core').BrowserContext['cookies']>>[number]
 
   // properties of the helper Playwright, set when the browser starts
   interface Playwright {
