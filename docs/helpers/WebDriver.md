@@ -1810,7 +1810,7 @@ I.seeAttributesOnElements('//form', { method: "post"});
 #### Parameters
 
 *   `locator` **([string][18] | [object][19])** located by CSS|XPath|strict locator.
-*   `attributes` **[Object][19]<[string][18], any>** attributes and their values to check.
+*   `attributes` **[Object][19]<[string][18], ([string][18] | [number][22])>** attributes and their values to check.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1874,7 +1874,7 @@ I.seeCssPropertiesOnElements('h3', { 'font-weight': "bold"});
 #### Parameters
 
 *   `locator` **([string][18] | [object][19])** located by CSS|XPath|strict locator.
-*   `cssProperties` **[Object][19]<[string][18], any>** object with CSS properties and their values to check.
+*   `cssProperties` **[Object][19]<[string][18], ([string][18] | [number][22])>** object with CSS properties and their values to check.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -2153,7 +2153,7 @@ I.selectOption('Which OS do you use?', ['Android', 'iOS']);
 #### Parameters
 
 *   `select` **([string][18] | [object][19])** field located by label|name|CSS|XPath|strict locator.
-*   `option` **([string][18] | [Array][29]<[string][18]>)** visible text or value of option.
+*   `option` **([string][18] | ReadonlyArray<[string][18]>)** visible text or value of option.
 *   `context` **([string][18]? | [object][19])** (optional, `null` by default) element located by CSS | XPath | strict locator. 
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder

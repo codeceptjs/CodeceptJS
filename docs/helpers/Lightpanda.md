@@ -95,7 +95,7 @@ Type: [object][4]
 *   `url` **[string][3]?** base url of website to be tested.
 *   `headers` **[object][4]?** headers sent when connecting to the endpoint, e.g. for authenticated remote browsers.
 *   `input` **[string][3]?** how actions are dispatched: `cdp` (real mouse and keyboard events) or `synthetic` (DOM events). `auto` picks `cdp` when the browser renders layout.
-*   `xpathPolyfill` **([string][3] | [boolean][16])?** inject an XPath polyfill for browsers with incomplete XPath support. `auto` detects when it is needed.
+*   `xpathPolyfill` **([string][3] | [boolean][14])?** inject an XPath polyfill for browsers with incomplete XPath support. `auto` detects when it is needed.
 *   `capabilities` **[object][4]?** browser capabilities (`layout`, `xpath`, `screenshot`, `video`, `innerText`, `aria`) to use instead of detecting them at runtime.
 *   `waitForTimeout` **[number][7]?** default timeout for wait* actions, in seconds.
 *   `waitForAction` **[number][7]?** fixed delay after each action, in milliseconds. When unset, actions wait only for the navigation they trigger.
@@ -1226,7 +1226,7 @@ I.seeAttributesOnElements('//form', { method: "post"});
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** located by CSS|XPath|strict locator.
-*   `attributes` **[Object][4]<[string][3], any>** attributes and their values to check.
+*   `attributes` **[Object][4]<[string][3], ([string][3] | [number][7] | [boolean][14])>** attributes and their values to check.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1290,7 +1290,7 @@ I.seeCssPropertiesOnElements('h3', { 'font-weight': "bold"});
 #### Parameters
 
 *   `locator` **([string][3] | [object][4])** located by CSS|XPath|strict locator.
-*   `cssProperties` **[Object][4]<[string][3], any>** object with CSS properties and their values to check.
+*   `cssProperties` **[Object][4]<[string][3], ([string][3] | [number][7])>** object with CSS properties and their values to check.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1536,7 +1536,7 @@ I.selectOption('Which OS do you use?', ['Android', 'iOS']);
 #### Parameters
 
 *   `select` **([string][3] | [object][4])** field located by label|name|CSS|XPath|strict locator.
-*   `option` **([string][3] | [Array][13]<[string][3]>)** visible text or value of option.
+*   `option` **([string][3] | ReadonlyArray<[string][3]>)** visible text or value of option.
 *   `context` **([string][3]? | [object][4])** (optional, `null` by default) element located by CSS | XPath | strict locator. 
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
@@ -1609,13 +1609,13 @@ const video = await I.stopScreencast();
 
 *   `options` **[object][4]?** `{ lastFrameDelayMs }`: how long the last frame is shown, in milliseconds (1000 by default). 
 
-Returns **[Promise][11]<([Buffer][14] | null)>** APNG data, or `null` if no frames were recorded.
+Returns **[Promise][11]<([Buffer][15] | null)>** APNG data, or `null` if no frames were recorded.
 
 ### type
 
 Types out the given text into an active field.
 To slow down typing use a second parameter, to set interval between key presses.
-*Note:* Should be used when [`fillField`][15] is not an option.
+*Note:* Should be used when [`fillField`][16] is not an option.
 
 ```js
 // passing in a string
@@ -1900,7 +1900,7 @@ Probes a `/json/version`-style URL with a short timeout, used for the courtesy-a
 
 *   `url` **[string][3]**&#x20;
 
-Returns **[Promise][11]<[boolean][16]>** true if the URL answered.
+Returns **[Promise][11]<[boolean][14]>** true if the URL answered.
 
 ### _resolveBinary
 
@@ -1957,8 +1957,8 @@ per run and counts directly toward real-world startup latency.
 
 [13]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array
 
-[14]: https://nodejs.org/api/buffer.html
+[14]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Boolean
 
-[15]: #fillfield
+[15]: https://nodejs.org/api/buffer.html
 
-[16]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Boolean
+[16]: #fillfield

@@ -102,7 +102,7 @@ Type: [object][6]
 *   `apiBase` **[string][5]?** Cloudflare API base URL
 *   `input` **[string][5]?** how actions are dispatched: `cdp` (real mouse and keyboard events) or `synthetic` (DOM events).
 *   `capabilities` **[object][6]?** browser capabilities; Kitesurf sets `{ layout: 'real', screenshot: true }`.
-*   `xpathPolyfill` **([string][5] | [boolean][18])?** inject an XPath polyfill for browsers with incomplete XPath support. `auto` detects when it is needed.
+*   `xpathPolyfill` **([string][5] | [boolean][16])?** inject an XPath polyfill for browsers with incomplete XPath support. `auto` detects when it is needed.
 *   `waitForTimeout` **[number][9]?** default timeout for wait* actions, in seconds.
 *   `waitForAction` **[number][9]?** fixed delay after each action, in milliseconds. When unset, actions wait only for the navigation they trigger.
 *   `pollInterval` **[number][9]?** interval between checks while waiting, in milliseconds.
@@ -1205,7 +1205,7 @@ I.seeAttributesOnElements('//form', { method: "post"});
 #### Parameters
 
 *   `locator` **([string][5] | [object][6])** located by CSS|XPath|strict locator.
-*   `attributes` **[Object][6]<[string][5], any>** attributes and their values to check.
+*   `attributes` **[Object][6]<[string][5], ([string][5] | [number][9] | [boolean][16])>** attributes and their values to check.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1269,7 +1269,7 @@ I.seeCssPropertiesOnElements('h3', { 'font-weight': "bold"});
 #### Parameters
 
 *   `locator` **([string][5] | [object][6])** located by CSS|XPath|strict locator.
-*   `cssProperties` **[Object][6]<[string][5], any>** object with CSS properties and their values to check.
+*   `cssProperties` **[Object][6]<[string][5], ([string][5] | [number][9])>** object with CSS properties and their values to check.
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
@@ -1515,7 +1515,7 @@ I.selectOption('Which OS do you use?', ['Android', 'iOS']);
 #### Parameters
 
 *   `select` **([string][5] | [object][6])** field located by label|name|CSS|XPath|strict locator.
-*   `option` **([string][5] | [Array][15]<[string][5]>)** visible text or value of option.
+*   `option` **([string][5] | ReadonlyArray<[string][5]>)** visible text or value of option.
 *   `context` **([string][5]? | [object][6])** (optional, `null` by default) element located by CSS | XPath | strict locator. 
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
@@ -1588,13 +1588,13 @@ const video = await I.stopScreencast();
 
 *   `options` **[object][6]?** `{ lastFrameDelayMs }`: how long the last frame is shown, in milliseconds (1000 by default). 
 
-Returns **[Promise][13]<([Buffer][16] | null)>** APNG data, or `null` if no frames were recorded.
+Returns **[Promise][13]<([Buffer][17] | null)>** APNG data, or `null` if no frames were recorded.
 
 ### type
 
 Types out the given text into an active field.
 To slow down typing use a second parameter, to set interval between key presses.
-*Note:* Should be used when [`fillField`][17] is not an option.
+*Note:* Should be used when [`fillField`][18] is not an option.
 
 ```js
 // passing in a string
@@ -1879,7 +1879,7 @@ Probes a `/json/version`-style URL with a short timeout, used for the courtesy-a
 
 *   `url` **[string][5]**&#x20;
 
-Returns **[Promise][13]<[boolean][18]>** true if the URL answered.
+Returns **[Promise][13]<[boolean][16]>** true if the URL answered.
 
 ### _resolveBinary
 
@@ -1940,8 +1940,8 @@ per run and counts directly toward real-world startup latency.
 
 [15]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array
 
-[16]: https://nodejs.org/api/buffer.html
+[16]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Boolean
 
-[17]: #fillfield
+[17]: https://nodejs.org/api/buffer.html
 
-[18]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Boolean
+[18]: #fillfield
