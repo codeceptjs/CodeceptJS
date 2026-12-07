@@ -46,6 +46,11 @@ function modifyContent(content) {
     .replace(/    type KitesurfConfig = {/, '    // @ts-ignore\n' + '    type KitesurfConfig = {')
     .replace(/( {8}protected _(?:init|before|after|passed|failed|beforeStep|afterStep|beforeSuite|afterSuite|finishTest)\([^)]*\)): void;/g, '$1: void | Promise<void>;')
     // overloads, JSDoc cannot declare them
+    // the helper Playwright returns the cookies of Playwright, the other helpers the type Cookie
+    .replace(
+      /( {4}class Playwright(?:Ts)? \{\n[\s\S]*?\n( {8}))grabCookie\(name\?: string\): Promise<any>;/g,
+      '$1grabCookie(): Promise<PlaywrightCookie[]>;\n$2grabCookie(name: string): Promise<PlaywrightCookie | undefined>;',
+    )
     .replace(/( {8})grabCookie\(name\?: string\): Promise<any>;/g, '$1grabCookie(): Promise<Cookie[]>;\n$1grabCookie(name: string): Promise<Cookie | undefined>;')
     .replace(
       /( {8})grabElementBoundingRect\(locator: LocatorOrString, elementSize\?: string\): Promise<DOMRect> \| Promise<number>;/g,
