@@ -147,6 +147,17 @@ async function teardownContainer() {
   }
 }
 
+const writeStderr = process.stderr.write.bind(process.stderr)
+const errorText = err => err?.cliMessage?.() || err?.message || String(err)
+
+function installProcessGuards() {
+  const log = kind => err => {
+    try { writeStderr(`[codeceptjs-mcp] ${kind}: ${err?.stack || errorText(err)}\n`) } catch {}
+  }
+  process.on('unhandledRejection', log('unhandled rejection'))
+  process.on('uncaughtException', log('uncaught exception'))
+}
+
 let shutdownStarted = false
 function installShutdownHooks() {
   const onSignal = (signal) => {
@@ -394,6 +405,8 @@ setPauseHandler(({ registeredVariables }) => {
   })
 })
 
+const CANCEL_TIMEOUT = 10000
+
 async function cancelRun() {
   if (!pendingRunPromise && !pausedController) return false
   abortRun = true
@@ -403,7 +416,12 @@ async function cancelRun() {
   try { container.mocha().runner?.abort() } catch {}
 
   if (pendingRunPromise) {
-    try { await pendingRunPromise.catch(() => {}) } catch {}
+    let timer
+    await Promise.race([
+      pendingRunPromise.catch(() => {}),
+      new Promise(resolve => { timer = setTimeout(resolve, CANCEL_TIMEOUT) }),
+    ])
+    clearTimeout(timer)
   }
   pendingRunPromise = null
   pendingRunResults = null
@@ -807,11 +825,20 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           // Race: test pauses again (step-by-step or another pause()) vs test finishes.
           const pausedAgain = new Promise(resolve => pauseEvents.once('paused', () => resolve('paused')))
           const completed = pendingRunPromise.then(() => 'completed', () => 'completed')
+          let timer
           const which = await Promise.race([
             pausedAgain,
             completed,
-            new Promise((_, reject) => setTimeout(() => reject(new Error(`Timeout after ${timeout}ms`)), timeout)),
+            new Promise(resolve => { timer = setTimeout(() => resolve('timeout'), timeout) }),
           ])
+          clearTimeout(timer)
+
+          if (which === 'timeout') {
+            const file = pendingTestFile
+            await cancelRun()
+            await startShellSession()
+            throw new Error(`Timeout after ${timeout}ms, the run was cancelled (${file})`)
+          }
 
           if (which === 'paused') {
             const page = await gatherPageBrief()
@@ -828,7 +855,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       case 'cancel': {
         const cancelled = await cancelRun()
-        await ensureSession()
+        if (containerInitialized) await ensureSession()
         return { content: [{ type: 'text', text: JSON.stringify({ status: cancelled ? 'Run cancelled — browser kept open' : 'No run in progress' }, null, 2) }] }
       }
 
@@ -881,7 +908,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           console[m] = captureLog(m)
         }
 
+        const pausedVariables = pausedController?.registeredVariables || {}
         const scope = {
+          ...Object.fromEntries(Object.entries(pausedVariables).filter(([k]) => isIdentifier(k))),
           locate, within, session, secret, inject, pause, share: container.share,
           tryTo, retryTo, hopeThat,
           step, element, eachElement, expectElement, expectAnyElement, expectAllElements,
@@ -895,27 +924,32 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (wasPaused) recorder.session.start('mcp_run_code')
 
         let returnValue
+        let timer
         try {
           const asyncFn = new Function(...paramNames, `return (async () => { ${code} })()`)
           returnValue = await Promise.race([
             asyncFn(...paramValues),
-            new Promise((_, reject) => setTimeout(() => reject(new Error(`Timeout after ${timeout}ms`)), timeout)),
+            new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Timeout after ${timeout}ms`)), timeout) }),
           ])
           await recorder.promise()
 
           result.status = 'success'
           result.output = 'Code executed successfully'
         } catch (error) {
-          if (typeof error.explain === 'function') await error.explain()
+          try { if (typeof error?.explain === 'function') await error.explain() } catch {}
           result.status = 'failed'
-          result.error = error.message
-          result.output = error.stack || error.message
+          result.error = errorText(error)
+          result.output = error?.stack || result.error
         } finally {
+          clearTimeout(timer)
           for (const m of consoleMethods) console[m] = origConsoleMethods[m]
           try { event.dispatcher.removeListener(event.step.after, onStepAfter) } catch {}
           try { event.dispatcher.removeListener(event.step.passed, onStepPassed) } catch {}
           if (wasPaused) {
-            try { recorder.session.restore('mcp_run_code') } catch {}
+            try {
+              recorder.session.start('mcp_run_code')
+              recorder.session.restore('mcp_run_code')
+            } catch {}
           } else {
             try { recorder.reset() } catch {}
           }
@@ -1176,7 +1210,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   }
 })
 
+function isIdentifier(name) {
+  try {
+    new Function(name, '')
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function main() {
+  installProcessGuards()
   installShutdownHooks()
   const transport = new StdioServerTransport()
   await server.connect(transport)
