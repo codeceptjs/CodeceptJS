@@ -1457,6 +1457,27 @@ describe('Playwright', function () {
       await I.see('data')
       await I.dontSee('this was mocked')
     })
+
+    it('should mock a route only once with the option times', async () => {
+      await I.amOnPage('/form/fetch_call')
+      await I.mockRoute(
+        'http://localhost:3001/api/comments/1',
+        route => {
+          route.fulfill({
+            status: 200,
+            headers: { 'Access-Control-Allow-Origin': '*' },
+            contentType: 'application/json',
+            body: '{"name": "this was mocked" }',
+          })
+        },
+        { times: 1 },
+      )
+      await I.click('GET COMMENTS')
+      await I.see('this was mocked')
+      await I.click('GET COMMENTS')
+      await I.see('data')
+      await I.dontSee('this was mocked')
+    })
   })
 
   describe('#makeApiRequest', () => {
