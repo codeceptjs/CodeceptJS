@@ -1595,6 +1595,19 @@ describe('Playwright', function () {
       expect(height).is.greaterThan(0)
       expect(height).to.eql(100)
     })
+
+    it('should fail for an element without a bounding box', async () => {
+      await I.amOnPage('/form/hidden')
+      for (const args of [['#action'], ['#action', 'width']]) {
+        let error
+        try {
+          await I.grabElementBoundingRect(...args)
+        } catch (err) {
+          error = err
+        }
+        expect(error?.message).to.equal('Element #action is not visible or has no bounding box')
+      }
+    })
   })
 
   describe('#handleDownloads - with passed folder', () => {

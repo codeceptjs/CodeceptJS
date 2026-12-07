@@ -466,5 +466,5 @@ psp.then((result) => {
 })
 
 expectError(wd.grabElementBoundingRect())
-//expectType<Promise<number>>(wd.grabElementBoundingRect('h3'));
-//expectType<Promise<number>>(wd.grabElementBoundingRect('h3', 'width'));
+expectType<Promise<CodeceptJS.BoundingRect>>(wd.grabElementBoundingRect('h3'))
+expectType<Promise<number>>(wd.grabElementBoundingRect('h3', 'width'))
