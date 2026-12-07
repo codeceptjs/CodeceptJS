@@ -230,7 +230,7 @@ For this command configuration is required:
 Use Cases:
 
 * `minSuccess: 1, maxReruns: 5` - run all tests no more than 5 times, until first successful run.
-* `minSuccess: 3, maxReruns: 5` - run all tests no more than 5 times, until reaching 3 successfull runs.
+* `minSuccess: 3, maxReruns: 5` - run all tests no more than 5 times, until reaching 3 successful runs.
 * `minSuccess: 10, maxReruns: 10` - run all tests exactly 10 times, to check their stability.
 
 
