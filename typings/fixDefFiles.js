@@ -58,7 +58,10 @@ function modifyContent(content) {
     )
     .replace(
       /( {8})executeScript\(fn: string \| \(\(\.\.\.params: any\[\]\) => any\), arg\?: any\): Promise<any>;/g,
-      '$1executeScript<T>(fn: (arg?: any) => T | Promise<T>, arg?: any): Promise<T>;\n$1executeScript(fn: string, arg?: any): Promise<any>;',
+      '$1executeScript<T>(fn: () => T | Promise<T>): Promise<T>;\n' +
+        '$1executeScript<T, E extends SVGElement | HTMLElement = SVGElement | HTMLElement>(fn: (element: E) => T | Promise<T>, element: WebElement | PlaywrightLocator | PlaywrightElementHandle): Promise<T>;\n' +
+        '$1executeScript<A, T>(fn: (arg: A) => T | Promise<T>, arg: A): Promise<T>;\n' +
+        '$1executeScript(fn: string, arg?: any): Promise<any>;',
     )
     // Playwright passes the arguments as one array, the other helpers spread them
     .replace(
