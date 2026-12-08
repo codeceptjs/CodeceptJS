@@ -488,6 +488,8 @@ declare namespace CodeceptJS {
   type PlaywrightWaitForURLOptions = Parameters<import('playwright-core').Page['waitForURL']>[1]
   type PlaywrightWaitForNavigationOptions = Parameters<import('playwright-core').Page['waitForNavigation']>[0]
   type PlaywrightCookie = Awaited<ReturnType<import('playwright-core').BrowserContext['cookies']>>[number]
+  type PlaywrightLocator = import('playwright-core').Locator
+  type PlaywrightElementHandle = import('playwright-core').ElementHandle
 
   // properties of the helper Playwright, set when the browser starts
   interface Playwright {
