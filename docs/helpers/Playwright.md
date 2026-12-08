@@ -904,6 +904,13 @@ or you can pass in array or object.
 I.executeScript(([x, y]) => x + y, [x, y]);
 ```
 
+A `WebElement` or a Playwright `Locator` as argument passes its element to the function:
+
+```js
+const title = await I.grabWebElement('h1');
+const tagName = await I.executeScript(el => el.tagName, title);
+```
+
 If a function returns a Promise it will wait for its resolution.
 
 #### Parameters
