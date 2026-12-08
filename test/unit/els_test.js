@@ -65,6 +65,20 @@ describe('els', function () {
       }
     })
 
+    it('should accept a function that is not async', async () => {
+      helper.elements = [{ id: 'el1' }, { id: 'el2' }]
+
+      const id = await els.element('.selector', el => el.getNativeElement().id)
+      const promised = await els.element('.selector', el => Promise.resolve(el.getNativeElement().id))
+
+      assert.equal(id, 'el1')
+      assert.equal(promised, 'el1')
+    })
+
+    it('should throw error when no function is passed', () => {
+      assert.throws(() => els.element('.selector', 'not a function'), /Function should be passed into each element/)
+    })
+
     it('should throw error when no helper with _locate available', async () => {
       Container.clear()
       try {
@@ -125,6 +139,17 @@ describe('els', function () {
       assert.deepEqual(usedElements, ['el1', 'el2', 'el3'])
     })
 
+    it('should accept a function that is not async', async () => {
+      helper.elements = [{ id: 'el1' }, { id: 'el2' }]
+      const usedElements = []
+
+      await els.eachElement('.selector', el => {
+        usedElements.push(el.getNativeElement().id)
+      })
+
+      assert.deepEqual(usedElements, ['el1', 'el2'])
+    })
+
     it('should provide index as second parameter', async () => {
       helper.elements = [{ id: 'el1' }, { id: 'el2' }]
       const indices = []
@@ -166,6 +191,12 @@ describe('els', function () {
       helper.elements = [{ id: 'el1' }]
 
       await els.expectElement('.selector', async () => true)
+    })
+
+    it('should accept a function that is not async', async () => {
+      helper.elements = [{ id: 'el1' }]
+
+      await els.expectElement('.selector', el => el.getNativeElement().id === 'el1')
     })
 
     it('should fail when condition is false', async () => {

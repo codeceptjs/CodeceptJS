@@ -28,11 +28,11 @@ element(locator, fn);
 
 - `purpose` (optional) - A string describing the operation being performed. If omitted, a default purpose will be generated from the function.
 - `locator` - A locator string/object to find the element(s).
-- `fn` - An async function that receives the element as its argument and performs the desired operation. `el` argument is a `WebElement` wrapper providing a consistent API across all helpers.
+- `fn` - A function that receives the element as its argument and performs the desired operation. `el` argument is a `WebElement` wrapper providing a consistent API across all helpers.
 
 ### Returns
 
-Returns the result of the provided async function executed on the first matching element.
+Returns the result of the provided function executed on the first matching element.
 
 ### Example
 
@@ -60,7 +60,7 @@ Scenario('my test', async ({ I }) => {
 
 - Only works with helpers that implement the `_locate` method
 - The function will only operate on the first element found, even if multiple elements match the locator
-- The provided callback must be an async function
+- The provided callback may be async or return a promise, which is awaited
 - Throws an error if no helper with `_locate` method is enabled
 
 ## eachElement
@@ -79,7 +79,7 @@ eachElement(locator, fn);
 
 - `purpose` (optional) - A string describing the operation being performed. If omitted, a default purpose will be generated from the function.
 - `locator` - A locator string/object to find the element(s).
-- `fn` - An async function that receives two arguments:
+- `fn` - A function that receives two arguments:
   - `el` - The current element being processed
   - `index` - The index of the current element in the collection
 
@@ -118,7 +118,7 @@ Scenario('my test', async ({ I }) => {
 
 - Only works with helpers that implement the `_locate` method
 - The function will process all elements that match the locator
-- The provided callback must be an async function
+- The provided callback may be async or return a promise, which is awaited
 - If an operation fails on any element, the error is logged and the function continues processing remaining elements
 - After all elements are processed, if any errors occurred, the first error is thrown
 - Throws an error if no helper with `_locate` method is enabled
@@ -136,7 +136,7 @@ expectElement(locator, fn);
 ### Parameters
 
 - `locator` - A locator string/object to find the element(s).
-- `fn` - An async function that receives the element as its argument and should return a boolean value:
+- `fn` - A function that receives the element as its argument and should return a boolean value:
   - `true` - The assertion passed
   - `false` - The assertion failed
 
@@ -169,7 +169,7 @@ await expectElement('#user-profile', async el => {
 
 - Only works with helpers that implement the `_locate` method
 - The function will only check the first element found, even if multiple elements match the locator
-- The provided callback must be an async function that returns a boolean
+- The provided callback must return a boolean or a promise of a boolean
 - The assertion message will include both the locator and the function used for validation
 - Throws an error if no helper with `_locate` method is enabled
 
@@ -186,7 +186,7 @@ expectAnyElement(locator, fn);
 ### Parameters
 
 - `locator` - A locator string/object to find the element(s).
-- `fn` - An async function that receives the element as its argument and should return a boolean value:
+- `fn` - A function that receives the element as its argument and should return a boolean value:
   - `true` - The assertion passed for this element
   - `false` - The assertion failed for this element
 
@@ -225,7 +225,7 @@ Scenario('validate any element matches criteria', async ({ I }) => {
 - Only works with helpers that implement the `_locate` method
 - The function will check all matching elements until it finds one that satisfies the condition
 - Stops checking elements once the first matching condition is found
-- The provided callback must be an async function that returns a boolean
+- The provided callback must return a boolean or a promise of a boolean
 - Throws an assertion error if no elements satisfy the condition
 - Throws an error if no helper with `_locate` method is enabled
 
@@ -242,7 +242,7 @@ expectAllElements(locator, fn);
 ### Parameters
 
 - `locator` - A locator string/object to find the element(s).
-- `fn` - An async function that receives the element as its argument and should return a boolean value:
+- `fn` - A function that receives the element as its argument and should return a boolean value:
   - `true` - The assertion passed for this element
   - `false` - The assertion failed for this element
 
@@ -287,7 +287,7 @@ Scenario('validate all elements meet criteria', async ({ I }) => {
 - Only works with helpers that implement the `_locate` method
 - The function checks every element that matches the locator
 - Fails fast: stops checking elements as soon as one fails the condition
-- The provided callback must be an async function that returns a boolean
+- The provided callback must return a boolean or a promise of a boolean
 - The assertion message will include which element number failed (e.g., "element #2 of...")
 - Throws an error if no helper with `_locate` method is enabled
 

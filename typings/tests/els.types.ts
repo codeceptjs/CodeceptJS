@@ -16,6 +16,14 @@ expectType<Promise<void>>(expectAnyElement('li', async el => el.isVisible()))
 expectType<Promise<void>>(expectAllElements('li', async el => el.isVisible()))
 expectType<Promise<string>>(els.element('h1', async el => el.getText()))
 
+// functions without async
+expectType<Promise<string>>(element('h1', el => el.getText()))
+expectType<Promise<number>>(element('count the items', 'li', () => 3))
+expectType<Promise<void>>(eachElement('li', () => {}))
+expectType<Promise<void>>(expectElement('h1', () => true))
+expectType<Promise<void>>(expectAnyElement('li', () => true))
+expectType<Promise<void>>(expectAllElements('li', () => true))
+
 expectError(element('h1', (el: string) => Promise.resolve(el)))
 expectError(element('h1', async el => el.getText(), 'not a step config'))
 
