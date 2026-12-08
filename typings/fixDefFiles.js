@@ -60,5 +60,15 @@ function modifyContent(content) {
       /( {8})executeScript\(fn: string \| \(\(\.\.\.params: any\[\]\) => any\), arg\?: any\): Promise<any>;/g,
       '$1executeScript<T>(fn: (arg?: any) => T | Promise<T>, arg?: any): Promise<T>;\n$1executeScript(fn: string, arg?: any): Promise<any>;',
     )
+    // Playwright passes the arguments as one array, the other helpers spread them
+    .replace(
+      /( {4}class Playwright(?:Ts)? \{\n[\s\S]*?\n( {8}))waitForFunction\(fn: string \| \(\(\.\.\.params: any\[\]\) => any\), argsOrSec\?: any\[\] \| number, sec\?: number\): ([^;]+);/g,
+      '$1waitForFunction(fn: string | (() => unknown), sec?: number): $3;\n$2waitForFunction<A extends unknown[]>(fn: string | ((args: A) => unknown), args: [...A], sec?: number): $3;',
+    )
+    // with `A & {}`, TypeScript infers the arguments from the array, not from the parameters of the function
+    .replace(
+      /( {8})waitForFunction\(fn: string \| \(\(\.\.\.params: any\[\]\) => any\), argsOrSec\?: any\[\] \| number, sec\?: number\): ([^;]+);/g,
+      '$1waitForFunction(fn: string | (() => unknown), sec?: number): $2;\n$1waitForFunction<A extends unknown[]>(fn: string | ((...args: A & {}) => unknown), args: [...A], sec?: number): $2;',
+    )
   return modifiedContent
 }
