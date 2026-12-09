@@ -120,6 +120,16 @@ describe('JSONResponse', () => {
       I.dontSeeResponseContainsJson({ name: 'joe' })
     })
 
+    it('should fail dontSeeResponseContainsJson when the response contains the json', () => {
+      restHelper.options.onResponse({ data: { user: { name: 'jon', email: 'jon@doe.com' } } })
+      expect(() => I.dontSeeResponseContainsJson({ user: { name: 'jon' } })).to.throw('Response contains the JSON')
+    })
+
+    it('should fail dontSeeResponseContainsJson when an element of the returned Array contains the json', () => {
+      restHelper.options.onResponse({ data: [{ user: { name: 'joe' } }, { user: { name: 'jon', email: 'jon@doe.com' } }] })
+      expect(() => I.dontSeeResponseContainsJson({ user: { name: 'jon' } })).to.throw('Found matching element')
+    })
+
     it('should simply check for json equality', () => {
       restHelper.options.onResponse({ data: { user: 1 } })
       I.seeResponseEquals({ user: 1 })
