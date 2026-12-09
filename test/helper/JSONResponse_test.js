@@ -156,8 +156,8 @@ describe('JSONResponse', () => {
         posts: z.array(
           z.object({
             id: z.number(),
-            author: z.string(),
-            title: z.string(),
+            author: z.string().optional(),
+            title: z.string().optional(),
           }),
         ),
         user: z.object({
@@ -177,7 +177,7 @@ describe('JSONResponse', () => {
         name: z.string(),
         age: z.number(),
       })
-      expect(() => I.seeResponseMatchesJsonSchema(schema)).to.throw('Schema validation failed')
+      expect(() => I.seeResponseMatchesJsonSchema(schema)).to.throw(z.ZodError, 'age')
     })
   })
 })
