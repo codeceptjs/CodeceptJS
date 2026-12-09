@@ -106,6 +106,14 @@ describe('JSONResponse', () => {
       })
     })
 
+    it('should check for json inclusion - arrays of plain values', () => {
+      restHelper.options.onResponse({ data: { tags: ['a', 'b'], ids: [1, 2], flags: [true] } })
+      I.seeResponseContainsJson({ tags: ['b'], ids: [2], flags: [true] })
+      expect(() => I.seeResponseContainsJson({ tags: ['z'] })).to.throw('No matching element found in array for "z"')
+      expect(() => I.seeResponseContainsJson({ ids: [99] })).to.throw('No matching element found in array for 99')
+      expect(() => I.seeResponseContainsJson({ flags: [false] })).to.throw('No matching element found in array for false')
+    })
+
     it('should simply check for json inclusion', () => {
       restHelper.options.onResponse({ data: { user: { name: 'jon', email: 'jon@doe.com' } } })
       I.seeResponseContainsJson({ user: { name: 'jon' } })
