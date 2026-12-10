@@ -91,6 +91,9 @@ detection or to force a mode.
     (`seeElementInDOM`/`dontSeeElementInDOM`) is meaningful without a layout engine.
 *   On v0.2.0+ default (rendering) builds: layout, screenshots, and CSS work, but it's a new,
     independently implemented rendering/CSS engine — expect edge cases and gaps versus a real browser.
+*   `Secure` cookies are stored but not sent to `http://localhost`, so a login that sets a
+    `Secure` session cookie does not stick on a local HTTP server.
+*   Every `@font-face` subset is downloaded, regardless of `unicode-range`.
 *   Single V8 isolate: heavy or long-running pages, or many pages in parallel against one
     `obscura serve` process, compete for the same isolate.
 

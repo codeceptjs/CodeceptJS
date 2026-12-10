@@ -13,8 +13,10 @@ title: Moli
 
 Moli drives [Moli][1], an open-source headless browser written
 in Rust for automation, exposed over the Chrome DevTools Protocol. It runs real JavaScript in V8
-and computes styles with Servo's Stylo, but by default skips layout and painting: element boxes
-use deterministic placeholder geometry, so there are no screenshots and no coordinate input.
+and computes styles with Servo's Stylo. The helper starts it with `--layout --realtime`, which lays
+out and paints pages, so screenshots and the screencast work. With `layout: false` Moli skips layout and
+painting: element boxes use deterministic placeholder geometry, it uses less CPU, and there are
+no screenshots.
 
 This helper is a thin `CDPBrowser` subclass: it changes nothing about how locating or acting on
 elements works, it only pins the config presets Moli requires and manages the `moli serve`
@@ -29,8 +31,9 @@ process lifecycle, the same way Playwright manages its own browser process.
     never spawns or kills anything, no matter what `binaryPath`/`port` are set to.
 *   **SELF-LAUNCH** — `endpoint` is unset and a binary can be resolved, in order: `binaryPath` in
     the config, then the `MOLI_PATH` environment variable, then `moli` on `PATH`. The helper
-    spawns `moli serve --host 127.0.0.1 --port <port>` (`port` from the config, or a free port
-    picked automatically), waits for it to answer, connects, and kills it in `_finishTest`.
+    spawns `moli serve --layout --realtime --host 127.0.0.1 --port <port>` (without the layout
+    flags when `layout: false`; `port` from the config, or a free port picked automatically), waits for it to
+    answer, connects, and kills it in `_finishTest`.
 *   **COURTESY-ATTACH** — `endpoint` is unset and no binary can be resolved, but something already
     answers `http://127.0.0.1:9222/json/version` (e.g. `moli serve` started by hand). The helper
     attaches to it and never kills it. If neither a binary nor a running server on :9222 can be
@@ -46,16 +49,24 @@ launches and tears it down automatically.
 
 These are set automatically and only need overriding for unusual setups:
 
-| option                    | value       | why                                                                                                                                                                                                                             |
-| ------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input`                   | `synthetic` | without layout Moli rejects coordinate mouse input, so `click` always takes the `forceClick` path                                                                                                                               |
-| `xpathPolyfill`           | `auto`      | probed per binary/page                                                                                                                                                                                                          |
-| `capabilities.layout`     | `real`      | Moli computes real styles and gives displayed elements a non-empty placeholder box, which is enough for `seeElement` and the `waitForVisible` family; it is pinned because the runtime probe would also enable coordinate input |
-| `capabilities.screenshot` | `false`     | screenshots require `moli serve --layout`, which this helper does not use: its layout is a snapshot that goes stale when the page changes                                                                                       |
+| option                    | value            | why                                                                                                                                                                                                                             |
+| ------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`                   | `synthetic`      | without layout Moli rejects coordinate mouse input, so `click` always takes the `forceClick` path                                                                                                                               |
+| `xpathPolyfill`           | `auto`           | probed per binary/page                                                                                                                                                                                                          |
+| `capabilities.layout`     | `real`           | Moli computes real styles and gives displayed elements a non-empty placeholder box, which is enough for `seeElement` and the `waitForVisible` family; it is pinned because the runtime probe would also enable coordinate input |
+| `capabilities.screenshot` | same as `layout` | screenshots require `moli serve --layout`                                                                                                                                                                                       |
+| `capabilities.video`      | same as `layout` | the screencast requires `moli serve --layout`                                                                                                                                                                                   |
 
 ## Limitations
 
-*   No screenshots and no screencast: `saveScreenshot` and `saveElementScreenshot` do nothing (a debug message is printed).
+*   Requires Moli 1.1.30 or newer for `--realtime`. With `realtime: false` Moli lays the page out
+    again only when it paints, so the helper paints a 1×1 pixel before every query, and
+    `innerText` of an element added in the same script stays empty (the TinyMCE inline editor
+    breaks).
+*   The screencast sends a frame about once a second; the helper adds a final frame when it stops.
+*   Icon fonts that rely on ligatures (Material Symbols) render as text.
+*   With `layout: false`: no screenshots and no screencast; `saveScreenshot` and
+    `saveElementScreenshot` do nothing (a debug message is printed).
 *   No coordinate-based input (`clickXY`).
 *   No frames or popups.
 *   Uploaded files are sent as `application/octet-stream` regardless of their extension.
@@ -81,6 +92,12 @@ Type: [object][4]
     gets its own instance on its own port with zero config.
 *   `serverStartTimeout` **[number][7]?** milliseconds to wait for a spawned `moli serve` to
     answer `/json/version` before `_connect` gives up.
+*   `layout` **[boolean][14]?** start `moli serve --layout`: real layout and painting, which
+    enables screenshots and the screencast. Set `false` for the faster layout-free mode without
+    screenshots. In ATTACH mode start the server with `--layout --realtime` yourself.
+*   `realtime` **[boolean][14]?** with `layout`, also pass `--realtime` (Moli 1.1.30+), which keeps
+    layout current without painting. Set `false` for older Moli or a server started with `--layout`
+    only: the helper then paints a 1×1 pixel before every query to refresh layout.
 *   `url` **[string][3]?** base url of website to be tested.
 *   `headers` **[object][4]?** headers sent when connecting to the endpoint, e.g. for authenticated remote browsers.
 *   `input` **[string][3]?** how actions are dispatched: `cdp` (real mouse and keyboard events) or `synthetic` (DOM events). `auto` picks `cdp` when the browser renders layout.
