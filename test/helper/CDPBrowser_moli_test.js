@@ -80,9 +80,16 @@ describe('Moli helper config and spawn lifecycle (does not touch :9222)', functi
     expect(helper.capabilities.video).to.equal(true)
   })
 
-  it('spawns moli serve --layout by default', () => {
+  it('spawns moli serve --layout --realtime by default', () => {
     const helper = new Moli({ url: siteUrl, binaryPath: '/no/such/moli' })
+    expect(helper.server.args(9333)).to.deep.equal(['serve', '--layout', '--realtime', '--host', '127.0.0.1', '--port', '9333'])
+    expect(helper.paintBeforeQuery).to.equal(false)
+  })
+
+  it('drops --realtime and paints before queries with realtime: false', () => {
+    const helper = new Moli({ url: siteUrl, realtime: false, binaryPath: '/no/such/moli' })
     expect(helper.server.args(9333)).to.deep.equal(['serve', '--layout', '--host', '127.0.0.1', '--port', '9333'])
+    expect(helper.paintBeforeQuery).to.equal(true)
   })
 
   it('disables screenshots and video and drops --layout with layout: false', () => {
@@ -90,6 +97,8 @@ describe('Moli helper config and spawn lifecycle (does not touch :9222)', functi
     expect(helper.capabilities.screenshot).to.equal(false)
     expect(helper.capabilities.video).to.equal(false)
     expect(helper.server.args(9333)).to.not.include('--layout')
+    expect(helper.server.args(9333)).to.not.include('--realtime')
+    expect(helper.paintBeforeQuery).to.equal(false)
   })
 
   it('skips screenshots without failing with layout: false', async () => {
@@ -134,7 +143,7 @@ describe('Moli helper config and spawn lifecycle (does not touch :9222)', functi
     } catch (err) {
       expect(err.message).to.include('Moli has no endpoint configured')
       expect(err.message).to.include('MOLI_PATH')
-      expect(err.message).to.include('moli serve --layout --host 127.0.0.1 --port 9222')
+      expect(err.message).to.include('moli serve --layout --realtime --host 127.0.0.1 --port 9222')
       expect(err.message).to.include('https://github.com/lexmount/moli/releases')
     }
   })
@@ -160,7 +169,7 @@ describe('Moli helper config and spawn lifecycle (does not touch :9222)', functi
       }
       expect(connectError.message).to.include('moli did not start on port 9460')
       const record = JSON.parse(fs.readFileSync(recordPath, 'utf8'))
-      expect(record.argv).to.deep.equal(['serve', '--layout', '--host', '127.0.0.1', '--port', '9460'])
+      expect(record.argv).to.deep.equal(['serve', '--layout', '--realtime', '--host', '127.0.0.1', '--port', '9460'])
       const pid = fakeI.serverProcess.pid
       await fakeI._finishTest()
       expect(() => process.kill(pid, 0)).to.throw()

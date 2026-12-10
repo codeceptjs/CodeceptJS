@@ -160,8 +160,7 @@ Limitations:
 
 - Screenshots are close to Chromium's, but icon fonts that use ligatures (Material Symbols) render as text.
 - The screencast records about one frame per second.
-- Each step takes a few milliseconds longer: Moli updates its layout only when it paints, so the helper paints a single pixel before reading the page.
-- The TinyMCE inline editor does not work.
+- Requires Moli 1.1.30 or newer: the helper starts it with `--layout --realtime`, which keeps layout current. For an older Moli set `realtime: false`; the helper then paints a single pixel before every query (a few milliseconds per step) and the TinyMCE inline editor does not work.
 - `clickXY` does not work.
 - `attachFile` uploads files without a MIME type; the server receives `application/octet-stream`.
 - Links have no default color: `a` computes `color: rgb(0, 0, 0)`.
@@ -207,7 +206,7 @@ npx codeceptjs run-workers 8
 To connect to a Moli you started yourself, set `endpoint`; the helper then never starts or stops it:
 
 ```sh
-moli serve --layout --host 127.0.0.1 --port 9222
+moli serve --layout --realtime --host 127.0.0.1 --port 9222
 ```
 
 ```js
