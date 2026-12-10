@@ -40,6 +40,8 @@
       "types": "./typings/index.d.ts"
     },
     "./lib/*": "./lib/*.js",
+    "./lib/*.js": "./lib/*.js",
+    "./package.json": "./package.json",
     "./els": {
       "types": "./typings/els.d.ts",
       "default": "./lib/els.js"
