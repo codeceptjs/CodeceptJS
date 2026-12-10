@@ -2461,6 +2461,17 @@ export function tests() {
       }
     })
 
+    it('should check the css property of every element, not only the first one', async function () {
+      await I.amOnPage('/form/css_colors')
+      try {
+        // only the first of the four h2 elements is yellow
+        await I.seeCssPropertiesOnElements('h2', { color: 'yellow' })
+        throw Error('It should never get this far')
+      } catch (e) {
+        expect(e.message).to.include('expected all elements (h2) to have CSS property {"color":"yellow"}')
+      }
+    })
+
     it('should normalize css color properties for given element', async function () {
       if (isHelper('Lightpanda')) this.skip() // computed background-color/color are not resolved from the page's rules on Lightpanda (verified: 0 of 1 elements matched)
       await I.amOnPage('/form/css_colors')
