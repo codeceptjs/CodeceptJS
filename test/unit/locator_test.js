@@ -696,9 +696,34 @@ describe('Locator', () => {
   })
 
   it('should find element with attribute value contains text', () => {
-    const l = Locator.build('a').withAttrEndsWith('class', 'active')
+    const l = Locator.build('a').withAttrContains('class', 'active')
     const nodes = xpath.select(l.toXPath(), doc)
     expect(nodes).to.have.length(1, l.toXPath())
+  })
+
+  describe('attribute value with quotes', () => {
+    const quotesDoc = new DOMParser().parseFromString(`<html><body><input placeholder='Say "hi"'/><a href="https://example.com/it's">link</a></body></html>`, 'text/xml')
+
+    it('should find element with attribute value starting with a double quote', () => {
+      const l = Locator.build('input').withAttrStartsWith('placeholder', 'Say "')
+      expect(xpath.select(l.toXPath(), quotesDoc)).to.have.length(1, l.toXPath())
+    })
+
+    it('should find element with attribute value ending with a double quote', () => {
+      const l = Locator.build('input').withAttrEndsWith('placeholder', '"hi"')
+      expect(xpath.select(l.toXPath(), quotesDoc)).to.have.length(1, l.toXPath())
+    })
+
+    it('should find element with attribute value containing a double quote', () => {
+      const l = Locator.build('input').withAttrContains('placeholder', 'Say "hi"')
+      expect(xpath.select(l.toXPath(), quotesDoc)).to.have.length(1, l.toXPath())
+    })
+
+    it('should find element with attribute value containing a single quote', () => {
+      expect(xpath.select(Locator.build('a').withAttrStartsWith('href', "https://example.com/it'").toXPath(), quotesDoc)).to.have.length(1)
+      expect(xpath.select(Locator.build('a').withAttrEndsWith('href', "it's").toXPath(), quotesDoc)).to.have.length(1)
+      expect(xpath.select(Locator.build('a').withAttrContains('href', "it's").toXPath(), quotesDoc)).to.have.length(1)
+    })
   })
 
   describe('Locator.clickable.self', () => {
