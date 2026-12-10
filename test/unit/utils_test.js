@@ -66,6 +66,25 @@ describe('utils', () => {
     })
   })
 
+  describe('#decodeUrl', () => {
+    it('should decode an encoded url', () => {
+      expect(utils.decodeUrl('http://localhost/info?name=John%20Doe')).equal('http://localhost/info?name=John Doe')
+    })
+
+    it('should decode a url that is encoded more than once', () => {
+      expect(utils.decodeUrl('http://localhost/a%2520b')).equal('http://localhost/a b')
+    })
+
+    it('should keep a percent sign that the url encodes', () => {
+      expect(utils.decodeUrl('http://localhost/search?q=100%25')).equal('http://localhost/search?q=100%')
+      expect(utils.decodeUrl('http://localhost/?discount=50%25off')).equal('http://localhost/?discount=50%off')
+    })
+
+    it('should leave a url with a malformed escape as it is', () => {
+      expect(utils.decodeUrl('http://localhost/%zz')).equal('http://localhost/%zz')
+    })
+  })
+
   describe('#beautify', () => {
     it('should beautify JS code', () => {
       expect(utils.beautify('module.exports = function(a, b) { a++; b = a; if (a == b) { return 2 }};')).eql(`module.exports = function(a, b) {
