@@ -2853,7 +2853,7 @@ export function tests() {
   describe('#startScreencast, #stopScreencast', () => {
     beforeEach(function () {
       if (typeof I.startScreencast !== 'function') this.skip() // CDP-family only (CDPBrowser/Obscura/Kitesurf) — Playwright/WebDriver/Puppeteer use their own video APIs
-      if (I.capabilities?.screenshot === false) this.skip() // no rendering engine, there are no frames to record
+      if (I.capabilities?.video === false) this.skip() // this browser cannot record a screencast
     })
 
     it('records navigation and a click into a valid APNG', async () => {

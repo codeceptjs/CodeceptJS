@@ -66,29 +66,51 @@ describe('Moli helper (self-managed moli serve)', function () {
     await I.dontSeeElement('#does-not-exist')
   })
 
-  it('skips screenshots without failing', async () => {
-    await I.amOnPage('/')
-    await I.saveScreenshot('nope.png')
-    expect(fs.existsSync(path.join(global.output_dir || '.', 'nope.png'))).to.be.false
-  })
-
   webApiTests.tests()
 })
 
 describe('Moli helper config and spawn lifecycle (does not touch :9222)', function () {
   this.timeout(30000)
 
-  it('presets synthetic input, real layout and no screenshots', () => {
+  it('presets synthetic input, real layout, screenshots and video', () => {
     const helper = new Moli({ url: siteUrl })
     expect(helper.options.input).to.equal('synthetic')
     expect(helper.capabilities.layout).to.equal('real')
+    expect(helper.capabilities.screenshot).to.equal(true)
+    expect(helper.capabilities.video).to.equal(true)
+  })
+
+  it('spawns moli serve --layout --realtime by default', () => {
+    const helper = new Moli({ url: siteUrl, binaryPath: '/no/such/moli' })
+    expect(helper.server.args(9333)).to.deep.equal(['serve', '--layout', '--realtime', '--host', '127.0.0.1', '--port', '9333'])
+    expect(helper.paintBeforeQuery).to.equal(false)
+  })
+
+  it('drops --realtime and paints before queries with realtime: false', () => {
+    const helper = new Moli({ url: siteUrl, realtime: false, binaryPath: '/no/such/moli' })
+    expect(helper.server.args(9333)).to.deep.equal(['serve', '--layout', '--host', '127.0.0.1', '--port', '9333'])
+    expect(helper.paintBeforeQuery).to.equal(true)
+  })
+
+  it('disables screenshots and video and drops --layout with layout: false', () => {
+    const helper = new Moli({ url: siteUrl, layout: false, binaryPath: '/no/such/moli' })
     expect(helper.capabilities.screenshot).to.equal(false)
+    expect(helper.capabilities.video).to.equal(false)
+    expect(helper.server.args(9333)).to.not.include('--layout')
+    expect(helper.server.args(9333)).to.not.include('--realtime')
+    expect(helper.paintBeforeQuery).to.equal(false)
+  })
+
+  it('skips screenshots without failing with layout: false', async () => {
+    const helper = new Moli({ url: siteUrl, layout: false })
+    await helper.saveScreenshot('nope.png')
+    expect(fs.existsSync(path.join(global.output_dir || '.', 'nope.png'))).to.be.false
   })
 
   it('keeps the layout preset when capabilities are partially overridden', () => {
     const helper = new Moli({ url: siteUrl, capabilities: { xpath: 'polyfill' } })
     expect(helper.capabilities.layout).to.equal('real')
-    expect(helper.capabilities.screenshot).to.equal(false)
+    expect(helper.capabilities.screenshot).to.equal(true)
     expect(helper.capabilities.xpath).to.equal('polyfill')
   })
 
@@ -121,7 +143,7 @@ describe('Moli helper config and spawn lifecycle (does not touch :9222)', functi
     } catch (err) {
       expect(err.message).to.include('Moli has no endpoint configured')
       expect(err.message).to.include('MOLI_PATH')
-      expect(err.message).to.include('moli serve --host 127.0.0.1 --port 9222')
+      expect(err.message).to.include('moli serve --layout --realtime --host 127.0.0.1 --port 9222')
       expect(err.message).to.include('https://github.com/lexmount/moli/releases')
     }
   })
@@ -147,7 +169,7 @@ describe('Moli helper config and spawn lifecycle (does not touch :9222)', functi
       }
       expect(connectError.message).to.include('moli did not start on port 9460')
       const record = JSON.parse(fs.readFileSync(recordPath, 'utf8'))
-      expect(record.argv).to.deep.equal(['serve', '--host', '127.0.0.1', '--port', '9460'])
+      expect(record.argv).to.deep.equal(['serve', '--layout', '--realtime', '--host', '127.0.0.1', '--port', '9460'])
       const pid = fakeI.serverProcess.pid
       await fakeI._finishTest()
       expect(() => process.kill(pid, 0)).to.throw()
