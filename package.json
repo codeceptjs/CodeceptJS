@@ -78,7 +78,7 @@
     "lint-fix": "eslint bin/ examples/ lib/ test/ translations/ Bunoshfile.js --fix",
     "prettier": "prettier --config prettier.config.js --write bin/**/*.js lib/**/*.js test/**/*.js translations/**/*.js Bunoshfile.js",
     "docs": "bunosh docs",
-    "test:unit": "mocha test/unit --recursive --timeout 10000",
+    "test:unit": "mocha test/unit test/helper/JSONResponse_test.js --recursive --timeout 10000",
     "test:unit:windows": "mocha test/unit/container_test.js --recursive --timeout 10000",
     "test:rest": "mocha test/rest --recursive --timeout 20000",
     "test:runner": "mocha test/runner --recursive --timeout 10000",
