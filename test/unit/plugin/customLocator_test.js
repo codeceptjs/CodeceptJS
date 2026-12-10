@@ -85,4 +85,26 @@ describe('customLocator', () => {
     const l = new Locator('=user')
     expect(l.simplify()).to.eql('=user')
   })
+
+  it('supports trailing CSS selector after custom locator key', () => {
+    customLocatorPlugin({
+      prefix: '$',
+      attribute: 'data-test',
+      strategy: 'css',
+    })
+    const l = new Locator('$register_button option:first-child')
+    expect(l.isCSS()).to.be.true
+    expect(l.simplify()).to.eql('[data-test=register_button] option:first-child')
+  })
+
+  it('supports trailing CSS selector with multiple attributes', () => {
+    customLocatorPlugin({
+      prefix: '$',
+      attribute: ['data-test', 'data-test-id'],
+      strategy: 'css',
+    })
+    const l = new Locator('$register_button > span')
+    expect(l.isCSS()).to.be.true
+    expect(l.simplify()).to.eql('[data-test=register_button] > span,[data-test-id=register_button] > span')
+  })
 })
