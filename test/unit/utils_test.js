@@ -107,6 +107,22 @@ describe('utils', () => {
     })
   })
 
+  describe('#convertCssPropertiesToCamelCase', () => {
+    it('converts color values to rgba', () => {
+      expect(utils.convertCssPropertiesToCamelCase({ 'background-color': 'red', color: 'rgb(0,0,255)' })).eql({
+        backgroundColor: 'rgba(255, 0, 0, 1)',
+        color: 'rgba(0, 0, 255, 1)',
+      })
+    })
+
+    it('converts transparent to the rgba value browsers report for it', () => {
+      expect(utils.convertCssPropertiesToCamelCase({ 'background-color': 'transparent', color: 'Transparent' })).eql({
+        backgroundColor: 'rgba(0, 0, 0, 0)',
+        color: 'rgba(0, 0, 0, 0)',
+      })
+    })
+  })
+
   describe('#replaceValueDeep', () => {
     let target
 
