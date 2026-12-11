@@ -1,6 +1,6 @@
 import { expect } from 'chai'
 
-import { Assertion } from '../../../lib/assert/equal.js'
+import { Assertion, urlEquals } from '../../../lib/assert/equal.js'
 import AssertionError from '../../../lib/assert/error.js'
 
 let equal
@@ -32,5 +32,24 @@ describe('equal assertion', () => {
     equal.params.actual = 'hello'
     const err = equal.getFailedNegation()
     expect(err.inspect()).to.equal('expected contents of webpage "hello" not to equal "hello"')
+  })
+
+  describe('urlEquals', () => {
+    it('should compare a path with the url after the base url', () => {
+      urlEquals('http://localhost:8000').assert('/info', 'http://localhost:8000/info')
+      expect(() => urlEquals('http://localhost:8000').assert('/form', 'http://localhost:8000/info')).to.throw(AssertionError)
+    })
+
+    it('should ignore the trailing slash of the base url', () => {
+      urlEquals('http://localhost:8000/').assert('/info', 'http://localhost:8000/info')
+      urlEquals('http://localhost:8000/').assert('/', 'http://localhost:8000/')
+      urlEquals('http://localhost:8000/app/').assert('/info', 'http://localhost:8000/app/info')
+      urlEquals('http://localhost:8000/').negate('/form', 'http://localhost:8000/info')
+      expect(() => urlEquals('http://localhost:8000/').negate('/info', 'http://localhost:8000/info')).to.throw(AssertionError)
+    })
+
+    it('should compare a full url with the whole url', () => {
+      urlEquals('http://localhost:8000/').assert('http://localhost:8000/info', 'http://localhost:8000/info')
+    })
   })
 })
