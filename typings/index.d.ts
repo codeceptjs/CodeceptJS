@@ -7,9 +7,7 @@
 /// <reference types="playwright-core" />
 
 declare namespace CodeceptJS {
-  type WithTranslation<T> = T &
-    // @ts-ignore
-    import('./utils').Translate<T, Translation.Actions>
+  type WithTranslation<T> = T & import('./utils.js').Translate<T, Translation.Actions>
 
   type Cookie = {
     name: string
