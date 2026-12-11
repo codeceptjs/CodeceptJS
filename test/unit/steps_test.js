@@ -58,6 +58,17 @@ describe('Steps', () => {
       expect(step.humanizeArgs()).eql('*****, 1')
     })
 
+    it('should show falsy arguments other than null and undefined', () => {
+      step.args = ['li', 0]
+      expect(step.humanizeArgs()).eql('"li", 0')
+
+      step.args = ['#name', '']
+      expect(step.humanizeArgs()).eql('"#name", ""')
+
+      step.args = [false, null]
+      expect(step.humanizeArgs()).eql('false, ')
+    })
+
     it('should provide nice output', () => {
       step.args = [1, 'yo']
       expect(step.toString()).eql('I do something 1, "yo"')
