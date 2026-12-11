@@ -2404,6 +2404,18 @@ export function tests() {
         expect(e.message).to.include('expected all elements (input) to have attributes {"disabled":true} "0" to equal "1"')
       }
     })
+
+    it('should check the attributes that follow a boolean attribute', async function () {
+      if (isHelper('WebDriver')) this.skip()
+
+      await I.amOnPage('/')
+      try {
+        await I.seeAttributesOnElements('input', { disabled: true, 'qa-id': 'wrong' })
+        throw new Error('It should never get this far')
+      } catch (e) {
+        expect(e.message).to.include('expected all elements (input) to have attributes {"disabled":true,"qa-id":"wrong"}')
+      }
+    })
   })
 
   describe('#seeCssPropertiesOnElements', () => {
