@@ -26,6 +26,15 @@ describe('Step serialization across workers', () => {
     expect(transfer(step).args).to.deep.equal(['/login', '{"user":"john","password":"*****"}'])
   })
 
+  it('keeps 0 and false arguments in their places', () => {
+    const step = new Step({}, 'seeNumberOfElements')
+    step.setArguments(['li', 0])
+    expect(transfer(step).args).to.deep.equal(['li', '0'])
+
+    step.setArguments([false, 'text'])
+    expect(transfer(step).args).to.deep.equal(['false', 'text'])
+  })
+
   it('drops the parent of a reused meta step when it no longer has one', () => {
     const outer = new MetaStep('outerPage', 'open')
     const inner = new MetaStep('innerPage', 'login')
