@@ -67,6 +67,9 @@ describe('Steps', () => {
 
       step.args = [false, null]
       expect(step.humanizeArgs()).eql('false, ')
+
+      step.args = [0, undefined]
+      expect(step.humanizeArgs()).eql('0, ')
     })
 
     it('should provide nice output', () => {
