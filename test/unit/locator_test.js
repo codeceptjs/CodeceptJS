@@ -509,6 +509,20 @@ describe('Locator', () => {
       expect(nodes).to.have.length(2, l.toXPath())
     })
 
+    it('or + withText: filter applies to both locators of the union', () => {
+      const l = Locator.build('td').or('button').withText('Sign In')
+      const nodes = xpath.select(l.toXPath(), doc)
+      expect(nodes).to.have.length(1, l.toXPath())
+      expect(nodes[0].getAttribute('id')).to.eql('submit')
+    })
+
+    it('or + find: searches inside both locators of the union', () => {
+      const l = Locator.build('#submit-element').or('#remember-element').find('button')
+      const nodes = xpath.select(l.toXPath(), doc)
+      expect(nodes).to.have.length(1, l.toXPath())
+      expect(nodes[0].getAttribute('id')).to.eql('submit')
+    })
+
     it('and: raw predicate combined with DSL filters', () => {
       const l = Locator.build('a').withClass('ps-menu-button').and('@title="Dashboard"')
       const nodes = xpath.select(l.toXPath(), doc)
