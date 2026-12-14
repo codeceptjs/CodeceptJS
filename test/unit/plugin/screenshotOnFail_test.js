@@ -1,9 +1,13 @@
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 import { expect } from 'chai'
 import sinon from 'sinon'
 import screenshotOnFail from '../../../lib/plugin/screenshotOnFail.js'
 import container from '../../../lib/container.js'
 import event from '../../../lib/event.js'
 import recorder from '../../../lib/recorder.js'
+import store from '../../../lib/store.js'
 import { createTest } from '../../../lib/mocha/test.js'
 import { deserializeSuite } from '../../../lib/mocha/suite.js'
 
@@ -90,6 +94,46 @@ describe('screenshotOnFail', () => {
     event.dispatcher.emit(event.test.failed, test, null, 'AfterSuite')
     await recorder.promise()
     expect(!screenshotSaved.called).is.ok
+  })
+
+  describe('artifacts', () => {
+    let outputDir
+    let previousOutputDir
+
+    beforeEach(() => {
+      previousOutputDir = store._outputDir
+      outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'codeceptjs-screenshot-'))
+      store.outputDir = outputDir
+    })
+
+    afterEach(() => {
+      store.outputDir = previousOutputDir
+      fs.rmSync(outputDir, { recursive: true, force: true })
+    })
+
+    it('should record the screenshot saved by the helper', async () => {
+      screenshotSaved = sinon.stub().callsFake(fileName => fs.writeFileSync(path.join(outputDir, fileName), ''))
+      container.clear({
+        WebDriver: {
+          options: {},
+          saveScreenshot: screenshotSaved,
+        },
+      })
+      screenshotOnFail({})
+      const test = createTest('test1')
+      event.dispatcher.emit(event.test.failed, test)
+      await recorder.promise()
+      expect(test.artifacts.screenshot).to.equal(path.join(outputDir, 'test1.failed.png'))
+    })
+
+    it('should not record a screenshot the helper did not save', async () => {
+      screenshotOnFail({})
+      const test = createTest('test1')
+      event.dispatcher.emit(event.test.failed, test)
+      await recorder.promise()
+      expect(screenshotSaved.called).is.ok
+      expect(test.artifacts.screenshot).to.be.undefined
+    })
   })
 
   describe('Data() scenarios', () => {
