@@ -121,6 +121,15 @@ describe('utils', () => {
         color: 'rgba(0, 0, 0, 0)',
       })
     })
+
+    it('converts the values of the SVG and other color properties to rgba', () => {
+      expect(utils.convertCssPropertiesToCamelCase({ fill: 'red', stroke: '#00f', 'accent-color': 'lime', stopColor: 'rgb(0,0,128)' })).eql({
+        fill: 'rgba(255, 0, 0, 1)',
+        stroke: 'rgba(0, 0, 255, 1)',
+        accentColor: 'rgba(0, 255, 0, 1)',
+        stopColor: 'rgba(0, 0, 128, 1)',
+      })
+    })
   })
 
   describe('#replaceValueDeep', () => {
