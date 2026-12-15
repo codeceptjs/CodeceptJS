@@ -3,6 +3,7 @@ import sinon from 'sinon'
 import { test as testWrapper, injected, setup, teardown, suiteSetup, suiteTeardown } from '../../../lib/mocha/asyncWrapper.js'
 import recorder from '../../../lib/recorder.js'
 import event from '../../../lib/event.js'
+import output from '../../../lib/output.js'
 import Container from '../../../lib/container.js'
 
 let test
@@ -205,6 +206,42 @@ describe('AsyncWrapper', () => {
       expect(arg, 'done called with no error').to.be.undefined
       expect(onPassed.called, 'test.passed fired').to.be.true
     })
+
+    describe('when a task of the failure handling throws', () => {
+      let printed
+
+      beforeEach(() => {
+        printed = sinon.stub(output, 'error')
+        event.dispatcher.on(event.test.finished, () => {
+          recorder.add('task of a test.finished listener', () => {
+            throw new Error('listenerfail')
+          })
+        })
+      })
+
+      afterEach(() => printed.restore())
+
+      it('calls done once with the test error and prints the error of the task', async () => {
+        test.fn = () => {
+          throw new Error('testfail')
+        }
+        const { count, arg } = await runHook(testWrapper(test).fn)
+        expect(count).to.equal(1)
+        expect(arg).to.be.instanceof(Error)
+        expect(arg.message).to.equal('testfail')
+        expect(printed.calledWith(sinon.match({ message: 'listenerfail' })), 'error of the task printed').to.be.true
+      })
+
+      it('passes when test.throws matches', async () => {
+        test.throws = /boom/
+        test.fn = () => {
+          throw new Error('boom happened')
+        }
+        const { count, arg } = await runHook(testWrapper(test).fn)
+        expect(count).to.equal(1)
+        expect(arg, 'done called with no error').to.be.undefined
+      })
+    })
   })
 
   describe('injected() hooks (characterization)', () => {
@@ -228,6 +265,27 @@ describe('AsyncWrapper', () => {
       expect(arg.message).to.equal('hookfail')
       expect(onFailed.called, 'test.failed emitted for suite tests').to.be.true
       expect(suiteTests[0].err, 'the suite test got the hook error attached').to.be.instanceof(Error)
+    })
+
+    it('a rejecting before-hook calls done once with its error when a task of the failure handling throws', async () => {
+      event.dispatcher.on(event.test.failed, () => {
+        recorder.add('task of a test.failed listener', () => {
+          throw new Error('listenerfail')
+        })
+      })
+      const suiteTests = [{ title: 'sample test' }]
+      const suite = {
+        opts: {},
+        ctx: { test: { title: '"before each" hook' }, currentTest: suiteTests[0] },
+        eachTest: cb => suiteTests.forEach(cb),
+      }
+      const fn = async () => {
+        throw new Error('hookfail')
+      }
+      const { count, arg } = await runHook(injected(fn, suite, 'before').bind({ test: {} }))
+      expect(count).to.equal(1)
+      expect(arg).to.be.instanceof(Error)
+      expect(arg.message).to.equal('hookfail')
     })
 
     it('a rejecting before-hook keeps the result of the tests that finished before', async () => {
