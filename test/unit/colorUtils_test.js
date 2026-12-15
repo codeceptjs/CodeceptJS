@@ -23,6 +23,9 @@ describe('colorUtils', () => {
 
     it('should convert color names', () => {
       expect(convertColorToRGBA('red')).to.equal('rgba(255, 0, 0, 1)')
+      expect(convertColorToRGBA('grey')).to.equal('rgba(128, 128, 128, 1)')
+      expect(convertColorToRGBA('lightgray')).to.equal('rgba(211, 211, 211, 1)')
+      expect(convertColorToRGBA('DarkSlateGrey')).to.equal('rgba(47, 79, 79, 1)')
     })
 
     it('should convert mediumpurple and palevioletred to their CSS values', () => {
