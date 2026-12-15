@@ -16,6 +16,11 @@ describe('colorUtils', () => {
       expect(convertColorToRGBA('red')).to.equal('rgba(255, 0, 0, 1)')
     })
 
+    it('should convert mediumpurple and palevioletred to their CSS values', () => {
+      expect(convertColorToRGBA('mediumpurple')).to.equal('rgba(147, 112, 219, 1)')
+      expect(convertColorToRGBA('palevioletred')).to.equal('rgba(219, 112, 147, 1)')
+    })
+
     it('should convert rgb colors to rgba', () => {
       expect(convertColorToRGBA('rgb(0,51,255)')).to.equal('rgba(0, 51, 255, 1)')
     })
