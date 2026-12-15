@@ -12,6 +12,15 @@ describe('colorUtils', () => {
       expect(convertColorToRGBA('#fff')).to.equal('rgba(255, 255, 255, 1)')
     })
 
+    it('should convert hex colors with an alpha channel', () => {
+      expect(convertColorToRGBA('#FF000080')).to.equal('rgba(255, 0, 0, 0.5)')
+      expect(convertColorToRGBA('#11223344')).to.equal('rgba(17, 34, 51, 0.267)')
+      expect(convertColorToRGBA('#ff000001')).to.equal('rgba(255, 0, 0, 0.004)')
+      expect(convertColorToRGBA('#000000ff')).to.equal('rgba(0, 0, 0, 1)')
+      expect(convertColorToRGBA('#f008')).to.equal('rgba(255, 0, 0, 0.533)')
+      expect(convertColorToRGBA('#0000')).to.equal('rgba(0, 0, 0, 0)')
+    })
+
     it('should convert color names', () => {
       expect(convertColorToRGBA('red')).to.equal('rgba(255, 0, 0, 1)')
     })
