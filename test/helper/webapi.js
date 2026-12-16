@@ -1,6 +1,8 @@
 import * as chai from 'chai'
+import chaiAsPromised from 'chai-as-promised'
 import storeModule from '../../lib/store.js'
 const store = storeModule.default || storeModule
+chai.use(chaiAsPromised)
 const expect = chai.expect
 const assert = chai.assert
 import path from 'path'
@@ -70,21 +72,9 @@ export function tests() {
       await I.amOnPage('/form/download')
       await I.click('Download file')
       await I.seeFileDownloaded('avatar.jpg')
-      let error
-      try {
-        await I.seeFileDownloaded('report.pdf', 0.5)
-      } catch (err) {
-        error = err
-      }
-      expect(error.message).to.include('report.pdf')
+      const error = await expect(I.seeFileDownloaded('report.pdf', 0.5)).to.be.rejectedWith('report.pdf')
       expect(error.message).to.include('avatar.jpg')
-      error = null
-      try {
-        await I.dontSeeFileDownloaded('*.jpg')
-      } catch (err) {
-        error = err
-      }
-      expect(error.message).to.include('avatar.jpg')
+      await expect(I.dontSeeFileDownloaded('*.jpg')).to.be.rejectedWith('avatar.jpg')
     })
 
     it('should save the downloaded file into output/downloads', async function () {
@@ -250,14 +240,7 @@ export function tests() {
       await I.waitInUrl('/info')
       await I.waitInUrl(`${siteUrl}/info`)
 
-      let err
-      try {
-        await I.waitInUrl('/info2', 0.1)
-      } catch (e) {
-        err = e
-      }
-      assert.isDefined(err, 'expected waitInUrl to time out')
-      assert.include(err.message, `expected url to include /info2, but found ${siteUrl}/info`)
+      await expect(I.waitInUrl('/info2', 0.1)).to.be.rejectedWith(`expected url to include /info2, but found ${siteUrl}/info`)
     })
 
     it('should match a URL part that is not anchored at the base url', async () => {
@@ -465,15 +448,8 @@ export function tests() {
     })
 
     it('should not click wrong context', async function () {
-      let err = false
       await I.amOnPage('/')
-      try {
-        await I.click('More info', '#area1')
-      } catch (e) {
-        err = true
-      }
-
-      assert.ok(err)
+      await expect(I.click('More info', '#area1')).to.be.rejected
     })
 
     it('should should click by aria-label', async () => {
@@ -877,25 +853,13 @@ export function tests() {
 
     it('reports an unknown option instead of doing nothing', async () => {
       await open('plain')
-      let message = ''
-      try {
-        await I.selectOption('Density', 'Spacious')
-      } catch (e) {
-        message = e.message
-      }
-      expect(message).to.include('Spacious')
+      await expect(I.selectOption('Density', 'Spacious')).to.be.rejectedWith('Spacious')
       expect(await checkedStates(0)).to.deep.equal(['Compact mode=false', 'Compact=false', 'Comfortable=true'])
     })
 
     it('refuses to select more than one option in a radio group', async () => {
       await open('plain')
-      let message = ''
-      try {
-        await I.selectOption('Density', ['Compact', 'Comfortable'])
-      } catch (e) {
-        message = e.message
-      }
-      expect(message).to.include('radio group holds one value')
+      await expect(I.selectOption('Density', ['Compact', 'Comfortable'])).to.be.rejectedWith('radio group holds one value')
       expect(await checkedStates(0)).to.deep.equal(['Compact mode=false', 'Compact=false', 'Comfortable=true'])
     })
 
@@ -1089,13 +1053,7 @@ export function tests() {
     it('should not see text which was not copied', async () => {
       await I.click('#copy')
       await I.waitForText('copied')
-      let err
-      try {
-        await I.seeInClipboard('Paste me')
-      } catch (e) {
-        err = e
-      }
-      assert.ok(err, 'seeInClipboard should have failed')
+      const err = await expect(I.seeInClipboard('Paste me')).to.be.rejected
       assert.include(err.inspect ? err.inspect() : err.message, 'expected clipboard to include "Paste me"')
     })
 
@@ -1800,37 +1758,19 @@ export function tests() {
     })
 
     it('should fail if no context', async function () {
-      let failed = false
       await I.amOnPage('/dynamic')
       await I.dontSee('Dynamic text')
-      try {
-        await I.waitForText('Dynamic text', 1, '#fext')
-      } catch (e) {
-        failed = true
-      }
-      assert.ok(failed)
+      await expect(I.waitForText('Dynamic text', 1, '#fext')).to.be.rejected
     })
 
     it("should fail if text doesn't contain", async function () {
-      let failed = false
       await I.amOnPage('/dynamic')
-      try {
-        await I.waitForText('Other text', 1)
-      } catch (e) {
-        failed = true
-      }
-      assert.ok(failed)
+      await expect(I.waitForText('Other text', 1)).to.be.rejected
     })
 
     it('should fail if text is not in element', async function () {
-      let failed = false
       await I.amOnPage('/dynamic')
-      try {
-        await I.waitForText('Other text', 1, '#text')
-      } catch (e) {
-        failed = true
-      }
-      assert.ok(failed)
+      await expect(I.waitForText('Other text', 1, '#text')).to.be.rejected
     })
 
     it('should wait for text after timeout', async () => {
@@ -1854,13 +1794,7 @@ export function tests() {
     it('should throw error when text not found', async () => {
       await I.amOnPage('/dynamic')
       await I.dontSee('Dynamic text')
-      let failed = false
-      try {
-        await I.waitForText('Some text', 1, '//div[@id="text"]')
-      } catch (e) {
-        failed = true
-      }
-      assert.ok(failed)
+      await expect(I.waitForText('Some text', 1, '//div[@id="text"]')).to.be.rejected
     })
   })
 
@@ -1989,12 +1923,7 @@ export function tests() {
       await I.see('Step One Button')
       await I.seeElement('#step_1')
 
-      try {
-        await I.waitForDetached('#step_1', 2)
-        throw Error('Should not get this far')
-      } catch (err) {
-        expect(err.message).to.include('still on page after')
-      }
+      await expect(I.waitForDetached('#step_1', 2)).to.be.rejectedWith('still on page after')
     })
 
     it('should throw an error if the element still exists in DOM by XPath', async function () {
@@ -2002,12 +1931,7 @@ export function tests() {
       await I.see('Step One Button')
       await I.seeElement('#step_1')
 
-      try {
-        await I.waitForDetached('#step_1', 2)
-        throw Error('Should not get this far')
-      } catch (err) {
-        expect(err.message).to.include('still on page after')
-      }
+      await expect(I.waitForDetached('#step_1', 2)).to.be.rejectedWith('still on page after')
     })
 
     it('should wait for element to be removed from DOM', async function () {
@@ -2029,13 +1953,9 @@ export function tests() {
 
   describe('#explainNotFound', () => {
     const failureOf = async action => {
-      try {
-        await action()
-      } catch (err) {
-        if (err.explain) await err.explain()
-        return err.message
-      }
-      throw new Error('step was expected to fail')
+      const err = await expect(action()).to.be.rejected
+      if (err.explain) await err.explain()
+      return err.message
     }
 
     beforeEach(() => Container.append({ helpers: { explainNotFound: I } }))
@@ -2325,18 +2245,11 @@ export function tests() {
     it('should check attributes values for given element', async function () {
       if (isHelper('WebDriver')) this.skip()
 
-      try {
-        await I.amOnPage('/info')
-        await I.seeAttributesOnElements('//form', {
-          method: 'post',
-        })
-        await I.seeAttributesOnElements('//form', {
-          method: 'get',
-        })
-        throw Error('It should never get this far')
-      } catch (e) {
-        expect(e.message).to.include('all elements (//form) to have attributes {"method":"get"}')
-      }
+      await I.amOnPage('/info')
+      await I.seeAttributesOnElements('//form', {
+        method: 'post',
+      })
+      await expect(I.seeAttributesOnElements('//form', { method: 'get' })).to.be.rejectedWith('all elements (//form) to have attributes {"method":"get"}')
     })
 
     it('should check href with slash', async function () {
@@ -2356,23 +2269,15 @@ export function tests() {
     })
 
     it('should check attributes values for several elements', async function () {
-      try {
-        await I.amOnPage('/')
-        await I.seeAttributesOnElements('a', {
-          'qa-id': 'test',
-          'qa-link': 'test',
-        })
-        await I.seeAttributesOnElements('//div', {
-          'qa-id': 'test',
-        })
-        await I.seeAttributesOnElements('a', {
-          'qa-id': 'test',
-          href: '/info',
-        })
-        throw new Error('It should never get this far')
-      } catch (e) {
-        expect(e.message).to.include('all elements (a) to have attributes {"qa-id":"test","href":"/info"}')
-      }
+      await I.amOnPage('/')
+      await I.seeAttributesOnElements('a', {
+        'qa-id': 'test',
+        'qa-link': 'test',
+      })
+      await I.seeAttributesOnElements('//div', {
+        'qa-id': 'test',
+      })
+      await expect(I.seeAttributesOnElements('a', { 'qa-id': 'test', href: '/info' })).to.be.rejectedWith('all elements (a) to have attributes {"qa-id":"test","href":"/info"}')
     })
 
     it('should return error when using non existing attribute', async function () {
@@ -2409,12 +2314,26 @@ export function tests() {
       if (isHelper('WebDriver')) this.skip()
 
       await I.amOnPage('/')
-      try {
-        await I.seeAttributesOnElements('input', { disabled: true, 'qa-id': 'wrong' })
-        throw new Error('It should never get this far')
-      } catch (e) {
-        expect(e.message).to.include('expected all elements (input) to have attributes {"disabled":true,"qa-id":"wrong"}')
-      }
+      await expect(I.seeAttributesOnElements('input', { disabled: true, 'qa-id': 'wrong' })).to.be.rejectedWith('expected all elements (input) to have attributes {"disabled":true,"qa-id":"wrong"}')
+    })
+
+    it('should match properties that are false', async function () {
+      if (isHelper('WebDriver')) this.skip()
+
+      await I.amOnPage('/login')
+      await I.seeAttributesOnElements('#remember', { checked: false, disabled: false })
+      await I.checkOption('#remember')
+      await expect(I.seeAttributesOnElements('#remember', { checked: false })).to.be.rejectedWith('expected all elements (#remember) to have attributes {"checked":false}')
+    })
+
+    it('should compare properties that are numbers', async function () {
+      if (isHelper('WebDriver')) this.skip()
+
+      await I.amOnPage('/form/textarea')
+      await I.seeAttributesOnElements('#description', { rows: 10, cols: 30 })
+      // a property without attribute that is 0 in every engine
+      await I.seeAttributesOnElements('#description', { childElementCount: 0 })
+      await expect(I.seeAttributesOnElements('#description', { rows: 1 })).to.be.rejectedWith('expected all elements (#description) to have attributes {"rows":1}')
     })
   })
 
@@ -2425,22 +2344,15 @@ export function tests() {
 
     it('should check css property for given element', async function () {
       if (isHelper('Lightpanda')) this.skip() // Lightpanda only computes the properties visibility checks need; font-weight is not resolved, so the first assertion throws before reaching the one this test means to exercise
-      try {
-        await I.amOnPage('/info')
-        await I.seeCssPropertiesOnElements('h4', {
-          'font-weight': 300,
-        })
-        await I.seeCssPropertiesOnElements('h3', {
-          'font-weight': 'bold',
-          display: 'block',
-        })
-        await I.seeCssPropertiesOnElements('h3', {
-          'font-weight': 'non-bold',
-        })
-        throw Error('It should never get this far')
-      } catch (e) {
-        expect(e.message).to.include('expected all elements (h3) to have CSS property {"font-weight":"non-bold"}')
-      }
+      await I.amOnPage('/info')
+      await I.seeCssPropertiesOnElements('h4', {
+        'font-weight': 300,
+      })
+      await I.seeCssPropertiesOnElements('h3', {
+        'font-weight': 'bold',
+        display: 'block',
+      })
+      await expect(I.seeCssPropertiesOnElements('h3', { 'font-weight': 'non-bold' })).to.be.rejectedWith('expected all elements (h3) to have CSS property {"font-weight":"non-bold"}')
     })
 
     it('should check css property for several elements', async function () {
@@ -2450,38 +2362,25 @@ export function tests() {
       if (isHelper('Moli')) this.skip() // Moli's default stylesheet does not color links: getComputedStyle(a).color is rgb(0, 0, 0) (verified directly), so the first assertion throws before reaching the one this test means to test
       if (isHelper('Kitesurf')) this.skip() // getComputedStyle(a).cursor returns 'auto' on Kitesurf instead of 'pointer' (verified directly), so the first assertion throws before reaching the one this test means to test
 
-      try {
-        await I.amOnPage('/')
-        await I.seeCssPropertiesOnElements('a', {
-          color: 'rgb(0, 0, 238)',
-          cursor: 'pointer',
-        })
-        await I.seeCssPropertiesOnElements('a', {
-          color: '#0000EE',
-          cursor: 'pointer',
-        })
-        await I.seeCssPropertiesOnElements('//div', {
-          display: 'block',
-        })
-        await I.seeCssPropertiesOnElements('a', {
-          'margin-top': '0em',
-          cursor: 'pointer',
-        })
-        throw Error('It should never get this far')
-      } catch (e) {
-        expect(e.message).to.include('expected all elements (a) to have CSS property {"margin-top":"0em","cursor":"pointer"}')
-      }
+      await I.amOnPage('/')
+      await I.seeCssPropertiesOnElements('a', {
+        color: 'rgb(0, 0, 238)',
+        cursor: 'pointer',
+      })
+      await I.seeCssPropertiesOnElements('a', {
+        color: '#0000EE',
+        cursor: 'pointer',
+      })
+      await I.seeCssPropertiesOnElements('//div', {
+        display: 'block',
+      })
+      await expect(I.seeCssPropertiesOnElements('a', { 'margin-top': '0em', cursor: 'pointer' })).to.be.rejectedWith('expected all elements (a) to have CSS property {"margin-top":"0em","cursor":"pointer"}')
     })
 
     it('should check the css property of every element, not only the first one', async function () {
       await I.amOnPage('/form/css_colors')
-      try {
-        // only the first of the four h2 elements is yellow
-        await I.seeCssPropertiesOnElements('h2', { color: 'yellow' })
-        throw Error('It should never get this far')
-      } catch (e) {
-        expect(e.message).to.include('expected all elements (h2) to have CSS property {"color":"yellow"}')
-      }
+      // only the first of the four h2 elements is yellow
+      await expect(I.seeCssPropertiesOnElements('h2', { color: 'yellow' })).to.be.rejectedWith('expected all elements (h2) to have CSS property {"color":"yellow"}')
     })
 
     it('should normalize css color properties for given element', async function () {
@@ -3154,13 +3053,7 @@ export function tests() {
     it('should throw error if multiple elements found for click', async () => {
       await I.amOnPage('/info')
       I.options.strict = true
-      let err
-      try {
-        await I.click('#grab-multiple a')
-      } catch (e) {
-        err = e
-      }
-      expect(err).to.exist
+      const err = await expect(I.click('#grab-multiple a')).to.be.rejected
       expect(err.constructor.name).to.equal('MultipleElementsFound')
       expect(err.message).to.include('Multiple elements')
     })
@@ -3168,13 +3061,7 @@ export function tests() {
     it('should throw error if multiple elements found for fillField', async () => {
       await I.amOnPage('/form/example20')
       I.options.strict = true
-      let err
-      try {
-        await I.fillField("input[name='txtName']", 'test')
-      } catch (e) {
-        err = e
-      }
-      expect(err).to.exist
+      const err = await expect(I.fillField("input[name='txtName']", 'test')).to.be.rejected
       expect(err.constructor.name).to.equal('MultipleElementsFound')
     })
 
@@ -3187,13 +3074,7 @@ export function tests() {
     it('should provide element details after fetchDetails', async () => {
       await I.amOnPage('/info')
       I.options.strict = true
-      let err
-      try {
-        await I.click('#grab-multiple a')
-      } catch (e) {
-        err = e
-      }
-      expect(err).to.exist
+      const err = await expect(I.click('#grab-multiple a')).to.be.rejected
       await err.fetchDetails()
       expect(err.message).to.include('/html')
       expect(err.message).to.include('Use a more specific locator')
@@ -3202,13 +3083,7 @@ export function tests() {
     it('should throw NonFocusedType error when typing without focus', async () => {
       await I.amOnPage('/form/field')
       I.options.strict = true
-      let err
-      try {
-        await I.type('test')
-      } catch (e) {
-        err = e
-      }
-      expect(err).to.exist
+      const err = await expect(I.type('test')).to.be.rejected
       expect(err.constructor.name).to.equal('NonFocusedType')
       expect(err.message).to.include('No element is in focus')
     })
@@ -3224,13 +3099,7 @@ export function tests() {
     it('should throw NonFocusedType for Ctrl+A without focus', async () => {
       await I.amOnPage('/form/field')
       I.options.strict = true
-      let err
-      try {
-        await I.pressKey(['Control', 'A'])
-      } catch (e) {
-        err = e
-      }
-      expect(err).to.exist
+      const err = await expect(I.pressKey(['Control', 'A'])).to.be.rejected
       expect(err.constructor.name).to.equal('NonFocusedType')
       expect(err.message).to.include('No element is in focus')
     })
@@ -3295,39 +3164,21 @@ export function tests() {
     it('should throw if elementIndex out of bounds with multiple elements', async () => {
       await I.amOnPage('/info')
       store.currentStep = { opts: { elementIndex: 100 } }
-      let err
-      try {
-        await I.click('#grab-multiple a')
-      } catch (e) {
-        err = e
-      }
-      expect(err).to.exist
+      const err = await expect(I.click('#grab-multiple a')).to.be.rejected
       expect(err.message).to.include('elementIndex')
     })
 
     it('should enable strict mode per-step with exact: true', async () => {
       await I.amOnPage('/info')
       store.currentStep = { opts: { exact: true } }
-      let err
-      try {
-        await I.click('#grab-multiple a')
-      } catch (e) {
-        err = e
-      }
-      expect(err).to.exist
+      const err = await expect(I.click('#grab-multiple a')).to.be.rejected
       expect(err.constructor.name).to.equal('MultipleElementsFound')
     })
 
     it('should enable strict mode per-step with strictMode: true', async () => {
       await I.amOnPage('/info')
       store.currentStep = { opts: { strictMode: true } }
-      let err
-      try {
-        await I.click('#grab-multiple a')
-      } catch (e) {
-        err = e
-      }
-      expect(err).to.exist
+      const err = await expect(I.click('#grab-multiple a')).to.be.rejected
       expect(err.constructor.name).to.equal('MultipleElementsFound')
     })
 
