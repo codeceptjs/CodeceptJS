@@ -1,6 +1,8 @@
 import * as chai from 'chai'
+import chaiAsPromised from 'chai-as-promised'
 import storeModule from '../../lib/store.js'
 const store = storeModule.default || storeModule
+chai.use(chaiAsPromised)
 const expect = chai.expect
 const assert = chai.assert
 import path from 'path'
@@ -2415,6 +2417,25 @@ export function tests() {
       } catch (e) {
         expect(e.message).to.include('expected all elements (input) to have attributes {"disabled":true,"qa-id":"wrong"}')
       }
+    })
+
+    it('should match properties that are false', async function () {
+      if (isHelper('WebDriver')) this.skip()
+
+      await I.amOnPage('/login')
+      await I.seeAttributesOnElements('#remember', { checked: false, disabled: false })
+      await I.checkOption('#remember')
+      await expect(I.seeAttributesOnElements('#remember', { checked: false })).to.be.rejectedWith('expected all elements (#remember) to have attributes {"checked":false}')
+    })
+
+    it('should compare properties that are numbers', async function () {
+      if (isHelper('WebDriver')) this.skip()
+
+      await I.amOnPage('/form/textarea')
+      await I.seeAttributesOnElements('#description', { rows: 10, cols: 30 })
+      // a property without attribute that is 0 in every engine
+      await I.seeAttributesOnElements('#description', { childElementCount: 0 })
+      await expect(I.seeAttributesOnElements('#description', { rows: 1 })).to.be.rejectedWith('expected all elements (#description) to have attributes {"rows":1}')
     })
   })
 
