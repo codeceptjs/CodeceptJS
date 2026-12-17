@@ -1,3 +1,4 @@
+import { rejects } from 'node:assert/strict'
 import * as chai from 'chai'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -1136,15 +1137,13 @@ describe('Puppeteer (remote browser)', function () {
   })
 
   describe('#_startBrowser', () => {
-    it('should throw an exception when endpoint is unreachable', async () => {
-      helperConfig.chrome.browserWSEndpoint = 'ws://unreachable/'
-      I._setConfig(helperConfig)
-      try {
-        await I._startBrowser()
-        throw Error('It should never get this far')
-      } catch (e) {
-        expect(e.message).to.include('Cannot connect to websocket endpoint.\n\nPlease make sure remote browser is running and accessible.')
-      }
+    it('should report a refused connection when the remote browser has stopped', async () => {
+      await remoteBrowser.close()
+      remoteBrowser = null
+
+      await rejects(() => I._startBrowser(), {
+        message: 'Cannot connect to websocket endpoint.\n\nPlease make sure remote browser is running and accessible.',
+      })
     })
 
     xit('should clear any prior existing pages on remote browser', async () => {
