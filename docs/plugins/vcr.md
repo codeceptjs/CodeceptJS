@@ -46,7 +46,7 @@ plugins: {
 Options:
 
 *   `match` (required): glob string, RegExp, or an array of them, tested against the full request URL.
-    In globs `**` matches any characters and `*` any characters except `/`.
+    Globs follow [minimatch][2] rules: `**` matches any number of path segments, `*` matches within one segment.
 *   `mode`: one of
     *   **auto** — replay when the test's cassette exists, record when it does not (default)
     *   **record** — always send requests to the network and overwrite the cassette
@@ -85,3 +85,5 @@ CLI examples:
 *   `config`   
 
 [1]: http://www.softwareishard.com/blog/har-12-spec/
+
+[2]: https://github.com/isaacs/minimatch

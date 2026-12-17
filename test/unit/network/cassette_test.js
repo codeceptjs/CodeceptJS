@@ -4,7 +4,7 @@ import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
-import Cassette, { globToRegExp, headersToObject } from '../../../lib/helper/network/cassette.js'
+import Cassette, { Headers } from '../../../lib/helper/network/cassette.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const fixture = path.join(__dirname, '../../data/vcr/playwright-recorded.har')
@@ -23,7 +23,7 @@ describe('Cassette', () => {
   })
 
   describe('#matches', () => {
-    it('turns ** into any characters and * into a single path segment', () => {
+    it('matches ** across path segments and * within one', () => {
       const cassette = new Cassette('x.har', { match: '**/api/*' })
       expect(cassette.matches('http://localhost:3000/api/users')).to.be.true
       expect(cassette.matches('http://localhost:3000/v1/api/users?page=2')).to.be.true
@@ -31,9 +31,18 @@ describe('Cassette', () => {
       expect(cassette.matches('http://localhost:3000/apix/users')).to.be.false
     })
 
-    it('escapes regexp characters in globs', () => {
-      expect(globToRegExp('**/a.json').test('http://h/aXjson')).to.be.false
-      expect(globToRegExp('**/a.json').test('http://h/a.json')).to.be.true
+    it('treats regexp characters in globs literally', () => {
+      const cassette = new Cassette('x.har', { match: '**/a.json' })
+      expect(cassette.matches('http://h/aXjson')).to.be.false
+      expect(cassette.matches('http://h/a.json')).to.be.true
+    })
+
+    it('matches a full URL pattern with a query string and hidden segments', () => {
+      const cassette = new Cassette('x.har', { match: ['https://app.io/api/**', 'https://app.io/'] })
+      expect(cassette.matches('https://app.io/api/users?page=2&sort=name')).to.be.true
+      expect(cassette.matches('https://app.io/api/.well-known/x')).to.be.true
+      expect(cassette.matches('https://app.io/')).to.be.true
+      expect(cassette.matches('https://other.io/ghost/api/posts')).to.be.false
     })
 
     it('accepts RegExp and arrays of patterns', () => {
@@ -126,7 +135,7 @@ describe('Cassette', () => {
     })
 
     it('joins repeated headers into an object', () => {
-      expect(headersToObject([{ name: 'Set-Cookie', value: 'a=1' }, { name: 'set-cookie', value: 'b=2' }, { name: 'Vary', value: 'a' }, { name: 'vary', value: 'b' }])).to.deep.equal({ 'set-cookie': 'a=1\nb=2', vary: 'a, b' })
+      expect(Headers.toObject([{ name: 'Set-Cookie', value: 'a=1' }, { name: 'set-cookie', value: 'b=2' }, { name: 'Vary', value: 'a' }, { name: 'vary', value: 'b' }])).to.deep.equal({ 'set-cookie': 'a=1\nb=2', vary: 'a, b' })
     })
   })
 
