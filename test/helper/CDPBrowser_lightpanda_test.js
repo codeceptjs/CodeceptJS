@@ -6,6 +6,7 @@ import { expect } from 'chai'
 import Lightpanda from '../../lib/helper/Lightpanda.js'
 import TestHelper from '../support/TestHelper.js'
 import * as webApiTests from './webapi.js'
+import browserStateTests from '../support/cdpBrowserState.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -71,6 +72,8 @@ describe('Lightpanda helper (self-managed lightpanda serve)', function () {
     await I.startScreencast()
     expect(await I.stopScreencast()).to.equal(null)
   })
+
+  browserStateTests(config => new Lightpanda(config))
 
   webApiTests.tests()
 })

@@ -6,6 +6,7 @@ import { expect } from 'chai'
 import Obscura from '../../lib/helper/Obscura.js'
 import TestHelper from '../support/TestHelper.js'
 import * as webApiTests from './webapi.js'
+import browserStateTests from '../support/cdpBrowserState.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -86,6 +87,8 @@ describe('Obscura helper (self-managed obscura serve)', function () {
     await I.saveScreenshot('nope.png')
     expect(fs.existsSync(path.join(global.output_dir || '.', 'nope.png'))).to.be.false
   })
+
+  browserStateTests(config => new Obscura(config))
 
   webApiTests.tests()
 })

@@ -121,6 +121,8 @@ Type: [object][4]
 *   `pollInterval` **[number][7]?** interval between checks while waiting, in milliseconds.
 *   `getPageTimeout` **[number][7]?** maximum time to wait for a page to load, in seconds.
 *   `waitForNavigation` **[string][3]?** when a navigation is considered finished: `load`, `domcontentloaded`, or `networkidle`.
+*   `keepCookies` **[boolean][14]?** keep cookies between tests.
+*   `keepBrowserState` **[boolean][14]?** keep cookies, localStorage and sessionStorage between tests.
 *   `blockResources` **[Array][13]<[string][3]>?** resource types to skip loading: `'image'`, `'media'`, `'font'`, `'stylesheet'`. Matching requests are aborted before they reach the network.
 
 
