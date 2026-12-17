@@ -6,6 +6,7 @@ import { expect } from 'chai'
 import Moli from '../../lib/helper/Moli.js'
 import TestHelper from '../support/TestHelper.js'
 import * as webApiTests from './webapi.js'
+import browserStateTests from '../support/cdpBrowserState.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -65,6 +66,8 @@ describe('Moli helper (self-managed moli serve)', function () {
     await I.seeElement('input[name=name]')
     await I.dontSeeElement('#does-not-exist')
   })
+
+  browserStateTests(config => new Moli(config))
 
   webApiTests.tests()
 })

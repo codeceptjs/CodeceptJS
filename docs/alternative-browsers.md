@@ -32,6 +32,22 @@ To see which `I.*` actions the configured engine supports:
 npx codeceptjs list
 ```
 
+### Cookies Between Tests
+
+Obscura, Lightpanda, Moli and Kitesurf helpers clean cookies after each test, as well as localStorage and sessionStorage of the last opened page. Two options change that:
+
+- `keepCookies: true` keeps cookies and still cleans storage.
+- `keepBrowserState: true` keeps cookies and doesn't clean storage.
+
+```js
+Lightpanda: {
+  url: 'http://localhost:3000',
+  keepCookies: true,
+}
+```
+
+If several workers connect to one browser through `endpoint`, they share its cookies, and a test that ends in one worker logs out the others. Let the helper start a browser per worker, or set `keepCookies: true`.
+
 ## Obscura
 
 [Obscura](https://github.com/h4ckf0r0day/obscura) is a lightweight open-source browser with a real V8 engine and its own rendering engine, distributed as a single binary for Linux, macOS and Windows. Unlike Lightpanda it renders: layout, visibility checks, screenshots and the `screencast` plugin work.

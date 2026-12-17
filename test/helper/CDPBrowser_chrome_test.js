@@ -8,6 +8,7 @@ import puppeteer from 'puppeteer'
 import CDPBrowser from '../../lib/helper/CDPBrowser.js'
 import TestHelper from '../support/TestHelper.js'
 import * as webApiTests from './webapi.js'
+import browserStateTests from '../support/cdpBrowserState.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -199,6 +200,8 @@ describe('CDPBrowser (against Chrome)', function () {
       expect(err.message).to.match(/zero size/)
     }
   })
+
+  browserStateTests(config => new CDPBrowser({ endpoint: 'http://127.0.0.1:9333', ...config }))
 
   webApiTests.tests()
 })
