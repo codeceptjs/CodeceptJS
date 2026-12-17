@@ -89,3 +89,7 @@ Collects all pages visited while tests are running and saves them as a [sitemap]
 
 Set timeout for test steps globally.
 
+## [vcr](/plugins/vcr)
+
+Records HTTP traffic of a test into a cassette and replays it on later runs, so tests run against recorded responses instead of a live backend.
+
