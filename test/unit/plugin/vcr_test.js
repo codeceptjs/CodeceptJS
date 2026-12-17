@@ -1,0 +1,217 @@
+import { expect } from 'chai'
+import sinon from 'sinon'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+
+import vcr, { cassettePath, resolveMode } from '../../../lib/plugin/vcr.js'
+import Cassette from '../../../lib/helper/network/cassette.js'
+import container from '../../../lib/container.js'
+import event from '../../../lib/event.js'
+import output from '../../../lib/output.js'
+import recorder from '../../../lib/recorder.js'
+import store from '../../../lib/store.js'
+
+const aTest = (title = 'loads users', suite = 'Users API') => ({ title, parent: { title: suite } })
+
+function detachAll() {
+  for (const evt of [event.test.before, event.test.passed, event.test.failed, event.test.after]) {
+    event.dispatcher.removeAllListeners(evt)
+  }
+}
+
+function fakeHelper() {
+  const helper = { calls: [] }
+  helper._useCassette = (cassette, mode) => helper.calls.push({ cassette, mode })
+  return helper
+}
+
+async function runTest(test, { fail = false, during } = {}) {
+  event.dispatcher.emit(event.test.before, test)
+  if (during) during()
+  if (fail) event.dispatcher.emit(event.test.failed, test, new Error('boom'))
+  else event.dispatcher.emit(event.test.passed, test)
+  event.dispatcher.emit(event.test.after, test)
+  await recorder.promise()
+}
+
+describe('vcr plugin', () => {
+  let tmpDir
+  let codeceptDirOriginal
+  let helper
+
+  beforeEach(() => {
+    recorder.reset()
+    recorder.start()
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'codeceptjs-vcr-'))
+    codeceptDirOriginal = store.codeceptDir
+    store.codeceptDir = tmpDir
+    helper = fakeHelper()
+    container.clear({ Browser: helper, FileSystem: { options: {} } })
+  })
+
+  afterEach(() => {
+    detachAll()
+    sinon.restore()
+    store.codeceptDir = codeceptDirOriginal
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  describe('published state', () => {
+    it('exposes mode and file as store.vcr while a test runs and clears it afterwards', async () => {
+      vcr({ match: '**/api/**' })
+      let during
+      await runTest(aTest(), { during: () => (during = store.vcr) })
+      expect(during).to.deep.equal({ mode: 'record', file: cassettePath(aTest(), {}) })
+      expect(store.vcr).to.equal(null)
+    })
+
+    it('publishes a new object for every test', async () => {
+      vcr({ match: '**/api/**' })
+      const seen = []
+      await runTest(aTest('one'), { during: () => seen.push(store.vcr) })
+      await runTest(aTest('one'), { during: () => seen.push(store.vcr) })
+      expect(seen[0]).to.not.equal(seen[1])
+      expect(seen[1].mode).to.equal('replay')
+    })
+  })
+
+  describe('cassette path', () => {
+    it('is <dir>/<suite>/<test>.har resolved against the codecept dir', () => {
+      expect(cassettePath(aTest(), { dir: './cassettes' })).to.equal(path.join(tmpDir, 'cassettes', 'Users_API', 'loads_users.har'))
+    })
+
+    it('sanitises titles and is deterministic', () => {
+      const test = aTest('get /users: <all> | "x"?', 'A/B')
+      const first = cassettePath(test, { dir: 'c' })
+      expect(first).to.equal(cassettePath(test, { dir: 'c' }))
+      expect(path.basename(first)).to.equal('get__users__(all)___x..har')
+      expect(path.basename(path.dirname(first))).to.equal('A_B')
+    })
+
+    it('accepts an absolute dir', () => {
+      expect(cassettePath(aTest(), { dir: '/abs/cassettes' })).to.equal(path.join('/abs/cassettes', 'Users_API', 'loads_users.har'))
+    })
+  })
+
+  describe('mode resolution', () => {
+    it('auto records when the cassette does not exist and replays when it does', () => {
+      const file = path.join(tmpDir, 'x.har')
+      expect(resolveMode('auto', file)).to.equal('record')
+      fs.writeFileSync(file, '{"log":{"entries":[]}}')
+      expect(resolveMode('auto', file)).to.equal('replay')
+      expect(resolveMode('record', file)).to.equal('record')
+      expect(resolveMode('replay', path.join(tmpDir, 'missing.har'))).to.equal('replay')
+    })
+
+    it('auto records a new test and replays it on the next run', async () => {
+      vcr({ match: '**/api/**' })
+      await runTest(aTest(), { during: () => helper.calls[0].cassette.record({ method: 'GET', url: 'http://h/api/users' }, { status: 200, headers: {}, body: '[]' }) })
+      expect(helper.calls[0].mode).to.equal('record')
+      expect(fs.existsSync(path.join(tmpDir, 'cassettes', 'Users_API', 'loads_users.har'))).to.be.true
+
+      await runTest(aTest())
+      expect(helper.calls[2].mode).to.equal('replay')
+      expect(helper.calls[2].cassette.entries).to.have.length(1)
+      expect(helper.calls[2].cassette.find({ method: 'GET', url: 'http://other/api/users' })).to.exist
+    })
+
+    it('CLI mode overrides the config', async () => {
+      const file = cassettePath(aTest(), { dir: './cassettes' })
+      fs.mkdirSync(path.dirname(file), { recursive: true })
+      fs.writeFileSync(file, '{"log":{"entries":[]}}')
+      vcr({ match: '**/api/**', mode: 'replay', _args: ['mode=record'] })
+      await runTest(aTest())
+      expect(helper.calls[0].mode).to.equal('record')
+    })
+
+    it('replay mode with a missing cassette replays an empty cassette and never records', async () => {
+      vcr({ match: '**/api/**', mode: 'replay' })
+      await runTest(aTest())
+      expect(helper.calls[0].mode).to.equal('replay')
+      expect(helper.calls[0].cassette.entries).to.be.empty
+      expect(fs.existsSync(path.join(tmpDir, 'cassettes'))).to.be.false
+    })
+
+    it('rejects an unknown mode', () => {
+      const error = sinon.stub(output, 'error')
+      const listeners = event.dispatcher.listenerCount(event.test.before)
+      vcr({ match: '**', mode: 'rewind' })
+      expect(error.calledOnce).to.be.true
+      expect(event.dispatcher.listenerCount(event.test.before)).to.equal(listeners)
+    })
+  })
+
+  it('does nothing without match', () => {
+    const error = sinon.stub(output, 'error')
+    const listeners = event.dispatcher.listenerCount(event.test.before)
+    vcr({})
+    expect(error.calledOnce).to.be.true
+    expect(error.firstCall.args[0]).to.include('match')
+    expect(event.dispatcher.listenerCount(event.test.before)).to.equal(listeners)
+  })
+
+  it('passes the cassette with match patterns and a re-record hint, then ejects it', async () => {
+    vcr({ match: ['**/api/**', /graphql/], dir: 'tapes' })
+    await runTest(aTest())
+    const [inserted, ejected] = helper.calls
+    expect(inserted.cassette).to.be.instanceOf(Cassette)
+    expect(inserted.cassette.file).to.equal(path.join(tmpDir, 'tapes', 'Users_API', 'loads_users.har'))
+    expect(inserted.cassette.matches('http://h/graphql')).to.be.true
+    expect(inserted.cassette.hint).to.include('vcr:mode=record')
+    expect(ejected.cassette).to.be.null
+  })
+
+  it('does not save the cassette of a failed test', async () => {
+    vcr({ match: '**/api/**', mode: 'record' })
+    await runTest(aTest(), { fail: true, during: () => helper.calls[0].cassette.record({ method: 'GET', url: 'http://h/api/users' }, { status: 200, headers: {}, body: '[]' }) })
+    expect(fs.existsSync(path.join(tmpDir, 'cassettes'))).to.be.false
+    expect(helper.calls[1].cassette).to.be.null
+  })
+
+  it('overwrites the cassette in record mode', async () => {
+    const file = cassettePath(aTest(), { dir: './cassettes' })
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, '{"log":{"entries":[{"stale":true}]}}')
+    vcr({ match: '**/api/**', mode: 'record' })
+    await runTest(aTest(), { during: () => helper.calls[0].cassette.record({ method: 'GET', url: 'http://h/api/users' }, { status: 201, headers: {}, body: 'new' }) })
+    const har = JSON.parse(fs.readFileSync(file, 'utf8'))
+    expect(har.log.entries).to.have.length(1)
+    expect(har.log.entries[0].response.status).to.equal(201)
+  })
+
+  it('skips helpers without _useCassette', async () => {
+    const other = fakeHelper()
+    container.clear({ FileSystem: { options: {} }, First: helper, Plain: { _before() {} }, Second: other })
+    vcr({ match: '**' })
+    await runTest(aTest())
+    expect(helper.calls).to.have.length(2)
+    expect(other.calls).to.have.length(2)
+    expect(other.calls[0].cassette).to.equal(helper.calls[0].cassette)
+  })
+
+  it('gives the cassette to helpers before their _before hooks run', async () => {
+    const order = []
+    container.clear({
+      Browser: {
+        _useCassette: cassette => order.push(cassette ? 'insert' : 'eject'),
+        _before: () => order.push('_before'),
+      },
+    })
+    const before = new Map(event.dispatcher.eventNames().map(name => [name, event.dispatcher.listeners(name)]))
+    const { default: helpersListener } = await import('../../../lib/listener/helpers.js')
+    helpersListener()
+    try {
+      vcr({ match: '**' })
+      await runTest(aTest())
+    } finally {
+      for (const name of event.dispatcher.eventNames()) {
+        const keep = before.get(name) || []
+        for (const listener of event.dispatcher.listeners(name)) {
+          if (!keep.includes(listener)) event.dispatcher.removeListener(name, listener)
+        }
+      }
+    }
+    expect(order.slice(0, 2)).to.deep.equal(['insert', '_before'])
+  })
+})

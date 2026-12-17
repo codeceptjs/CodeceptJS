@@ -446,3 +446,83 @@ The same can be done with GraphQLDataFactory.
 
 The order of helpers is important! ApiDataFactory will clean up created users after a test,
 so it needs browser to be still opened to obtain its cookies.
+
+## Record and Replay Requests
+
+Tests that prepare data through an API spend most of their time waiting for the backend. The `vcr` plugin removes that wait: it records the HTTP responses a test receives, and on later runs answers the same requests from the recording.
+
+1. **Record.** The test runs against the real backend. Every matching request and its response is saved to a cassette, one [HAR](http://www.softwareishard.com/blog/har-12-spec/) file per test.
+2. **Replay.** The test runs again unchanged. Matching requests are answered from the cassette and never reach the backend.
+
+It works for requests made by the page in Playwright and in Lightpanda, Obscura, Moli and Kitesurf, and for requests sent with the REST and GraphQL helpers. All of them share one cassette, so a test recorded in Playwright can be replayed in Lightpanda.
+
+### Setup
+
+Add the plugin and say which requests to record:
+
+```js
+plugins: {
+  vcr: {
+    enabled: false,
+    match: ['https://app.example.com/api/**', 'https://app.example.com/projects/**'],
+  },
+}
+```
+
+Then pick the mode per run:
+
+```
+npx codeceptjs run -p vcr:mode=record
+npx codeceptjs run -p vcr:mode=replay
+```
+
+- `match` takes globs or regular expressions. Record API calls, and HTML pages whose content depends on backend data. Leave scripts, styles and images out: they make cassettes large and tie them to one frontend build.
+- Cassettes are saved to `./cassettes/<suite>/<test>.har`, and only for tests that pass.
+- In replay, a matching request that was not recorded fails and is printed. It is never sent to the backend.
+
+::: warning
+Cassettes contain requests exactly as sent, including tokens and cookies. Record with a test account, and keep cassettes out of git unless you scrub them.
+:::
+
+### Generated Data
+
+A replay has to send the same requests as the recording. A test that makes up a random name on each run sends a different request body, and then looks on the page for a name the recording does not contain.
+
+While a test runs, the plugin sets `store.vcr` to `{ mode, file }`, a new object for every cassette. Use it to make generated values repeatable, and keep the random source for normal runs:
+
+```js
+import { randomUUID } from 'node:crypto'
+import { store } from 'codeceptjs'
+
+let cassette, count
+
+export function uniqueName() {
+  if (!store.vcr) return `user-${randomUUID().slice(0, 6)}`
+  if (cassette !== store.vcr) [cassette, count] = [store.vcr, 0]
+  return `user-${++count}`
+}
+```
+
+A replay creates nothing on the backend, so skip cleanup that deletes data by id when `store.vcr?.mode === 'replay'`. Requests made with Node's `fetch` or another client inside test code are not intercepted and always reach the backend.
+
+### How Much Time It Saves
+
+It depends on how much of a test is spent waiting for responses. On one suite of 14 scenarios that create their data through a remote API:
+
+| Run | Time |
+| --- | --- |
+| Playwright, live backend | 208s |
+| Playwright, replay | 64s |
+| Lightpanda, replay of the same cassettes | 33s |
+
+Tests that spend their time in the browser and not on the network gain little. Measure your own suite before and after.
+
+### When to Use It
+
+Replay checks the frontend against responses recorded earlier, so it cannot notice that the backend has changed. Use it for speed, and keep live runs for coverage:
+
+- **Pull requests:** run in `replay` for feedback in a fraction of the time, without depending on a shared test environment being up.
+- **Local development:** rerun a test while working on the UI without waiting for data setup each time.
+- **Nightly or pre-release:** run the same tests live, at full scale, against the real backend. Re-record cassettes when a test or the API it uses changes.
+
+See the [vcr plugin reference](/plugins/vcr) for all options, matching rules and limitations.
