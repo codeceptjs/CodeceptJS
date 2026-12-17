@@ -1944,6 +1944,16 @@ A spawn failure (e.g. a bad binary) is delivered asynchronously by Node as an `e
 it is recorded on `this.serverError` and surfaced as a rejection from `_waitForServer` instead
 of crashing the process as an uncaught exception.
 
+### _useCassette
+
+Routes matching requests through a cassette: `'replay'` answers them from it, `'record'` stores real responses in it.
+Applies to pages opened after the call. Pass `null` to stop.
+
+#### Parameters
+
+*   `cassette` **([object][4] | null)**&#x20;
+*   `mode` **[string][3]?**  
+
 ### _waitForServer
 
 Polls `http://127.0.0.1:<port>/json/version` until the spawned server responds,

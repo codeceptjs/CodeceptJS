@@ -274,6 +274,16 @@ Generates url based on format sent (takes endpoint + url if latter lacks 'http')
 
 *   `url` **any**&#x20;
 
+### _useCassette
+
+Routes matching requests through a cassette: `'replay'` answers them from it, `'record'` stores real responses in it.
+Pass `null` to stop.
+
+#### Parameters
+
+*   `cassette` **([object][3] | null)**&#x20;
+*   `mode` **[string][2]?**  
+
 [1]: https://github.com/axios/axios
 
 [2]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/String

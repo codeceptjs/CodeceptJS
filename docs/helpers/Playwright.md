@@ -2993,6 +2993,16 @@ Set current page
 
 *   `page` **[object][8]** page to set
 
+### _useCassette
+
+Routes matching requests through a cassette: `'replay'` answers them from it, `'record'` stores real responses in it.
+Applies to browser contexts created after the call. Pass `null` to stop.
+
+#### Parameters
+
+*   `cassette` **([object][8] | null)**&#x20;
+*   `mode` **[string][7]?**  
+
 [1]: https://github.com/microsoft/playwright
 
 [2]: https://playwright.dev/docs/next/api/class-browser#browser-new-context
