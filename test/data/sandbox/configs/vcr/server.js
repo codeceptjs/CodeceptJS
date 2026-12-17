@@ -10,6 +10,7 @@ const page = `<!DOCTYPE html>
   <div id="value">loading</div>
   <div id="echo">loading</div>
   <div id="redirected">loading</div>
+  <div id="cookie">loading</div>
   <script>
     const show = (id, promise) => promise
       .then(res => res.json())
@@ -17,7 +18,9 @@ const page = `<!DOCTYPE html>
       .catch(() => { document.getElementById(id).textContent = 'Request failed' })
     show('value', fetch('/api/value?b=2&a=1'))
     show('echo', fetch('/api/echo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q: 'echoed' }) }))
-    show('redirected', fetch('/api/redirect'))
+    show('redirected', fetch('/api/redirect')).then(() => {
+      document.getElementById('cookie').textContent = document.cookie.includes('hop=1') ? 'cookie kept' : 'cookie lost'
+    })
   </script>
 </body>
 </html>`
@@ -39,7 +42,7 @@ const server = http.createServer((req, res) => {
     if (pathname === '/api/value') return json(res, 200, { value: 'live value' })
     if (pathname === '/api/echo') return json(res, 200, { value: `live ${JSON.parse(body || '{}').q}` })
     if (pathname === '/api/redirect') {
-      res.writeHead(302, { location: '/api/target' })
+      res.writeHead(302, { location: '/api/target', 'set-cookie': 'hop=1; Path=/' })
       return res.end()
     }
     if (pathname === '/api/target') return json(res, 200, { value: 'live target' })

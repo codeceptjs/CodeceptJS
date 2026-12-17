@@ -134,6 +134,13 @@ describe('Cassette', () => {
       expect(cassette.responseFor(cassette.entries[0]).status).to.equal(302)
     })
 
+    it('lists every value of a repeated header', () => {
+      const headers = [{ name: 'Set-Cookie', value: 'a=1' }, { name: 'set-cookie', value: 'b=2' }, { name: 'Vary', value: 'a' }]
+      expect(Headers.getAll(headers, 'set-cookie')).to.deep.equal(['a=1', 'b=2'])
+      expect(Headers.get(headers, 'set-cookie')).to.equal('a=1')
+      expect(Headers.getAll(headers, 'location')).to.deep.equal([])
+    })
+
     it('joins repeated headers into an object', () => {
       expect(Headers.toObject([{ name: 'Set-Cookie', value: 'a=1' }, { name: 'set-cookie', value: 'b=2' }, { name: 'Vary', value: 'a' }, { name: 'vary', value: 'b' }])).to.deep.equal({ 'set-cookie': 'a=1\nb=2', vary: 'a, b' })
     })
