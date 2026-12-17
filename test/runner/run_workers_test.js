@@ -738,4 +738,14 @@ describe('CodeceptJS Workers Runner', function () {
       })
     })
   })
+
+  it('should fail the run when the watchdog kills a hanging worker', function (done) {
+    this.timeout(90000)
+    const env = { ...process.env, CODECEPT_WORKER_TIMEOUT: '2s' }
+    exec(`${codecept_run_glob('codecept.workers-killed.conf.js')} 1`, { env }, (err, stdout, stderr) => {
+      expect(stdout + stderr).toContain('Worker appears to be hanging')
+      expect(err && err.code).toEqual(1)
+      done()
+    })
+  })
 })
