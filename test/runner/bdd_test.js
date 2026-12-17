@@ -378,6 +378,73 @@ When(/^I define a step with a \\( paren and a "(.*?)" string$/, () => {
     })
   })
 
+  describe('failing Background with --grep', () => {
+    const runBackground = (mode, args, callback) => {
+      const captureFile = path.join(os.tmpdir(), `codeceptjs-background-${process.pid}-${Date.now()}.json`)
+      const cmd = `${config_run_config('codecept.bdd.background-failure.js')} ${args}`
+      exec(cmd, { env: { ...process.env, BACKGROUND_MODE: mode, CAPTURE_OUTPUT: captureFile } }, (err, stdout, stderr) => {
+        try {
+          const captured = JSON.parse(fs.readFileSync(captureFile, 'utf8'))
+          const titles = name => captured.filter(e => e.event === name).map(e => e.title)
+          callback(null, { err, stdout, failed: titles('failed'), skipped: titles('skipped'), passed: titles('passed') })
+        } catch (error) {
+          callback(error)
+        } finally {
+          try { fs.unlinkSync(captureFile) } catch {}
+        }
+      })
+    }
+
+    it('keeps failed and skipped events for selected scenarios', done => {
+      runBackground('fail', '--grep "pick"', (error, result) => {
+        if (error) return done(error)
+        result.failed.should.include('pick A')
+        result.failed.should.include('pick B')
+        result.skipped.should.eql(['pick B'])
+        done()
+      })
+    })
+
+    it('does not fail or skip a scenario excluded by --grep', done => {
+      runBackground('fail', '--grep "pick"', (error, result) => {
+        if (error) return done(error)
+        result.failed.should.not.include('other C')
+        result.skipped.should.not.include('other C')
+        done()
+      })
+    })
+
+    it('does not fail or skip a scenario excluded by --grep --invert', done => {
+      runBackground('fail', '--grep "other" --invert', (error, result) => {
+        if (error) return done(error)
+        result.failed.should.not.include('other C')
+        result.skipped.should.not.include('other C')
+        result.skipped.should.eql(['pick B'])
+        done()
+      })
+    })
+
+    it('does not report a scenario excluded by --grep --invert as skipped when Background passes', done => {
+      runBackground('pass', '--grep "other" --invert', (error, result) => {
+        if (error) return done(error)
+        result.passed.should.eql(['pick A', 'pick B'])
+        result.failed.should.eql([])
+        result.skipped.should.eql([])
+        done()
+      })
+    })
+
+    it('matches --grep against the full title when reporting skipped scenarios', done => {
+      runBackground('fail', '--grep "Background failure.*pick"', (error, result) => {
+        if (error) return done(error)
+        result.failed.should.include('pick A')
+        result.failed.should.not.include('other C')
+        result.skipped.should.eql(['pick B'])
+        done()
+      })
+    })
+  })
+
   describe('i18n', () => {
     const codecept_dir = path.join(__dirname, '/../data/sandbox/i18n')
     const config_run_config = config => `${codecept_run} --config ${codecept_dir}/${config}`
