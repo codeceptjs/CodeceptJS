@@ -281,6 +281,18 @@ describe('CodeceptJS Workers Runner', function () {
     })
   })
 
+  it('should print the test root once in pool mode with a custom reporter', function (done) {
+    if (!semver.satisfies(process.version, '>=11.7.0')) this.skip('not for node version')
+    exec(`${codecept_run} 1 --by pool --grep "grep" --reporter spec`, (err, stdout) => {
+      expect(err).toEqual(null)
+      expect(stdout).toContain('2 passing')
+      expect(stdout.match(/CodeceptJS v/g)).toHaveLength(1)
+      expect(stdout.match(/Using test root/g) || []).toHaveLength(1)
+      expect(stdout).toContain(`Using test root "${codecept_dir}"`)
+      done()
+    })
+  })
+
   it('should run tests with pool mode in debug mode', function (done) {
     if (!semver.satisfies(process.version, '>=11.7.0')) this.skip('not for node version')
     exec(`${codecept_run} 1 --by pool --grep "grep" --debug`, (err, stdout) => {
