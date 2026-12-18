@@ -1,5 +1,6 @@
 import { expect } from 'chai'
-import { createTest, cloneTest } from '../../../lib/mocha/test.js'
+import { createTest, cloneTest, enhanceMochaTest } from '../../../lib/mocha/test.js'
+import ScenarioConfig from '../../../lib/mocha/scenarioConfig.js'
 import { createSuite } from '../../../lib/mocha/suite.js'
 import { Suite as MochaSuite } from 'mocha'
 import { Test } from 'mocha'
@@ -95,6 +96,16 @@ describe('Test cloning for retries', function () {
     expect(originalProps.notes).to.deep.equal([{ type: 'info', text: 'Test note' }])
     expect(originalProps.meta).to.deep.equal({ feature: 'login', story: 'user-auth' })
     expect(originalProps.artifacts).to.deep.equal(['screenshot.png'])
+  })
+
+  it('should restore scenario config on a retry before test.before listeners run', function () {
+    const originalTest = createTest('Configured scenario', () => {})
+    new ScenarioConfig(originalTest).retry(1).config({ show: true })
+
+    const retriedTest = enhanceMochaTest(originalTest.clone())
+
+    expect(retriedTest.config).to.deep.equal(originalTest.config)
+    expect(retriedTest.config).not.to.equal(originalTest.config)
   })
 
   it('should preserve CodeceptJS-specific properties after retryEnhancer processing', function () {
