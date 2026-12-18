@@ -1,5 +1,13 @@
 Feature.only('@OnlyFeature')
 
+After(() => {
+  console.log('OnlyFeature After hook')
+})
+
+AfterSuite(() => {
+  console.log('OnlyFeature AfterSuite hook')
+})
+
 Scenario('@OnlyScenario1', () => {
   console.log('Only Scenario 1 was executed')
 })

@@ -28,13 +28,15 @@ describe('Feature.only', () => {
     })
   })
 
-  it('should work when there are multiple features with Feature.only selecting one', done => {
+  it('should run teardown hooks for Feature.only when other features follow in the same file', done => {
     exec(`${codecept_run} only_test.js`, (err, stdout, stderr) => {
       // Should only run the @OnlyFeature scenarios
       stdout.should.include('@OnlyFeature --')
       stdout.should.include('✔ @OnlyScenario1')
       stdout.should.include('✔ @OnlyScenario2')
       stdout.should.include('✔ @OnlyScenario3')
+      assert.strictEqual(stdout.match(/OnlyFeature After hook/g)?.length ?? 0, 3)
+      assert.strictEqual(stdout.match(/OnlyFeature AfterSuite hook/g)?.length ?? 0, 1)
 
       // Should not include other features
       stdout.should.not.include('@RegularFeature')
