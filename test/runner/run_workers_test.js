@@ -266,7 +266,9 @@ describe('CodeceptJS Workers Runner', function () {
   it('should run tests with pool mode and grep', function (done) {
     if (!semver.satisfies(process.version, '>=11.7.0')) this.skip('not for node version')
     exec(`${codecept_run} 2 --by pool --grep "grep"`, (err, stdout) => {
-      expect(stdout).toContain('CodeceptJS')
+      expect(stdout.match(/CodeceptJS v/g)).toHaveLength(1)
+      expect(stdout.match(/Using test root/g)).toHaveLength(1)
+      expect(stdout).toContain(`Using test root "${codecept_dir}"`)
       expect(stdout).not.toContain('glob current dir')
       expect(stdout).toContain('From worker @1_grep print message 1')
       expect(stdout).toContain('From worker @2_grep print message 2')
@@ -279,10 +281,23 @@ describe('CodeceptJS Workers Runner', function () {
     })
   })
 
+  it('should print the test root once in pool mode with a custom reporter', function (done) {
+    if (!semver.satisfies(process.version, '>=11.7.0')) this.skip('not for node version')
+    exec(`${codecept_run} 1 --by pool --grep "grep" --reporter spec`, (err, stdout) => {
+      expect(err).toEqual(null)
+      expect(stdout).toContain('2 passing')
+      expect(stdout.match(/CodeceptJS v/g)).toHaveLength(1)
+      expect(stdout.match(/Using test root/g) || []).toHaveLength(1)
+      expect(stdout).toContain(`Using test root "${codecept_dir}"`)
+      done()
+    })
+  })
+
   it('should run tests with pool mode in debug mode', function (done) {
     if (!semver.satisfies(process.version, '>=11.7.0')) this.skip('not for node version')
     exec(`${codecept_run} 1 --by pool --grep "grep" --debug`, (err, stdout) => {
-      expect(stdout).toContain('CodeceptJS')
+      expect(stdout.match(/CodeceptJS v/g)).toHaveLength(1)
+      expect(stdout.match(/Using test root/g)).toHaveLength(1)
       expect(stdout).toContain('Running tests in 1 workers')
       // Bootstrap output may not be captured in workers - skip this check for now
       // expect(stdout).toContain('bootstrap b1+b2')
