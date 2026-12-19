@@ -2752,3 +2752,37 @@ after(function () {
     }, 1000).unref()
   }
 })
+
+describe('Playwright - step element output', function () {
+  this.timeout(60000)
+
+  const run = flags => {
+    const runner = path.join(__dirname, '/../../bin/codecept.js')
+    const config = path.join(__dirname, '/../acceptance/codecept.Playwright.js')
+    return execSync(`node ${runner} run --config ${config} --grep "fill a field by label and submit" ${flags}`, { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } })
+  }
+
+  const elementLineAfter = (lines, step) => {
+    const idx = lines.findIndex(line => line.trim().startsWith(step))
+    expect(idx, step).to.be.greaterThan(-1)
+    return lines.slice(idx + 1).find(line => line.trim().startsWith('↳') || /^\s*I /.test(line))
+  }
+
+  for (const flag of ['--debug', '--verbose']) {
+    it(`prints the target element under acting steps with ${flag}`, () => {
+      const lines = run(flag).split('\n')
+      expect(elementLineAfter(lines, 'I fill field "Name"').trim()).to.equal('↳ <input type="text" id="name" name="name" value="OLD_VALUE">')
+      expect(elementLineAfter(lines, 'I click "Submit"').trim()).to.equal('↳ <input type="submit" value="Submit">')
+      expect(elementLineAfter(lines, 'I am on page').trim()).not.to.match(/^↳/)
+      const stepIndent = lines.find(line => line.trim().startsWith('I click "Submit"')).search(/\S/)
+      const elementIndent = elementLineAfter(lines, 'I click "Submit"').search(/\S/)
+      expect(elementIndent).to.equal(stepIndent + 2)
+    })
+  }
+
+  for (const flag of ['', '--steps']) {
+    it(`prints nothing extra with "${flag}"`, () => {
+      expect(run(flag)).not.to.include('↳')
+    })
+  }
+})

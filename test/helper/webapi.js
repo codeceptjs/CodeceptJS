@@ -19,6 +19,7 @@ const formContents = testUtils.submittedData(dataFile)
 import { secret } from '../../lib/secret.js'
 
 import Locator from '../../lib/locator.js'
+import HelperStep from '../../lib/step/helper.js'
 import customLocators from '../../lib/plugin/customLocator.js'
 import Container from '../../lib/container.js'
 
@@ -3193,6 +3194,139 @@ export function tests() {
       I.options.strict = true
       store.currentStep = { opts: { exact: false } }
       await I.click('#grab-multiple a')
+    })
+  })
+  describe('#step.element', () => {
+    let step
+
+    const startStep = (name, ...args) => {
+      step = new HelperStep(I, name)
+      step.setArguments(args)
+      store.currentStep = step
+      return step
+    }
+
+    beforeEach(function () {
+      if (!isHelper('Playwright') && !isHelper('Puppeteer') && !isHelper('WebDriver') && !isHelper('CDPBrowser')) this.skip()
+      store.saveStepTargetElement = true
+    })
+
+    afterEach(() => {
+      store.currentStep = null
+      store.saveStepTargetElement = false
+    })
+
+    it('records the clicked element', async () => {
+      await I.amOnPage('/info')
+      startStep('click', '#first-link')
+      await I.click('#first-link')
+      expect(step.element.preloaded).to.equal(true)
+      expect(step.element.tag).to.equal('a')
+      expect(step.element.text).to.equal('First')
+      expect(step.element.attrs.id).to.equal('first-link')
+      expect(step.element.html).to.equal('<a id="first-link">First</a>')
+      expect(step.elements).to.deep.equal([step.element])
+    })
+
+    it('records the element picked by elementIndex', async () => {
+      await I.amOnPage('/info')
+      startStep('click', '#grab-multiple a')
+      step.opts = { elementIndex: 2 }
+      await I.click('#grab-multiple a')
+      expect(step.element.text).to.equal('Second')
+      expect(step.elements).to.have.length(1)
+    })
+
+    it('records the filled field', async () => {
+      await I.amOnPage('/form/field')
+      startStep('fillField', 'Name', 'Nothing special')
+      await I.fillField('Name', 'Nothing special')
+      expect(step.element.tag).to.equal('input')
+      expect(step.element.role).to.equal('textbox')
+      expect(step.element.name).to.equal('Name')
+      expect(step.element.attrs.id).to.equal('name')
+      expect(step.element.attrs.value).to.equal('OLD_VALUE')
+    })
+
+    it('masks password and secret values', async () => {
+      await I.amOnPage('/login')
+      await I.fillField('#password', 'hunter2')
+      startStep('fillField', '#password', 'other')
+      await I.fillField('#password', 'other')
+      expect(step.element.attrs.value).to.equal('*****')
+      expect(step.element.html).not.to.include('hunter2')
+
+      await I.fillField('#email', 'miles@davis.com')
+      startStep('fillField', '#email', secret('john@doe.com'))
+      await I.fillField('#email', secret('john@doe.com'))
+      expect(step.element.attrs.value).to.equal('*****')
+    })
+
+    it('records the checkbox before it is checked', async () => {
+      await I.amOnPage('/form/checkbox')
+      startStep('checkOption', 'I Agree')
+      await I.checkOption('I Agree')
+      expect(step.element.attrs.id).to.equal('checkin')
+      expect(step.element.attrs.checked).to.equal(false)
+      expect(step.element.role).to.equal('checkbox')
+    })
+
+    it('records the select of selectOption', async () => {
+      await I.amOnPage('/form/select')
+      startStep('selectOption', 'age', 'adult')
+      await I.selectOption('age', 'adult')
+      expect(step.element.tag).to.equal('select')
+      expect(step.element.role).to.equal('combobox')
+      expect(step.element.attrs.name).to.equal('age')
+    })
+
+    it('records source and target of dragAndDrop', async function () {
+      if (!I.dragAndDrop) this.skip()
+      await I.amOnPage('/drag_drop.html')
+      startStep('dragAndDrop', '#draggable', '#droppable')
+      await I.dragAndDrop('#draggable', '#droppable')
+      expect(step.elements.map(el => el.attrs.id)).to.deep.equal(['draggable', 'droppable'])
+      expect(step.element).to.equal(step.elements[0])
+    })
+
+    it('records the element inside within but not the within context', async () => {
+      await I.amOnPage('/form/context')
+      await I._withinBegin('#area2')
+      startStep('fillField', 'Name', 'inside')
+      await I.fillField('Name', 'inside')
+      await I._withinEnd()
+      expect(step.elements).to.have.length(1)
+      expect(step.element.attrs.id).to.equal('name2')
+    })
+
+    it('records nothing for steps that do not act on elements', async () => {
+      startStep('amOnPage', '/info')
+      await I.amOnPage('/info')
+      expect(step.element).to.equal(null)
+
+      startStep('pressKey', 'Tab')
+      await I.pressKey('Tab')
+      expect(step.element).to.equal(null)
+
+      for (const [name, args] of [
+        ['seeElement', ['#first-link']],
+        ['grabTextFrom', ['#first-link']],
+        ['waitForElement', ['#first-link', 1]],
+      ]) {
+        startStep(name, ...args)
+        await I[name](...args)
+        expect(step.element, name).to.equal(null)
+        expect(step.elements, name).to.deep.equal([])
+      }
+    })
+
+    it('records without browser calls when describe mode is off', async () => {
+      store.saveStepTargetElement = false
+      await I.amOnPage('/info')
+      startStep('click', '#first-link')
+      await I.click('#first-link')
+      expect(step.element.preloaded).to.equal(false)
+      expect(step.element.getNativeElement()).to.exist
     })
   })
 }

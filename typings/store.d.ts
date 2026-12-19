@@ -21,6 +21,8 @@ declare const store: {
   maskSensitiveData: boolean | object
   /** Run without globals, tests import everything */
   noGlobals: boolean
+  /** Preload the element each acting step targets into step.element, enabled by --debug and --verbose */
+  saveStepTargetElement: boolean
   /** The run is paused */
   onPause: boolean
   currentTest: any
