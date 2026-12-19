@@ -183,7 +183,7 @@ console.log(helper.constructor.name) // "Playwright", "WebDriver", or "Puppeteer
 
 ## Preloaded Data
 
-`preload()` reads the element's data in a single browser call and stores it as plain properties, so it can be read synchronously, logged or serialized:
+`preload()` stores the result of `describe()` on the element as plain properties, so it can be read synchronously, logged or serialized:
 
 ```javascript
 const element = await I.grabWebElement('button.primary')
@@ -197,23 +197,17 @@ await element.getText() // live call, reads the element again
 
 | Property | Description |
 | --- | --- |
-| `preloaded` | `true` after a successful `preload()` |
-| `tag` | lowercase tag name |
-| `role` | `role` attribute or the implicit role of common elements (`button`, `link`, `textbox`, `checkbox`, `combobox`, `heading`, …) |
-| `name` | accessible name: `aria-label`, `aria-labelledby`, associated `<label>`, `alt`, `title`, `placeholder`, then text |
-| `text` | visible text, whitespace-normalized, up to 200 characters |
-| `html` | outer HTML with children collapsed to text, up to 300 characters |
-| `attrs` | `id`, `class`, `name`, `type`, `href`, `value`, `aria-*`, `data-testid`, `placeholder`, `disabled`, `checked` |
+| `preloaded` | `true` after `preload()` |
+| `text` | element text |
+| `html` | simplified outer HTML |
+| `attrs` | `id`, `class`, `name`, `role`, `type`, `href`, `value`, `aria-label`, `placeholder`, `data-testid` |
 | `visible`, `enabled` | state at preload time |
 
-The properties are `undefined` until `preload()` ran and describe the element at preload time. `preload()` never throws: when the element is detached nothing is stored and `preloaded` stays `false`. The `value` of password inputs is always `*****`.
+The properties describe the element at preload time. After `preload()`, `describe()` and `toJSON()` return the stored data without browser calls.
 
-- `describe()` returns the preloaded data as a plain object, preloading first when needed.
-- `toJSON()` returns the preloaded data, so `JSON.stringify(element)` gives a usable snapshot.
+### `detach()`
 
-### `release()`
-
-Drops the native element handle. Preloaded properties keep working; live methods (`getText()`, `click()`, …) throw `Element was released after its step finished`.
+Drops the native element handle. Preloaded properties keep working; live methods (`getText()`, `click()`, …) throw `Element was detached after its step finished`.
 
 ## Step Target Element
 
@@ -225,16 +219,16 @@ import { event, store } from 'codeceptjs'
 store.saveStepTargetElement = true
 
 event.dispatcher.on(event.step.finished, step => {
-  if (step.element?.text.includes('Save')) {
+  if (step.element?.text?.includes('Save')) {
     console.log(step.element.html)
   }
 })
 ```
 
 - `step.element` is `null` for steps that don't act on an element (`amOnPage`, `pressKey`) and for `see*`, `dontSee*`, `grab*` and `wait*` steps.
-- With `store.saveStepTargetElement` enabled (automatically with `--debug` and `--verbose`), the element is preloaded right before the action, so its properties describe what the user saw even if the action removed or changed the element. When the flag is off, nothing is read from the browser.
-- On `step.finished` the element is released: preloaded data stays, the native handle is dropped. Listeners of `event.step.after` and recorder tasks they queue still get the live element.
-- A preloaded `step.element` is passed from [workers](/parallel) to the main process and to reporters as a released `WebElement` with the same properties.
+- With `store.saveStepTargetElement` enabled, or in debug mode, the element is preloaded right before the action, so its properties describe what the user saw even if the action removed or changed the element. Otherwise nothing is read from the browser.
+- On `step.finished` the element is detached: preloaded data stays, the native handle is dropped. Listeners of `event.step.after` and recorder tasks they queue still get the live element.
+- A preloaded `step.element` is passed from [workers](/parallel) to the main process and to reporters as a plain object with the same properties.
 
 Supported by Playwright, Puppeteer, WebDriver and CDPBrowser-based helpers. Appium steps keep `step.element = null`.
 

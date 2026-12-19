@@ -36,7 +36,7 @@ I fill field "Email", "miles@davis.com"
   ↳ <input type="email" name="email" placeholder="you@example.com">
 ```
 
-Use it to check that a fuzzy or ARIA locator matched the element you expected. The element is read right before the action, so it shows what was on the page when the step started, even if the action removed or changed it. Values of password fields and values passed with [`secret()`](/secrets) are shown as `*****`.
+Use it to check that a fuzzy or ARIA locator matched the element you expected. The element is read right before the action, so it shows what was on the page when the step started, even if the action removed or changed it.
 
 The line is printed only for steps that act on an element (`click`, `fillField`, `checkOption`, `selectOption`, …); `see*`, `dontSee*`, `grab*` and `wait*` steps and steps without an element (`amOnPage`, `pressKey`) print nothing. Normal and `--steps` output are unchanged. The same element is available to listeners and plugins as [`step.element`](/web-element#step-target-element).
 

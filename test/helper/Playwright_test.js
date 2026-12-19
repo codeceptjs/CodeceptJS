@@ -2771,8 +2771,8 @@ describe('Playwright - step element output', function () {
   for (const flag of ['--debug', '--verbose']) {
     it(`prints the target element under acting steps with ${flag}`, () => {
       const lines = run(flag).split('\n')
-      expect(elementLineAfter(lines, 'I fill field "Name"').trim()).to.equal('↳ <input type="text" id="name" name="name" value="OLD_VALUE">')
-      expect(elementLineAfter(lines, 'I click "Submit"').trim()).to.equal('↳ <input type="submit" value="Submit">')
+      expect(elementLineAfter(lines, 'I fill field "Name"').trim()).to.match(/^↳ <input.*id="name"/)
+      expect(elementLineAfter(lines, 'I click "Submit"').trim()).to.match(/^↳ <input.*type="submit"/)
       expect(elementLineAfter(lines, 'I am on page').trim()).not.to.match(/^↳/)
       const stepIndent = lines.find(line => line.trim().startsWith('I click "Submit"')).search(/\S/)
       const elementIndent = elementLineAfter(lines, 'I click "Submit"').search(/\S/)

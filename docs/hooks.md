@@ -65,7 +65,7 @@ export default function () {
 }
 ```
 
-`step.element` keeps its preloaded properties after the step finishes; its live methods work only in `event.step.after` listeners and the recorder tasks they add.
+`step.element` keeps its preloaded properties after the step finishes; it is detached then, so its live methods work only in `event.step.after` listeners and the recorder tasks they add.
 
 See [Architecture › Events](/architecture#events) for the full event list and the test and step object fields, and the [Store reference](/store) for every state field.
 
