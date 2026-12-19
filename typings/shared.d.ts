@@ -61,4 +61,8 @@ export interface WebElement {
     enabled: boolean | undefined
     attrs: object | undefined
   }>
+  /** Stores describe() data on the element as text, html, attrs, visible, enabled */
+  preload(): Promise<WebElement>
+  /** Drops the native element; preloaded data stays */
+  detach(): WebElement
 }
