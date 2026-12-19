@@ -135,7 +135,7 @@
     "fn-args": "4.0.0",
     "fs-extra": "11.4.1",
     "fuse.js": "^7.0.0",
-    "glob": ">=9.0.0 <14",
+    "glob": ">=9.0.0 <16",
     "html-minifier-terser": "7.2.0",
     "inquirer": "^8.2.7",
     "invisi-data": "^1.0.0",
