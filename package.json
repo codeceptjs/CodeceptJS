@@ -118,7 +118,7 @@
     "@jridgewell/trace-mapping": "^0.3.31",
     "@modelcontextprotocol/sdk": "^1.26.0",
     "@xmldom/xmldom": "^0.9.12",
-    "acorn": "8.15.0",
+    "acorn": "8.19.2",
     "ai": "7.0.132",
     "arrify": "3.0.0",
     "axios": "^1.20.0",
