@@ -44,6 +44,7 @@ Set at session start and stable for that session. They reflect how the run was i
 | `store.scenarioOnly` | `boolean` | a `Scenario.only()` was used |
 | `store.maskSensitiveData` | `boolean \| object` | mask [secret](/secrets) values in output |
 | `store.noGlobals` | `boolean` | `noGlobals` mode — the user imports everything instead of relying on globals |
+| `store.saveStepTargetElement` | `boolean` | preload the element each acting step targets into [`step.element`](/web-element#step-target-element); turned on by `--debug` and `--verbose` |
 
 ### State
 
