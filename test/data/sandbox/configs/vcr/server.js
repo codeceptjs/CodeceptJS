@@ -1,6 +1,24 @@
 import http from 'http'
 
 const port = Number(process.env.VCR_PORT || 8131)
+const label = process.env.VCR_LABEL || 'live'
+const items = [`${label} seed`]
+
+const itemsPage = `<!DOCTYPE html>
+<html>
+<head><title>Items</title></head>
+<body>
+  <div id="items">loading</div>
+  <button id="add">Add</button>
+  <script>
+    const load = () => fetch('/api/items')
+      .then(res => res.json())
+      .then(json => { document.getElementById('items').textContent = json.items.join(', ') })
+    document.getElementById('add').onclick = () => fetch('/api/items', { method: 'POST' }).then(load)
+    load()
+  </script>
+</body>
+</html>`
 
 const page = `<!DOCTYPE html>
 <html>
@@ -39,15 +57,19 @@ const server = http.createServer((req, res) => {
   req.on('data', chunk => (body += chunk))
   req.on('end', () => {
     const { pathname } = new URL(req.url, 'http://localhost')
-    if (pathname === '/api/value') return json(res, 200, { value: 'live value' })
-    if (pathname === '/api/echo') return json(res, 200, { value: `live ${JSON.parse(body || '{}').q}` })
+    if (pathname === '/api/value') return json(res, 200, { value: `${label} value` })
+    if (pathname === '/api/echo') return json(res, 200, { value: `${label} ${JSON.parse(body || '{}').q}` })
     if (pathname === '/api/redirect') {
       res.writeHead(302, { location: '/api/target', 'set-cookie': 'hop=1; Path=/' })
       return res.end()
     }
-    if (pathname === '/api/target') return json(res, 200, { value: 'live target' })
+    if (pathname === '/api/target') return json(res, 200, { value: `${label} target` })
+    if (pathname === '/api/items') {
+      if (req.method === 'POST') items.push(`${label} added`)
+      return json(res, 200, { items })
+    }
     res.writeHead(200, { 'content-type': 'text/html' })
-    res.end(page)
+    res.end(pathname === '/items' ? itemsPage : page)
   })
 })
 
