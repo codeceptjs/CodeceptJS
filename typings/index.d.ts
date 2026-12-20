@@ -631,6 +631,99 @@ declare namespace CodeceptJS {
   }
 
   function addStep(step: string | RegExp, fn: Function): Promise<void>
+
+  interface PropertyRequest {
+    method: string
+    url: string
+    path: string
+    resourceType: string
+  }
+
+  interface PropertyResponse extends PropertyRequest {
+    status: number
+    ok: boolean
+    json(): Promise<any>
+    text(): Promise<string>
+  }
+
+  type PropertyResponseMatch = Partial<Record<'method' | 'url' | 'path', string | string[]>> | ((response: PropertyResponse) => boolean)
+
+  interface PropertyStepRecord {
+    name: string
+    args: any[]
+    code: string
+    element: any
+    url: string | null
+    path: string | null
+    previousUrl: string | null
+    requests: PropertyRequest[]
+    responses: PropertyResponse[]
+    pageErrors: { message: string; stack?: string }[]
+    consoleErrors: string[]
+    dialogs: { type: string; message: string }[]
+    popups: { url: string }[]
+    source: 'test' | 'fuzz'
+    before: { [property: string]: any }
+    waitForResponse(match: PropertyResponseMatch, ms?: number): Promise<PropertyResponse>
+  }
+
+  interface PropertyHistory {
+    steps: PropertyStepRecord[]
+    last(n?: number): PropertyStepRecord[]
+    find(fn: (step: PropertyStepRecord) => boolean): PropertyStepRecord | undefined
+    filter(fn: (step: PropertyStepRecord) => boolean): PropertyStepRecord[]
+  }
+
+  interface PropertyContext {
+    I: CodeceptJS.I
+    step: PropertyStepRecord
+    before: any
+    history: PropertyHistory
+  }
+
+  interface PropertyChain {
+    when(fn: (step: PropertyStepRecord) => boolean): PropertyChain
+    url(globs: string | string[]): PropertyChain
+    before(fn: (context: { I: CodeceptJS.I; step: PropertyStepRecord }) => any): PropertyChain
+    timeout(ms: number): PropertyChain
+    async(): PropertyChain
+    retry(times: number): PropertyChain
+    warning(): PropertyChain
+    check(fn: (context: PropertyContext) => any): PropertyChain
+  }
+
+  interface PropertyFunction {
+    (name: string): PropertyChain
+    skip(name: string): PropertyChain
+  }
+
+  interface PropertyRecord {
+    property: string
+    file: string | null
+    severity: 'error' | 'warning'
+    message: string
+    test?: string
+    source: 'test' | 'fuzz'
+    step: { index: number; code: string; url: string | null }
+    screenshot?: string
+    count?: number
+    tests?: string[]
+  }
+
+  interface PropertyCoverage {
+    exercised: number
+    passed: number
+    violated: number
+    errors: number
+  }
+
+  interface Properties {
+    load(patterns: string | string[], dir?: string): Promise<any[]>
+    onViolation(fn: (record: PropertyRecord) => void): void
+    results(): { violations: PropertyRecord[]; errors: PropertyRecord[]; coverage: { [property: string]: PropertyCoverage } }
+    reset(): void
+    noErrors(): void
+  }
 }
 
 // Globals
@@ -638,6 +731,7 @@ declare const codecept_dir: string
 declare const output_dir: string
 
 declare const pause: typeof CodeceptJS.pause
+declare const Property: CodeceptJS.PropertyFunction
 declare const codeceptjs: typeof CodeceptJS
 declare function inject(): CodeceptJS.SupportObject
 declare function inject<T extends keyof CodeceptJS.SupportObject>(name: T): CodeceptJS.SupportObject[T]
@@ -681,6 +775,7 @@ declare namespace NodeJS {
     output_dir: typeof output_dir
 
     pause: typeof pause
+    Property: typeof Property
     inject: typeof inject
 
     // BDD
@@ -823,6 +918,16 @@ declare module 'codeceptjs' {
   export const inject: typeof globalThis.inject
 
   export const locate: typeof CodeceptJS.Locator.build
+
+  /**
+   * Declares a property checked by the properties plugin
+   */
+  export const Property: CodeceptJS.PropertyFunction
+
+  /**
+   * Loaded properties and their results
+   */
+  export const properties: CodeceptJS.Properties
 }
 
 declare module '@codeceptjs/helper' {
