@@ -21,10 +21,12 @@ expectType<CodeceptJS.PropertyChain>(
 expectType<CodeceptJS.PropertyChain>(
   ImportedProperty('Save succeeds')
     .async()
-    .check(async ({ step, history }) => {
-      const response = await step.waitForResponse({ method: ['POST', 'PUT'] })
-      expectType<number>(response.status)
-      expectType<CodeceptJS.PropertyStepRecord[]>(history.last(2))
+    .before(({ helper }) => ({ response: helper.page.waitForResponse(() => true) }))
+    .check(async ({ step, before, history }) => {
+      expectType<string>(step.name)
+      expectType<string>(step.toCode())
+      await before.response
+      expectType<CodeceptJS.Step[]>(history.last(2))
     }),
 )
 

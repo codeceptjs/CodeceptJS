@@ -336,7 +336,7 @@ class properties {
 
     function POST($matches) {
         header('Content-Type: application/json');
-        http_response_code($matches[1] === 'validate' ? 422 : 500);
+        http_response_code(500);
         echo '{}';
     }
 }

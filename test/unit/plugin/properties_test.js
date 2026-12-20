@@ -27,7 +27,7 @@ class FakeBrowser {
     this.texts = {}
     this.calls = []
     this.screenshots = []
-    this.sink = null
+    this.logs = []
     this.onStep = null
     this.element = null
   }
@@ -53,10 +53,6 @@ class FakeBrowser {
 
   async pressKey(key) {
     this.act('pressKey', key)
-  }
-
-  async goBack() {
-    this.act('goBack')
   }
 
   async seeElement(locator) {
@@ -90,6 +86,10 @@ class FakeBrowser {
     return this.url
   }
 
+  async grabBrowserLogs() {
+    return this.logs.splice(0)
+  }
+
   async waitForElement(locator, sec = 1) {
     this.calls.push(`waitForElement:${this.key(locator)}`)
     await sleep(sec * 1000)
@@ -101,14 +101,6 @@ class FakeBrowser {
 
   async saveScreenshot(name) {
     this.screenshots.push(name)
-  }
-
-  _propertyListen(sink) {
-    this.sink = sink
-  }
-
-  _propertyUnlisten() {
-    this.sink = null
   }
 }
 
@@ -218,10 +210,10 @@ describe('properties', function () {
         .url('/projects/*')
         .when(step => step.name === 'click')
         .check(() => {})
-      expect(property.matches({ name: 'click', path: '/projects/1' })).to.be.true
-      expect(property.matches({ name: 'click', path: '/users/1' })).to.be.false
-      expect(property.matches({ name: 'fillField', path: '/projects/1' })).to.be.false
-      expect(property.matches({ name: 'click', path: null })).to.be.true
+      expect(property.matches({ name: 'click' }, '/projects/1')).to.be.true
+      expect(property.matches({ name: 'click' }, '/users/1')).to.be.false
+      expect(property.matches({ name: 'fillField' }, '/projects/1')).to.be.false
+      expect(property.matches({ name: 'click' })).to.be.true
     })
 
     it('loads properties from files', async () => {
@@ -245,7 +237,7 @@ describe('properties', function () {
 
       expect(test.err).to.be.undefined
       expect(events).to.have.length(1)
-      expect(events[0]).to.include({ property: 'no dialog', severity: 'error', source: 'test', test: 'property test' })
+      expect(events[0]).to.include({ property: 'no dialog', severity: 'error', test: 'property test' })
       expect(events[0].message).to.include('not to be visible')
       expect(events[0].step).to.eql({ index: 1, code: 'I.click("Open")', url: '/' })
       expect(test.notes).to.deep.include({ type: 'property', text: `no dialog: ${events[0].message}` })
@@ -284,16 +276,19 @@ describe('properties', function () {
       browser.element = { text: 'Save', attrs: {} }
       let seen
       Property('ordered')
-        .before(async ({ I }) => ({ count: await I.grabNumberOfVisibleElements('before') }))
-        .check(async ({ I, step, before }) => {
-          seen = { before, element: step.element }
+        .before(async ({ I, helper }) => ({ count: await I.grabNumberOfVisibleElements('before'), helper }))
+        .check(async ({ I, helper, step, before }) => {
+          seen = { before, helper, step }
           await I.grabNumberOfVisibleElements('after')
         })
       await setup()
-      await runTest(() => I.click('Save'))
+      const test = await runTest(() => I.click('Save'))
       expect(browser.calls).to.eql(['grab:before', 'click:Save', 'grab:after'])
-      expect(seen.before).to.eql({ count: 0 })
-      expect(seen.element.text).to.equal('Save')
+      expect(seen.before).to.eql({ count: 0, helper: browser })
+      expect(seen.helper).to.equal(browser)
+      expect(seen.step).to.equal(test.steps[0])
+      expect(seen.step.toCode()).to.equal('I.click("Save")')
+      expect(seen.step.element.text).to.equal('Save')
     })
 
     it('allows only read-only commands and reports other calls as property errors', async () => {
@@ -380,7 +375,7 @@ describe('properties', function () {
     it('keeps the history of earlier steps', async () => {
       const seen = []
       Property('history').check(({ step, history }) => {
-        seen.push({ current: step.args[0], earlier: history.steps.map(s => s.args[0]), last: history.last()[0]?.args[0], previousUrl: step.previousUrl })
+        seen.push({ current: step.args[0], earlier: history.steps.map(s => s.args[0]), last: history.last()[0]?.args[0] })
       })
       await setup()
       await runTest(() => {
@@ -388,50 +383,10 @@ describe('properties', function () {
         I.click('b')
       })
       expect(seen).to.eql([
-        { current: '/a', earlier: [], last: undefined, previousUrl: null },
-        { current: 'b', earlier: ['/a'], last: '/a', previousUrl: 'http://localhost/a' },
+        { current: '/a', earlier: [], last: undefined },
+        { current: 'b', earlier: ['/a'], last: '/a' },
       ])
       expect(properties.history.find(s => s.name === 'click').args).to.eql(['b'])
-    })
-
-    it('collects network, errors and dialogs of the step', async () => {
-      let record
-      Property('record').check(({ step }) => (record = step))
-      await setup()
-      browser.onStep = () => {
-        browser.sink('requests', { method: 'POST', url: 'http://localhost/api', path: '/api', resourceType: 'fetch' })
-        browser.sink('responses', { method: 'POST', url: 'http://localhost/api', path: '/api', status: 201, ok: true, resourceType: 'fetch' })
-        browser.sink('pageErrors', { message: 'boom' })
-        browser.sink('consoleErrors', 'bad')
-        browser.sink('dialogs', { type: 'alert', message: 'hi' })
-        browser.sink('popups', { url: 'http://localhost/new' })
-      }
-      await runTest(() => I.click('Save'))
-      expect(record.requests).to.have.length(1)
-      expect(record.responses[0].status).to.equal(201)
-      expect(record.pageErrors).to.eql([{ message: 'boom' }])
-      expect(record.consoleErrors).to.eql(['bad'])
-      expect(record.dialogs).to.eql([{ type: 'alert', message: 'hi' }])
-      expect(record.popups).to.eql([{ url: 'http://localhost/new' }])
-      expect(record.url).to.equal('http://localhost/')
-      expect(record.source).to.equal('test')
-    })
-
-    it('waits for a response with waitForResponse()', async () => {
-      Property('save request')
-        .async()
-        .timeout(500)
-        .check(async ({ step }) => {
-          const response = await step.waitForResponse({ method: ['POST', 'PUT'], path: '/api/*' }, 300)
-          if (!response.ok) throw new AssertionFailedError({ customMessage: '' }, `${response.path} returned ${response.status}`)
-        })
-      await setup()
-      browser.onStep = (name, arg) => {
-        if (arg === 'late') setTimeout(() => browser.sink('responses', { method: 'POST', path: '/api/items', status: 500, ok: false }), 100)
-      }
-      await runTest(() => I.click('late'))
-      await runTest(() => I.click('none'))
-      expect(properties.violations.map(v => v.message)).to.eql(['/api/items returned 500', 'no response matching {"method":["POST","PUT"],"path":"/api/*"} within 300ms'])
     })
 
     it('fails the test after the violating step with failOn=test', async () => {
@@ -555,16 +510,7 @@ describe('properties', function () {
     }
 
     const cases = {
-      'no uncaught page errors': [() => {}, () => (browser.onStep = () => browser.sink('pageErrors', { message: 'boom' }))],
-      'no console errors': [() => {}, () => (browser.onStep = () => browser.sink('consoleErrors', 'bad'))],
-      'page loads do not fail with 5xx': [
-        () => (browser.onStep = () => browser.sink('responses', { method: 'GET', path: '/', status: 200, resourceType: 'document' })),
-        () => (browser.onStep = () => browser.sink('responses', { method: 'GET', path: '/', status: 502, resourceType: 'document' })),
-      ],
-      'API calls do not fail with 5xx': [
-        () => (browser.onStep = () => browser.sink('responses', { method: 'POST', path: '/api', status: 200, resourceType: 'fetch' })),
-        () => (browser.onStep = () => browser.sink('responses', { method: 'POST', path: '/api', status: 500, resourceType: 'xhr' })),
-      ],
+      'no console errors': [() => (browser.onStep = () => browser.logs.push({ type: () => 'log', text: () => 'fine' })), () => (browser.onStep = () => browser.logs.push({ type: () => 'error', text: () => 'bad' }))],
       'at most one modal dialog is open': [() => (browser.visible['{"role":"dialog"}'] = 1), () => (browser.visible['{"role":"dialog"}'] = 2)],
       'Escape closes an open dialog': [
         () => {
@@ -602,22 +548,7 @@ describe('properties', function () {
           browser.visible['[aria-invalid="true"]:not([aria-describedby]):not([aria-errormessage])'] = 1
         },
       ],
-      'a rejected submit explains what is wrong': [
-        () => {
-          browser.visible['{"role":"alert"}'] = 1
-          browser.onStep = () => browser.sink('responses', { method: 'POST', path: '/form', status: 422 })
-        },
-        () => (browser.onStep = () => browser.sink('responses', { method: 'POST', path: '/form', status: 422 })),
-      ],
       'loading does not get stuck': [() => (browser.onStep = (name, arg) => (browser.visible['{"role":"progressbar"}'] = ['a', '/b'].includes(arg) ? 1 : 0)), () => (browser.visible['{"role":"progressbar"}'] = 1)],
-      'a deleted resource stays deleted': [
-        () => (browser.onStep = (name, arg) => browser.sink('responses', { method: arg === 'a' ? 'DELETE' : 'GET', url: `http://localhost/items/${arg === 'a' ? 1 : 2}`, ok: true })),
-        () => (browser.onStep = (name, arg) => browser.sink('responses', { method: arg === 'a' ? 'DELETE' : 'GET', url: 'http://localhost/items/1', path: '/items/1', ok: true })),
-      ],
-      'Back returns to the previous URL': [
-        () => (browser.onStep = name => name === 'goBack' && (browser.url = 'http://localhost/a')),
-        () => (browser.onStep = name => name === 'goBack' && (browser.url = 'http://localhost/c')),
-      ],
     }
 
     const scenario = () => {
@@ -627,7 +558,6 @@ describe('properties', function () {
       I.click('b')
       I.pressKey('Escape')
       I.click('c')
-      I.goBack()
     }
 
     it('has a test case for every template', () => {

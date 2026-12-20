@@ -632,59 +632,25 @@ declare namespace CodeceptJS {
 
   function addStep(step: string | RegExp, fn: Function): Promise<void>
 
-  interface PropertyRequest {
-    method: string
-    url: string
-    path: string
-    resourceType: string
-  }
-
-  interface PropertyResponse extends PropertyRequest {
-    status: number
-    ok: boolean
-    json(): Promise<any>
-    text(): Promise<string>
-  }
-
-  type PropertyResponseMatch = Partial<Record<'method' | 'url' | 'path', string | string[]>> | ((response: PropertyResponse) => boolean)
-
-  interface PropertyStepRecord {
-    name: string
-    args: any[]
-    code: string
-    element: any
-    url: string | null
-    path: string | null
-    previousUrl: string | null
-    requests: PropertyRequest[]
-    responses: PropertyResponse[]
-    pageErrors: { message: string; stack?: string }[]
-    consoleErrors: string[]
-    dialogs: { type: string; message: string }[]
-    popups: { url: string }[]
-    source: 'test' | 'fuzz'
-    before: { [property: string]: any }
-    waitForResponse(match: PropertyResponseMatch, ms?: number): Promise<PropertyResponse>
-  }
-
   interface PropertyHistory {
-    steps: PropertyStepRecord[]
-    last(n?: number): PropertyStepRecord[]
-    find(fn: (step: PropertyStepRecord) => boolean): PropertyStepRecord | undefined
-    filter(fn: (step: PropertyStepRecord) => boolean): PropertyStepRecord[]
+    steps: CodeceptJS.Step[]
+    last(n?: number): CodeceptJS.Step[]
+    find(fn: (step: CodeceptJS.Step) => boolean): CodeceptJS.Step | undefined
+    filter(fn: (step: CodeceptJS.Step) => boolean): CodeceptJS.Step[]
   }
 
   interface PropertyContext {
     I: CodeceptJS.I
-    step: PropertyStepRecord
+    helper: any
+    step: CodeceptJS.Step
     before: any
     history: PropertyHistory
   }
 
   interface PropertyChain {
-    when(fn: (step: PropertyStepRecord) => boolean): PropertyChain
+    when(fn: (step: CodeceptJS.Step) => boolean): PropertyChain
     url(globs: string | string[]): PropertyChain
-    before(fn: (context: { I: CodeceptJS.I; step: PropertyStepRecord }) => any): PropertyChain
+    before(fn: (context: { I: CodeceptJS.I; helper: any; step: CodeceptJS.Step }) => any): PropertyChain
     timeout(ms: number): PropertyChain
     async(): PropertyChain
     retry(times: number): PropertyChain
@@ -703,7 +669,6 @@ declare namespace CodeceptJS {
     severity: 'error' | 'warning'
     message: string
     test?: string
-    source: 'test' | 'fuzz'
     step: { index: number; code: string; url: string | null }
     screenshot?: string
     count?: number

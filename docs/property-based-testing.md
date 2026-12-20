@@ -5,7 +5,7 @@ title: Property-Based Testing
 
 # Property-Based Testing
 
-A test checks what its author thought of. A **property** is a rule about the whole application, written once and checked after every step of every test: *Escape closes an open dialog*, *a rejected form explains what is wrong*, *API calls do not fail with 5xx*. Your existing tests become the input, properties become extra assertions running in the background.
+A test checks what its author thought of. A **property** is a rule about the whole application, written once and checked after every step of every test: *Escape closes an open dialog*, *clicking a tab selects it*, *Save sends a successful request*. Your existing tests become the input, properties become extra assertions running in the background.
 
 ```js
 // properties/dialogs.js
@@ -61,12 +61,12 @@ A property is declared with a chain that ends with `.check()`:
 Property(name)
   .when(step => boolean)                  // optional
   .url(globs)                             // optional
-  .before(async ({ I, step }) => data)    // optional
+  .before(async ({ I, helper, step }) => data)    // optional
   .timeout(ms)                            // optional
   .async()                                // optional
   .retry(n)                               // optional
   .warning()                              // optional
-  .check(async ({ I, step, before, history }) => { … })
+  .check(async ({ I, helper, step, before, history }) => { … })
 ```
 
 | Method | |
@@ -84,7 +84,7 @@ The name identifies a property in reports and in `skip` / `only`, so it must be 
 
 ### Checks use CodeceptJS commands
 
-A check observes the page with the same commands tests use. Inside a property `I` has only `see*`, `dontSee*`, `grab*` and `wait*` methods (`I.wait(seconds)` is not available). Calling anything else, like `I.click`, is a property error: properties never change the page.
+A check observes the page with the same commands tests use. Inside a property `I` has only `see*`, `dontSee*`, `grab*`, `wait*` and `expect*` methods (`I.wait(seconds)` is not available). Calling anything else, like `I.click`, is a property error: properties never change the page.
 
 Prefer ARIA locators, they describe what the user sees and work for native and custom widgets:
 
@@ -105,6 +105,28 @@ Property('exactly one tab is selected per tab list').check(({ I }) => {
 
 For data that is not on the page — grabbed values, network — use any assertion library (`assert`, `chai`, `expect`).
 
+### Network and logs
+
+Network and browser logs are read with `I` as well:
+
+* `I.waitForResponse`, `I.waitForRequest` — wait for a request or response
+* `I.seeTraffic`, `I.dontSeeTraffic`, `I.grabRecordedNetworkTraffics` — check recorded traffic; the test (or a hook) starts recording with `I.startRecordingTraffic()`
+* `I.grabBrowserLogs` — browser console messages since the previous call
+
+```js
+import assert from 'assert'
+
+Property('no console errors').check(async ({ I }) => {
+  const logs = await I.grabBrowserLogs()
+  const error = logs.find(log => log.type() === 'error')
+  assert.ok(!error, `console error: ${error?.text()}`)
+})
+```
+
+### The helper
+
+For anything `I` can't do, `.before()` and `.check()` receive `helper` — the browser helper of the config (Playwright, Puppeteer, WebDriver), the same object a custom helper gets with `this.helpers`. Use it to observe, never to change the page. See [Async checks](#async-checks) for an example.
+
 ### Outcomes
 
 * The first failing `I.see*` / `I.dontSee*` / `I.wait*` or a failed assertion is a **violation**. The rest of the check is skipped, as in `tryTo`. The test continues.
@@ -115,24 +137,15 @@ Violations never stop other properties and, unless `failOn` says otherwise, neve
 
 ### The step
 
-`step` describes the step that was just executed:
+`step` is the CodeceptJS step being executed, the same object reporters and listeners get:
 
 | Member | |
 |---|---|
-| `name`, `args`, `code` | step name, its arguments, `I.click("Save")` (secrets masked) |
+| `name`, `args` | step name and its arguments |
+| `toCode()` | `I.click("Save")` (secrets masked) |
 | `element` | the element the step acted on, or `null` |
-| `url`, `path` | page URL and path after the step |
-| `previousUrl` | page URL before the step |
-| `requests` | `{ method, url, path, resourceType }` started since the step began |
-| `responses` | `{ method, url, path, status, ok, resourceType, json(), text() }` finished since the step began |
-| `waitForResponse(match, ms?)` | resolves with the first response matching `match` (globs for `method`, `url`, `path`, or a function), already finished or still to come; rejects after `ms` (default: the time left for the check), which is a violation |
-| `pageErrors` | uncaught exceptions `{ message, stack }` |
-| `consoleErrors` | `console.error` messages |
-| `dialogs` | native alert / confirm / prompt `{ type, message }` |
-| `popups` | new pages `{ url }` |
-| `source` | `'test'` |
 
-Network, errors, console, dialogs and popups are collected by Playwright. With other helpers these lists stay empty, while `I`-based checks work on any helper.
+The page URL is matched with `.url(globs)`; read it with `I.grabCurrentUrl()` when a check needs it.
 
 ### The step's element
 
@@ -153,22 +166,12 @@ For a property with `.before()`, `.when()` is also evaluated before the step, wh
 
 ### History
 
-`history` holds earlier steps of the current test (50 by default, config `history`), each a `step` record with `before` data of its properties by name:
+`history` holds earlier steps of the current test (50 by default, config `history`), as `step` objects:
 
 * `history.steps` — oldest first
 * `history.last(n)` — the last `n` steps
 * `history.find(fn)` — the most recent step matching `fn`
 * `history.filter(fn)` — all matching steps
-
-```js
-Property('a deleted resource stays deleted')
-  .when(step => step.responses.some(response => response.method === 'GET' && response.ok))
-  .check(({ step, history }) => {
-    const deleted = history.steps.flatMap(earlier => earlier.responses).filter(response => response.method === 'DELETE' && response.ok)
-    const found = step.responses.find(response => response.method === 'GET' && response.ok && deleted.some(gone => gone.url === response.url))
-    assert.ok(!found, `${found?.path} was deleted earlier but is loaded again`)
-  })
-```
 
 ## Timing
 
@@ -190,19 +193,21 @@ Property('a toast confirms saving')
 
 ### Async checks
 
-A check waiting on data rather than on the page can run in the background with `.async()`. The test continues right away; pending async checks are awaited at the end of the test, each up to its timeout, and their violations are reported against the step that caused them. `I` can't be used in async checks, because the test keeps using the browser.
+A check waiting on data rather than on the page can run in the background with `.async()`. The test continues right away; pending async checks are awaited at the end of the test, each up to its timeout, and their violations are reported against the step that caused them. `I` can't be used in async checks, because the test keeps using the browser; `helper` and data prepared in `.before()` can.
+
+`.before()` runs right before the step, so a wait started there can't miss a response the step causes:
 
 ```js
 import assert from 'assert'
 
-Property('Save sends a successful request with data')
-  .when(step => step.name === 'click' && step.element?.text?.includes('Save'))
+Property('Save sends a successful request')
+  .when(step => step.name === 'click' && String(step.args[0]).includes('Save'))
+  .before(({ helper }) => ({ response: helper.page.waitForResponse(r => ['POST', 'PUT', 'PATCH'].includes(r.request().method()), { timeout: 5000 }).catch(err => err) }))
   .async()
-  .timeout(5000)
-  .check(async ({ step }) => {
-    const response = await step.waitForResponse({ method: ['POST', 'PUT', 'PATCH'] })
-    assert.ok(response.ok, `${response.method} ${response.path} returned ${response.status}`)
-    assert.ok(Object.keys(await response.json()).length, 'response has no data')
+  .check(async ({ before }) => {
+    const res = await before.response
+    assert.ok(!(res instanceof Error), 'Save sent no request')
+    assert.ok(res.ok(), `${res.request().method()} ${res.url()} returned ${res.status()}`)
   })
 ```
 
@@ -216,20 +221,16 @@ Automatic step retries (`retryFailedStep`) never apply inside properties. Use `.
 
 | Name | Check |
 |---|---|
-| `no uncaught page errors` | `step.pageErrors` is empty |
-| `no console errors` | `step.consoleErrors` is empty |
-| `page loads do not fail with 5xx` | every `document` response < 500 |
-| `API calls do not fail with 5xx` | every `xhr` / `fetch` response < 500 |
+| `no console errors` | `I.grabBrowserLogs()` has no `error` messages |
 | `at most one modal dialog is open` | at most one visible `{ role: 'dialog' }` |
 | `Escape closes an open dialog` | Escape with a dialog open closes it |
 | `Escape closes an open menu` | Escape with a menu / listbox open closes it |
 | `exactly one tab is selected per tab list` | every `tablist` has one `aria-selected="true"` tab |
 | `clicking a tab selects it` | a clicked `tab` becomes selected |
 | `invalid fields explain why` | every `[aria-invalid=true]` field references a non-empty error message |
-| `a rejected submit explains what is wrong` | a POST / PUT / PATCH answered with 4xx (not 401 / 403) shows `{ role: 'alert' }` or an invalid field |
 | `loading does not get stuck` | a progress bar or `[aria-busy=true]` is not visible for 3 steps in a row |
-| `a deleted resource stays deleted` | after a successful DELETE of a URL, no later successful GET of it |
-| `Back returns to the previous URL` | going back returns to the URL the page came from |
+
+`I.grabBrowserLogs()` returns the messages since its previous call and clears them, so `no console errors` sees the messages of each step. A test that calls `I.grabBrowserLogs()` itself shares that store: the property sees only messages logged after the test's call, and the test only those after the property's.
 
 ## Output and Reporting
 
@@ -250,7 +251,7 @@ Every violation is emitted as the `property.violation` event and every property 
 import { event } from 'codeceptjs'
 
 event.dispatcher.on(event.property.violation, record => {
-  // { property, file, severity, message, test, source, step: { index, code, url }, screenshot }
+  // { property, file, severity, message, test, step: { index, code, url }, screenshot }
 })
 ```
 
