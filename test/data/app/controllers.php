@@ -328,3 +328,15 @@ class richtext_submit {
         echo '</body></html>';
     }
 }
+
+class properties {
+    function GET($matches) {
+        include __DIR__.'/view/properties/'.basename($matches[1]).'.php';
+    }
+
+    function POST($matches) {
+        header('Content-Type: application/json');
+        http_response_code($matches[1] === 'validate' ? 422 : 500);
+        echo '{}';
+    }
+}

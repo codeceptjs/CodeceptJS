@@ -47,7 +47,8 @@ $urls = array(
     '/basic_auth' => 'basic_auth',
     '/image' => 'basic_image',
     '/invisible_elements' => 'invisible_elements',
-    '/richtext_submit' => 'richtext_submit'
+    '/richtext_submit' => 'richtext_submit',
+    '/properties/(.*)' => 'properties'
 );
 
 glue::stick($urls);
