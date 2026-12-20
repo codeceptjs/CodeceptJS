@@ -170,6 +170,8 @@ program.command('generate:helper [path]').alias('gh').description('Generates a n
 
 program.command('generate:heal [path]').alias('gr').description('Generates basic heal recipes').action(commandHandlerWithProperty('../lib/command/generate.js', 'heal'))
 
+program.command('generate:properties [path]').description('Generates default properties for the properties plugin').action(commandHandlerWithProperty('../lib/command/generate.js', 'properties'))
+
 program
   .command('generate:prompt <promptName> [path]')
   .alias('gp')
