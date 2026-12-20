@@ -48,6 +48,7 @@ jobs:
             curl -sSf http://localhost:8010/posts && break
             sleep 1
           done
+      - run: npm run test:props
       - run: npm run test:unit
       - run: npm run test:rest
       - name: Stop mock server

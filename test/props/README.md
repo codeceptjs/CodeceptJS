@@ -1,0 +1,21 @@
+# Core property tests
+
+Run `npm run test:props` for 100 cases per property. Set `PBT_RUNS=1000` for a longer run. Each property runs serially in the same dedicated Node process, separate from Mocha. No server or browser is required.
+
+To reproduce a failure, use the property name printed immediately before the failure and the seed and path reported by fast-check. For example,
+
+```sh
+PBT_SEED=731 npm run test:props -- hooks
+PBT_SEED=731 PBT_PATH=0 npm run test:props -- hooks
+```
+
+The examples in `run.js` pin minimized regressions before random generation. Keep the input generator and pinned examples unchanged while replaying a shrink path.
+
+Each property exports a pair containing an arbitrary and an async check. The runner watches for unhandled and late-handled rejections through two additional event loop turns and bounds each case with a real-time watchdog. It cannot detect arbitrary detached promises that never settle. Explicitly release deferred work, await the observable completion, and check timer ownership when adding cases.
+
+
+The worker property replaces Node's Worker constructor with event emitters and advances a fake clock. It checks the real launcher, event handlers, exit accounting and timer cleanup. The pause properties use in-memory readline streams or a deferred external driver. The effect properties exercise callback errors, nested optional and soft assertions, and retry exhaustion.
+
+The step properties use core function steps with the real recorder and trace listeners. `lateStep` holds the first test's work open until the second test is running, then releases it. The assertions cover framework scheduling and reporting. A reset cannot cancel user code already running.
+
+`listenerErrors` checks the dispatcher's reporting contract. Event dispatch is synchronous. A listener that returns a rejected promise is logged, even after it has unsubscribed. Work that must delay or fail a test belongs on the recorder chain.

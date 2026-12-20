@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import { clearTimeout, setTimeout } from 'node:timers'
+import { setImmediate as turn } from 'node:timers/promises'
+import * as fc from 'fast-check'
+import recorder from '../../lib/recorder.js'
+import * as queue from './recorder.js'
+import * as lifecycle from './lifecycle.js'
+import * as pool from './workers.js'
+import * as shell from './pause.js'
+import * as effects from './effects.js'
+import * as steps from './steps.js'
+
+// Run serially in a dedicated process so Mocha can't consume rejection events.
+const { PBT_SEED, PBT_PATH, PBT_RUNS = '100' } = process.env
+const options = { numRuns: Number(PBT_RUNS) }
+assert(Number.isSafeInteger(options.numRuns) && options.numRuns > 0)
+if (PBT_SEED) options.seed = Number(PBT_SEED)
+if (PBT_PATH) options.path = PBT_PATH
+
+async function checked(run) {
+  const leaks = []
+  const record = reason => leaks.push(reason)
+  process.on('unhandledRejection', record)
+  process.on('rejectionHandled', record)
+  recorder.start()
+  const deadline = Promise.withResolvers()
+  const timer = setTimeout(() => deadline.reject(new Error('Core operation did not finish')), 2000)
+  try {
+    await Promise.race([run(), deadline.promise])
+    await turn()
+    await turn()
+    assert.deepEqual(leaks, [])
+  } finally {
+    clearTimeout(timer)
+    recorder.stop()
+    recorder.retries = []
+    process.off('unhandledRejection', record)
+    process.off('rejectionHandled', record)
+  }
+}
+
+// Always replay the minimized failures, including in short smoke runs.
+const fastWorker = { delay: 0, crash: false, messages: 0 }
+const examples = {
+  subscriptions: [[[{ name: 'hook.failed', emits: 0, once: true }]]],
+  hookBoundary: [[{ failed: true, steps: 0 }]],
+  listenerErrors: [[{ once: true, late: true, count: 2 }]],
+  stepTrace: [[['sync', 'sync']], [['throw', 'sync']]],
+  lateStep: [
+    [{ reject: false, queued: 1, catchErrors: false }],
+    [{ reject: true, queued: 0, catchErrors: true }],
+  ],
+  workers: [[{ parallel: [fastWorker, fastWorker], serial: [], stagger: 1 }]],
+  effects: [
+    [{ kind: 'throw', fail: true, soft: false, nested: false, auto: true }],
+    [{ kind: 'reject', fail: true, soft: true, nested: true, auto: true }],
+  ],
+  retryEffect: [[{ kind: 'throw', limit: 1, failures: 1 }]],
+  pauseDriver: [
+    [{ now: false, outcome: 'reject', earlyFinish: false }],
+    [{ now: true, outcome: 'resolve', earlyFinish: true }],
+  ],
+  abandoned: [[{ restart: false, nested: false, reject: true }]],
+  hooks: [[{ name: 'before', retries: 1, failures: 1, queued: true }]],
+}
+
+const properties = { ...queue, ...lifecycle, ...pool, ...shell, ...effects, ...steps }
+const selected = process.argv[2]
+if (selected) assert(Object.hasOwn(properties, selected), 'Unknown property')
+for (const [name, [inputs, run]] of Object.entries(properties)) {
+  if (selected && selected !== name) continue
+  console.log(name)
+  await fc.assert(fc.asyncProperty(inputs, input => checked(() => run(input))), { ...options, examples: examples[name] ?? [] })
+}
