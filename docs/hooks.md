@@ -50,6 +50,23 @@ event.dispatcher.on(event.step.before, () => {
 })
 ```
 
+To know which element a step acted on, read [`step.element`](/web-element#step-target-element). Turn on `store.saveStepTargetElement` in the plugin init so helpers preload it with its HTML, text and attributes before the action:
+
+```js
+import { event, store } from 'codeceptjs'
+
+export default function () {
+  store.saveStepTargetElement = true
+
+  event.dispatcher.on(event.step.finished, step => {
+    if (!step.element?.preloaded) return
+    console.log(step.name, step.element.html)
+  })
+}
+```
+
+`step.element` keeps its preloaded properties after the step finishes; it is detached then, so its live methods work only in `event.step.after` listeners and the recorder tasks they add.
+
 See [Architecture › Events](/architecture#events) for the full event list and the test and step object fields, and the [Store reference](/store) for every state field.
 
 ## Plugins

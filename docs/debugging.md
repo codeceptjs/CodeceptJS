@@ -25,6 +25,21 @@ npx codeceptjs run --verbose   # print everything
 
 We recommend **always using `--debug`** when developing tests.
 
+### Step Target Element
+
+With `--debug` or `--verbose`, every step that acts on an element is followed by a dimmed `↳` line with the HTML of the element it acted on:
+
+```
+I click "Save"
+  ↳ <button type="submit" class="btn primary">Save</button>
+I fill field "Email", "miles@davis.com"
+  ↳ <input type="email" name="email" placeholder="you@example.com">
+```
+
+Use it to check that a fuzzy or ARIA locator matched the element you expected. The element is read right before the action, so it shows what was on the page when the step started, even if the action removed or changed it.
+
+The line is printed only for steps that act on an element (`click`, `fillField`, `checkOption`, `selectOption`, …); `see*`, `dontSee*`, `grab*` and `wait*` steps and steps without an element (`amOnPage`, `pressKey`) print nothing. Normal and `--steps` output are unchanged. The same element is available to listeners and plugins as [`step.element`](/web-element#step-target-element).
+
 For full internal logs, use the `DEBUG` environment variable:
 
 ```bash
