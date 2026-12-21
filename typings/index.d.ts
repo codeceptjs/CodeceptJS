@@ -631,6 +631,64 @@ declare namespace CodeceptJS {
   }
 
   function addStep(step: string | RegExp, fn: Function): Promise<void>
+
+  interface PropertyHistory {
+    steps: CodeceptJS.Step[]
+    last(n?: number): CodeceptJS.Step[]
+    find(fn: (step: CodeceptJS.Step) => boolean): CodeceptJS.Step | undefined
+    filter(fn: (step: CodeceptJS.Step) => boolean): CodeceptJS.Step[]
+  }
+
+  interface PropertyContext {
+    I: CodeceptJS.I
+    helper: any
+    step: CodeceptJS.Step
+    before: any
+    history: PropertyHistory
+  }
+
+  interface PropertyChain {
+    when(fn: (step: CodeceptJS.Step) => boolean): PropertyChain
+    url(globs: string | string[]): PropertyChain
+    before(fn: (context: { I: CodeceptJS.I; helper: any; step: CodeceptJS.Step }) => any): PropertyChain
+    timeout(ms: number): PropertyChain
+    async(): PropertyChain
+    retry(times: number): PropertyChain
+    warning(): PropertyChain
+    check(fn: (context: PropertyContext) => any): PropertyChain
+  }
+
+  interface PropertyFunction {
+    (name: string): PropertyChain
+    skip(name: string): PropertyChain
+  }
+
+  interface PropertyRecord {
+    property: string
+    file: string | null
+    severity: 'error' | 'warning'
+    message: string
+    test?: string
+    step: { index: number; code: string; url: string | null }
+    screenshot?: string
+    count?: number
+    tests?: string[]
+  }
+
+  interface PropertyCoverage {
+    exercised: number
+    passed: number
+    violated: number
+    errors: number
+  }
+
+  interface Properties {
+    load(patterns: string | string[], dir?: string): Promise<any[]>
+    onViolation(fn: (record: PropertyRecord) => void): void
+    results(): { violations: PropertyRecord[]; errors: PropertyRecord[]; coverage: { [property: string]: PropertyCoverage } }
+    reset(): void
+    noErrors(): void
+  }
 }
 
 // Globals
@@ -638,6 +696,7 @@ declare const codecept_dir: string
 declare const output_dir: string
 
 declare const pause: typeof CodeceptJS.pause
+declare const Property: CodeceptJS.PropertyFunction
 declare const codeceptjs: typeof CodeceptJS
 declare function inject(): CodeceptJS.SupportObject
 declare function inject<T extends keyof CodeceptJS.SupportObject>(name: T): CodeceptJS.SupportObject[T]
@@ -681,6 +740,7 @@ declare namespace NodeJS {
     output_dir: typeof output_dir
 
     pause: typeof pause
+    Property: typeof Property
     inject: typeof inject
 
     // BDD
@@ -823,6 +883,16 @@ declare module 'codeceptjs' {
   export const inject: typeof globalThis.inject
 
   export const locate: typeof CodeceptJS.Locator.build
+
+  /**
+   * Declares a property checked by the properties plugin
+   */
+  export const Property: CodeceptJS.PropertyFunction
+
+  /**
+   * Loaded properties and their results
+   */
+  export const properties: CodeceptJS.Properties
 }
 
 declare module '@codeceptjs/helper' {

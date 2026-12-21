@@ -366,6 +366,12 @@ Create new helper
 npx codeceptjs generate:helper
 ```
 
+Create `./properties` with the default properties for the [properties plugin](/property-based-testing):
+
+```sh
+npx codeceptjs generate:properties
+```
+
 ## TypeScript Definitions
 
 TypeScript Definitions allows IDEs to provide autocompletion when writing tests.
