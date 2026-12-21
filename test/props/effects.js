@@ -19,8 +19,8 @@ function action(kind, fail, error) {
 }
 
 export const effects = [
-  fc.record({ kind: mode, fail: fc.boolean(), soft: fc.boolean(), nested: fc.boolean(), auto: fc.boolean() }),
-  async ({ kind, fail, soft, nested, auto }) => {
+  fc.record({ kind: mode, fail: fc.boolean(), soft: fc.boolean(), nested: fc.boolean(), same: fc.boolean(), auto: fc.boolean() }),
+  async ({ kind, fail, soft, nested, same, auto }) => {
     const previous = store.autoRetries
     const baseline = event.dispatcher.listenerCount(event.test.finished)
     event.dispatcher.emit(event.test.before, {})
@@ -30,13 +30,16 @@ export const effects = [
     const test = {}
     try {
       const inner = soft ? hopeThat : tryTo
-      const outer = soft ? tryTo : hopeThat
+      const outer = same ? inner : soft ? tryTo : hopeThat
       let outcome
+      let parentActive
       const run = async () => {
         outcome = await inner(() => action(kind, fail, error))
+        parentActive = outer === hopeThat ? store.hopeThat : isEffectActive()
       }
       if (nested) assert.equal(await outer(run), true)
       else await run()
+      if (nested) assert.equal(parentActive, true)
       assert.equal(outcome, !fail)
       assert.equal(isEffectActive(), false)
       assert.equal(store.autoRetries, auto)

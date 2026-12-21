@@ -52,6 +52,8 @@ const examples = {
   ],
   workers: [[{ parallel: [fastWorker, fastWorker], serial: [], stagger: 1 }]],
   effects: [
+    [{ kind: 'awaited', fail: true, soft: false, nested: true, same: true, auto: true }],
+    [{ kind: 'reject', fail: true, soft: true, nested: true, same: true, auto: true }],
     [{ kind: 'throw', fail: true, soft: false, nested: false, auto: true }],
     [{ kind: 'reject', fail: true, soft: true, nested: true, auto: true }],
   ],
