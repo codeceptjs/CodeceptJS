@@ -65,4 +65,18 @@ export interface WebElement {
   preload(): Promise<WebElement>
   /** Drops the native element; preloaded data stays */
   detach(): WebElement
+  /** True once describe() data has been stored on the element */
+  preloaded: boolean
+  /** True once the native element has been dropped */
+  detached: boolean
+  /** Text of the element, set by preload() */
+  text?: string
+  /** Simplified HTML of the element, set by preload() */
+  html?: string
+  /** Attributes of the element, set by preload() */
+  attrs?: object
+  /** Visibility of the element, set by preload() */
+  visible?: boolean
+  /** Enabled state of the element, set by preload() */
+  enabled?: boolean
 }
