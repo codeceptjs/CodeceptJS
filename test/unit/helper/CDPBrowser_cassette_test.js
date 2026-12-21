@@ -35,6 +35,33 @@ describe('CDPBrowser cassette', () => {
     expect(sent[0].sessionId).to.equal('session')
   })
 
+  it('continues the liveAfter request and everything after it in replay', async () => {
+    const cassette = new Cassette('c.har', { match: '**/api/**', liveAfter: 'POST /api/users' })
+    cassette.record({ method: 'GET', url: API }, { status: 200, headers: {}, body: 'recorded' })
+    const { helper, sent } = createHelper('replay', cassette)
+
+    await helper._onRequestPaused(request, 'session')
+    await helper._onRequestPaused({ requestId: 'r2', request: { method: 'POST', url: API, headers: {} } }, 'session')
+    await helper._onRequestPaused({ requestId: 'r3', request: { method: 'GET', url: API, headers: {} } }, 'session')
+
+    expect(sent.map(s => s.method)).to.eql(['Fetch.fulfillRequest', 'Fetch.continueRequest', 'Fetch.continueRequest'])
+  })
+
+  it('records only the requests made before the liveAfter request', async () => {
+    const cassette = new Cassette('c.har', { match: '**/api/**', liveAfter: 'POST /api/users' })
+    const { helper } = createHelper('record', cassette)
+    const response = { responseStatusCode: 200, responseHeaders: [] }
+
+    await helper._onRequestPaused(request, 'session')
+    await helper._onRequestPaused({ requestId: 'r2', request: { method: 'POST', url: API, headers: {} } }, 'session')
+    await helper._onRequestPaused({ ...request, ...response }, 'session')
+    await helper._onRequestPaused({ requestId: 'r2', request: { method: 'POST', url: API, headers: {} }, ...response }, 'session')
+    await helper._onRequestPaused({ requestId: 'r3', request: { method: 'GET', url: API, headers: {} } }, 'session')
+    await helper._onRequestPaused({ requestId: 'r3', request: { method: 'GET', url: API, headers: {} }, ...response }, 'session')
+
+    expect(cassette.entries.map(e => e.request.method)).to.eql(['GET'])
+  })
+
   it('fails a request in replay instead of sending it to the network when the cassette throws', async () => {
     const cassette = new Cassette('c.har', { match: '**/api/**' })
     cassette.find = () => {

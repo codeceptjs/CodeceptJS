@@ -1,10 +1,12 @@
 import { expect } from 'chai'
+import sinon from 'sinon'
 import WebElement from '../../lib/element/WebElement.js'
 import Step from '../../lib/step/helper.js'
 import deserializeStep from '../../lib/step/deserialize.js'
 import store from '../../lib/store.js'
 import event from '../../lib/event.js'
 import recorder from '../../lib/recorder.js'
+import output from '../../lib/output.js'
 import stepsListener from '../../lib/listener/steps.js'
 import { selectElement, recordStepElement } from '../../lib/helper/extras/elementSelection.js'
 
@@ -14,12 +16,12 @@ class Puppeteer {
   }
 }
 
-function fakeElement({ fail = false } = {}) {
+function fakeElement({ fail = false, html, attrs } = {}) {
   const dom = {
     textContent: 'Save',
-    outerHTML: '<button type="submit" class="primary">Save</button>',
+    outerHTML: html ?? '<button type="submit" class="primary">Save</button>',
     disabled: false,
-    getAttribute: name => ({ type: 'submit', class: 'primary' })[name] ?? null,
+    getAttribute: name => (attrs ?? { type: 'submit', class: 'primary' })[name] ?? null,
   }
   const el = {
     calls: 0,
@@ -62,6 +64,13 @@ describe('Step target element', () => {
       await el.preload()
       expect(el.text).to.equal(undefined)
       expect(el.html).to.equal(undefined)
+    })
+
+    it('hides the value of a password input', async () => {
+      const el = new WebElement(fakeElement({ html: '<input type="password" name="pwd" value="s3cret" id="pwd">', attrs: { type: 'password', name: 'pwd', value: 's3cret', id: 'pwd' } }), new Puppeteer())
+      await el.preload()
+      expect(el.html).to.equal('<input type="password" name="pwd" id="pwd">')
+      expect(el.attrs).to.deep.equal({ type: 'password', name: 'pwd', id: 'pwd' })
     })
 
     it('toJSON() returns preloaded data or a hint', async () => {
@@ -121,6 +130,17 @@ describe('Step target element', () => {
       store.debugMode = true
       await recordStepElement(fakeElement(), new Puppeteer())
       expect(step.element.preloaded).to.equal(true)
+    })
+
+    it('prints the target element in debug mode without the password value', async () => {
+      store.debugMode = true
+      const printed = sinon.stub(output, 'print')
+      await recordStepElement(fakeElement({ html: '<input type="password" name="pwd" value="s3cret">', attrs: { type: 'password', name: 'pwd', value: 's3cret' } }), new Puppeteer())
+      printed.restore()
+      expect(printed.calledOnce).to.equal(true)
+      const line = printed.firstCall.args.join(' ')
+      expect(line).to.include('↳ <input type="password" name="pwd">')
+      expect(line).to.not.include('s3cret')
     })
 
     it('records nothing without a current step', async () => {

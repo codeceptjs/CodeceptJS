@@ -2440,6 +2440,27 @@ describe('Playwright - Video & Trace & HAR', () => {
     await sessionContext.close()
     delete I.sessionPages[sessionName]
   })
+
+  it('skips session pages that an earlier test closed', async () => {
+    test.artifacts = {}
+
+    await I.amOnPage('about:blank')
+
+    const session = I._session()
+    const sessionName = 'closed_session'
+    I.activeSessionName = sessionName
+    const sessionContext = await session.start(sessionName, {})
+    I.sessionPages[sessionName] = (await sessionContext.pages())[0]
+
+    await sessionContext.close()
+
+    await I._failed(test)
+
+    expect(Object.keys(test.artifacts)).to.include('trace')
+    expect(Object.keys(test.artifacts)).to.not.include(`trace_${sessionName}`)
+
+    delete I.sessionPages[sessionName]
+  })
 })
 describe('Playwright - HAR', () => {
   before(async () => {
