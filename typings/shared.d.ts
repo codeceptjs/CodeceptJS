@@ -66,9 +66,9 @@ export interface WebElement {
   /** Drops the native element; preloaded data stays */
   detach(): WebElement
   /** True once describe() data has been stored on the element */
-  preloaded: boolean
+  preloaded?: boolean
   /** True once the native element has been dropped */
-  detached: boolean
+  detached?: boolean
   /** Text of the element, set by preload() */
   text?: string
   /** Simplified HTML of the element, set by preload() */
