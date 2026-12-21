@@ -409,6 +409,22 @@ describe('properties', function () {
       expect(properties.violations.map(v => v.severity)).to.eql(['warning', 'error', 'warning'])
     })
 
+    it('fails the test once when a retry rule is active, as with retryFailedStep', async () => {
+      Property('strict').check(({ I }) => I.dontSeeElement('#error'))
+      await setup({ failOn: 'test' })
+      browser.onStep = (name, arg) => {
+        if (arg === 'a') browser.visible['#error'] = 1
+      }
+      const test = await runTest(() => {
+        recorder.retry({ retries: 2 })
+        I.click('a')
+        I.click('b')
+      })
+      expect(test.err.message).to.include('Property "strict" violated')
+      expect(properties.violations).to.have.length(1)
+      expect(browser.calls.filter(call => call.startsWith('click'))).to.eql(['click:a'])
+    })
+
     it('sets the exit code with failOn=run', async () => {
       Property('run level').check(() => {
         throw new AssertionFailedError({ customMessage: '' }, 'broken')
