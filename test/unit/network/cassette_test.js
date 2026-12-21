@@ -61,6 +61,56 @@ describe('Cassette', () => {
     })
   })
 
+  describe('liveAfter', () => {
+    const get = { method: 'GET', url: 'http://h/api/products' }
+    const post = { method: 'POST', url: 'http://h/api/products' }
+
+    it('passes only unmatched requests without liveAfter', () => {
+      const cassette = new Cassette('x.har', { match: '**/api/**' })
+      expect(cassette.passes(get)).to.be.false
+      expect(cassette.passes(post)).to.be.false
+      expect(cassette.passes({ method: 'GET', url: 'http://h/assets/app.js' })).to.be.true
+      expect(cassette.live).to.be.false
+    })
+
+    it('goes live at the named request and stays live', () => {
+      const cassette = new Cassette('x.har', { match: '**/api/**', liveAfter: 'POST /api/products' })
+      const seen = []
+      cassette.onLive = request => seen.push(request)
+      expect(cassette.passes(get)).to.be.false
+      expect(cassette.passes({ method: 'POST', url: 'http://h/api/login' })).to.be.false
+      expect(cassette.passes(post)).to.be.true
+      expect(cassette.live).to.be.true
+      expect(cassette.passes(get)).to.be.true
+      expect(cassette.matches(get.url)).to.be.false
+      expect(seen).to.deep.equal([post])
+    })
+
+    it('accepts a path glob, a full URL glob and a pattern without a method', () => {
+      expect(new Cassette('x.har', { match: '**/api/**', liveAfter: 'PUT /api/products/*' }).passes({ method: 'PUT', url: 'http://h/api/products/7?x=1' })).to.be.true
+      expect(new Cassette('x.har', { match: '**/api/**', liveAfter: 'post http://h/api/**' }).passes(post)).to.be.true
+      expect(new Cassette('x.har', { match: '**/api/**', liveAfter: '/api/products' }).passes(get)).to.be.true
+    })
+
+    it('goes live at a request outside match', () => {
+      const cassette = new Cassette('x.har', { match: '**/api/products', liveAfter: 'POST /api/discounts' })
+      expect(cassette.matches('http://h/api/discounts')).to.be.true
+      expect(cassette.passes({ method: 'GET', url: 'http://h/api/discounts' })).to.be.true
+      expect(cassette.live).to.be.false
+      expect(cassette.passes({ method: 'POST', url: 'http://h/api/discounts' })).to.be.true
+      expect(cassette.passes(get)).to.be.true
+    })
+
+    it('goes live at the first matching mutation', () => {
+      const cassette = new Cassette('x.har', { match: '**/api/**', liveAfter: 'mutation' })
+      expect(cassette.passes(get)).to.be.false
+      expect(cassette.passes({ method: 'DELETE', url: 'http://h/other/1' })).to.be.true
+      expect(cassette.live).to.be.false
+      expect(cassette.passes({ method: 'DELETE', url: 'http://h/api/products/1' })).to.be.true
+      expect(cassette.live).to.be.true
+    })
+  })
+
   describe('#find', () => {
     it('ignores the origin', () => {
       const cassette = new Cassette('x.har', { match: '**' })

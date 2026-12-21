@@ -62,7 +62,7 @@ describe('vcr plugin', () => {
       vcr({ match: '**/api/**' })
       let during
       await runTest(aTest(), { during: () => (during = store.vcr) })
-      expect(during).to.deep.equal({ mode: 'record', file: cassettePath(aTest(), {}) })
+      expect(during).to.deep.equal({ mode: 'record', file: cassettePath(aTest(), {}), live: false })
       expect(store.vcr).to.equal(null)
     })
 
@@ -142,13 +142,57 @@ describe('vcr plugin', () => {
     })
   })
 
-  it('does nothing without match', () => {
-    const error = sinon.stub(output, 'error')
-    const listeners = event.dispatcher.listenerCount(event.test.before)
-    vcr({})
-    expect(error.calledOnce).to.be.true
-    expect(error.firstCall.args[0]).to.include('match')
-    expect(event.dispatcher.listenerCount(event.test.before)).to.equal(listeners)
+  describe('per-test options', () => {
+    const withOpts = opts => ({ ...aTest(), opts })
+
+    it('uses no cassette without match', async () => {
+      const helper = fakeHelper()
+      sinon.stub(container, 'helpers').returns({ helper })
+      vcr({})
+      await runTest(aTest())
+      expect(helper.calls).to.have.length(0)
+    })
+
+    it('takes match from the scenario when the config has none', async () => {
+      const helper = fakeHelper()
+      sinon.stub(container, 'helpers').returns({ helper })
+      vcr({})
+      await runTest(withOpts({ vcr: { match: '**/api/products' } }))
+      expect(helper.calls[0].cassette.matches('http://h/api/products')).to.be.true
+      expect(helper.calls[0].cassette.matches('http://h/api/users')).to.be.false
+    })
+
+    it('overrides match, mode and liveAfter for one scenario', async () => {
+      const helper = fakeHelper()
+      sinon.stub(container, 'helpers').returns({ helper })
+      vcr({ match: '**/api/**', mode: 'record' })
+      let during
+      await runTest(withOpts({ vcr: { mode: 'replay', liveAfter: 'POST /api/users' } }), { during: () => (during = store.vcr) })
+      const { cassette, mode } = helper.calls[0]
+      expect(mode).to.equal('replay')
+      expect(during.live).to.be.false
+      expect(cassette.passes({ method: 'POST', url: 'http://h/api/users' })).to.be.true
+      expect(during.live).to.be.true
+    })
+
+    it('skips a scenario with vcr: false', async () => {
+      const helper = fakeHelper()
+      sinon.stub(container, 'helpers').returns({ helper })
+      vcr({ match: '**/api/**' })
+      await runTest(withOpts({ vcr: false }))
+      expect(helper.calls).to.have.length(0)
+      expect(store.vcr).to.not.be.ok
+    })
+
+    it('reports an unknown mode of a scenario and uses no cassette', async () => {
+      const helper = fakeHelper()
+      const error = sinon.stub(output, 'error')
+      sinon.stub(container, 'helpers').returns({ helper })
+      vcr({ match: '**/api/**' })
+      await runTest(withOpts({ vcr: { mode: 'rewind' } }))
+      expect(error.firstCall.args[0]).to.include('rewind')
+      expect(helper.calls).to.have.length(0)
+    })
   })
 
   it('passes the cassette with match patterns and a re-record hint, then ejects it', async () => {

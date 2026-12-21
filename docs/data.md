@@ -488,7 +488,7 @@ Cassettes contain requests exactly as sent, including tokens and cookies. Record
 
 A replay has to send the same requests as the recording. A test that makes up a random name on each run sends a different request body, and then looks on the page for a name the recording does not contain.
 
-While a test runs, the plugin sets `store.vcr` to `{ mode, file }`, a new object for every cassette. Use it to make generated values repeatable, and keep the random source for normal runs:
+While a test runs, the plugin sets `store.vcr` to `{ mode, file, live }`, a new object for every cassette. Use it to make generated values repeatable, and keep the random source for normal runs:
 
 ```js
 import { randomUUID } from 'node:crypto'
@@ -504,6 +504,35 @@ export function uniqueName() {
 ```
 
 A replay creates nothing on the backend, so skip cleanup that deletes data by id when `store.vcr?.mode === 'replay'`. Requests made with Node's `fetch` or another client inside test code are not intercepted and always reach the backend.
+
+### Per-Test Settings
+
+A scenario can override `match` and `mode` in its options, or opt out with `vcr: false`. Requests outside `match` always go to the backend, so a narrower `match` replays the data a page needs and keeps the feature under test live:
+
+```js
+Scenario('apply a discount', { vcr: { match: 'https://app.example.com/api/products/**' } }, ({ I }) => {
+  // products come from the cassette, discounts from the backend
+})
+
+Scenario('pay for an order', { vcr: false }, ({ I }) => {})
+```
+
+### Replay Preconditions, Test the Rest Live
+
+`liveAfter` replays a test up to one request. That request and everything after it go to the real backend:
+
+```js
+Scenario('add a product', { vcr: { liveAfter: 'POST /api/products' } }, ({ I }) => {
+  I.amOnPage('/products')   // the list is answered from the cassette
+  I.click('Add product')    // POST /api/products reaches the backend
+  I.see('New product')      // the list is loaded again, live
+})
+```
+
+- The value is `'METHOD glob'`. A glob starting with `/` is tested against the path, any other against the full URL. `'mutation'` switches on the first matching request that is not `GET`, `HEAD` or `OPTIONS`; a login or a GraphQL query sent as `POST` counts, so prefer naming the request.
+- The cassette holds only the requests made before the switch.
+- The live part runs against the real backend, so the session, ids and records shown by the replayed part must exist there. Use it with long-lived seeded data, not with data the test itself created while recording.
+- `store.vcr.live` is `true` after the switch. Data created from then on is real and needs cleanup.
 
 ### How Much Time It Saves
 

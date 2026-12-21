@@ -45,13 +45,47 @@ plugins: {
 
 Options:
 
-*   `match` (required): glob string, RegExp, or an array of them, tested against the full request URL.
+*   `match`: glob string, RegExp, or an array of them, tested against the full request URL.
     Globs follow [minimatch][2] rules: `**` matches any number of path segments, `*` matches within one segment.
 *   `mode`: one of
     *   **auto** — replay when the test's cassette exists, record when it does not (default)
     *   **record** — always send requests to the network and overwrite the cassette
     *   **replay** — never send matching requests to the network
 *   `dir`: directory for cassettes, relative to the config file. Default: `./cassettes`.
+*   `liveAfter`: request after which the cassette is switched off for the rest of the test, see below.
+
+Without `match` in the config no test uses a cassette unless it sets its own.
+
+#### Per-test settings
+
+A scenario overrides `match`, `mode` and `liveAfter` in its options, or opts out with `vcr: false`:
+
+```js
+Scenario('discounts', { vcr: { match: '**/api/products/**' } }, ({ I }) => {
+  // products are replayed, every other request is live
+})
+
+Scenario('payment', { vcr: false }, ({ I }) => {})
+```
+
+#### Replay preconditions, test the rest live
+
+`liveAfter` replays a test up to one request and runs everything from that request on against the
+real backend. It takes `'METHOD glob'`, where a glob starting with `/` is tested against the path
+and any other glob against the full URL, or `'mutation'` for the first matching request that is not
+`GET`, `HEAD` or `OPTIONS`:
+
+```js
+Scenario('add a product', { vcr: { liveAfter: 'POST /api/products' } }, ({ I }) => {
+  I.amOnPage('/products')        // list answered from the cassette
+  I.click('Add product')         // POST /api/products is sent to the backend
+  I.see('New product')           // and so is every request after it
+})
+```
+
+The request that triggers the switch is sent live and is not recorded, so the cassette holds only
+the preconditions. The live requests run against the real backend, so everything the replayed part
+showed (session, ids, records) has to exist there. `store.vcr.live` turns `true` after the switch.
 
 A cassette is saved only when the test passes, so a failed run never leaves a partial cassette behind.
 
@@ -59,7 +93,7 @@ A cassette is saved only when the test passes, so a failed run never leaves a pa
 
 A replay must send the same requests as the recording. Tests that generate random names, emails or ids
 send different requests on every run and get no match. While a test runs, the plugin publishes its state as
-`store.vcr`: `{ mode: 'record' | 'replay', file }`, a new object for every cassette, `null` otherwise.
+`store.vcr`: `{ mode: 'record' | 'replay', file, live }`, a new object for every cassette, `null` otherwise.
 Use it to derive generated values from the cassette instead of a random source, and to skip
 cleanup of data that a replay never created:
 
