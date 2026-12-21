@@ -1232,3 +1232,27 @@ describe('Puppeteer - Trace', () => {
     })
   })
 })
+
+describe('Puppeteer locale option', function () {
+  this.timeout(20000)
+
+  it('should launch browser with specified locale', async () => {
+    const siteUrl = 'https://www.google.com'
+
+    const I = new Puppeteer({
+      url: siteUrl,
+      show: false,
+      locale: 'de-DE',
+      chrome: {
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      },
+    })
+    await I._init()
+    await I._beforeSuite()
+    await I._before()
+    const page = I.page
+    const language = await page.evaluate(() => navigator.language)
+    expect(language).to.equal('de-DE')
+    await I._after()
+  })
+})
