@@ -445,6 +445,40 @@ When(/^I define a step with a \\( paren and a "(.*?)" string$/, () => {
     })
   })
 
+  describe('mocha retries', () => {
+    let failure
+    let output
+
+    before(done => {
+      exec(config_run_config('codecept.bdd.mocha-retries.js'), (err, stdout) => {
+        failure = err
+        output = stdout
+        done()
+      })
+    })
+
+    it('retries a classic scenario', () => {
+      output.should.include('[classic] attempt 3')
+      output.should.include('classic scenario recovers on the third attempt')
+    })
+
+    it('retries a feature scenario and reruns its Background', () => {
+      output.should.include('[single scenario] attempt 3, background run 3')
+    })
+
+    it('retries every example of a scenario outline', () => {
+      output.should.include('[outline A] attempt 2, background run 5')
+      output.should.include('[outline B] attempt 2, background run 7')
+    })
+
+    it('fails a feature scenario once the retries are used up', () => {
+      output.should.include('[always failing] attempt 3, background run 10')
+      output.should.not.include('[always failing] attempt 4')
+      output.should.include('4 passed, 1 failed')
+      assert.ok(failure)
+    })
+  })
+
   describe('i18n', () => {
     const codecept_dir = path.join(__dirname, '/../data/sandbox/i18n')
     const config_run_config = config => `${codecept_run} --config ${codecept_dir}/${config}`
