@@ -1250,9 +1250,12 @@ describe('Puppeteer locale option', function () {
     await I._init()
     await I._beforeSuite()
     await I._before()
-    const page = I.page
-    const language = await page.evaluate(() => navigator.language)
-    expect(language).to.equal('de-DE')
-    await I._after()
+    try {
+      const page = I.page
+      const language = await page.evaluate(() => navigator.language)
+      expect(language).to.equal('de-DE')
+    } finally {
+      await I._after()
+    }
   })
 })
