@@ -9,6 +9,7 @@ import * as pool from './workers.js'
 import * as shell from './pause.js'
 import * as effects from './effects.js'
 import * as steps from './steps.js'
+import * as interruption from './interruption.js'
 
 // Run serially in a dedicated process so Mocha can't consume rejection events.
 const { PBT_SEED, PBT_PATH, PBT_RUNS = '100' } = process.env
@@ -42,6 +43,18 @@ async function checked(run) {
 // Always replay the minimized failures, including in short smoke runs.
 const fastWorker = { delay: 0, crash: false, messages: 0 }
 const examples = {
+  lateInjection: [
+    [{ reset: false, retry: false, step: false, forced: false }],
+    [{ reset: true, retry: false, step: true, forced: false }],
+    [{ reset: false, retry: true, step: false, forced: true }],
+  ],
+  dynamicQueue: [[{ depth: 2, fail: false, delayed: false }]],
+  scopes: [
+    [{ stack: ['a', 'within', 'a'], failure: 'queued' }],
+    [{ stack: ['within', 'within'], failure: 'reject' }],
+  ],
+  afterCleanup: [[{ hook: false, fail: true, delayed: true, count: 1 }], [{ hook: true, fail: false, delayed: true, count: 2 }]],
+  retryBoundary: [[{ resetDuringRetry: true, retries: 1 }]],
   subscriptions: [[[{ name: 'hook.failed', emits: 0, once: true }]]],
   hookBoundary: [[{ failed: true, steps: 0 }]],
   listenerErrors: [[{ once: true, late: true, count: 2 }]],
@@ -66,7 +79,7 @@ const examples = {
   hooks: [[{ name: 'before', retries: 1, failures: 1, queued: true }]],
 }
 
-const properties = { ...queue, ...lifecycle, ...pool, ...shell, ...effects, ...steps }
+const properties = { ...queue, ...lifecycle, ...pool, ...shell, ...effects, ...steps, ...interruption }
 const selected = process.argv[2]
 if (selected) assert(Object.hasOwn(properties, selected), 'Unknown property')
 for (const [name, [inputs, run]] of Object.entries(properties)) {

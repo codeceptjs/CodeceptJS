@@ -9,7 +9,13 @@ import event from '../../../lib/event.js'
 import recorder from '../../../lib/recorder.js'
 
 describe('retryFailedStep', () => {
+  let originalRetries
+  let subscriptions
+  const events = [event.test.before, event.test.started, event.test.after, event.step.started, event.step.passed]
+
   beforeEach(() => {
+    originalRetries = recorder.retries
+    subscriptions = new Map(events.map(name => [name, event.dispatcher.listeners(name)]))
     recorder.retries = []
     container.clear({
       mock: {
@@ -23,6 +29,12 @@ describe('retryFailedStep', () => {
   afterEach(() => {
     store.autoRetries = false
     event.dispatcher.emit(event.step.finished, {})
+    recorder.retries = originalRetries
+    for (const [name, original] of subscriptions) {
+      for (const listener of event.dispatcher.listeners(name)) {
+        if (!original.includes(listener)) event.dispatcher.off(name, listener)
+      }
+    }
   })
 
   // TODO: These tests pass individually but fail when run with full suite - state management issue

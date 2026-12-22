@@ -19,3 +19,5 @@ The worker property replaces Node's Worker constructor with event emitters and a
 The step properties use core function steps with the real recorder and trace listeners. `lateStep` holds the first test's work open until the second test is running, then releases it. The assertions cover framework scheduling and reporting. A reset cannot cancel user code already running.
 
 `listenerErrors` checks the dispatcher's reporting contract. Event dispatch is synchronous. A listener that returns a rejected promise is logged, even after it has unsubscribed. Work that must delay or fail a test belongs on the recorder chain.
+
+The interruption cases in `interruption.js` release timed-out work during recovery, reset queues during retries, and trace dynamically queued tasks through Mocha completion. Nested `within` and `session` cases use a lifecycle stub to measure cleanup order, listener counts, and asynchronous session shutdown. Run a single property with `npm run test:props -- lateInjection`, `dynamicQueue`, `scopes`, `retryBoundary`, or `afterCleanup`.
