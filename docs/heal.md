@@ -8,43 +8,31 @@ Browser and Mobile tests can fail for vareity of reasons. However, on a big proj
 
 ![](/img/healing.png)
 
-Let's start with a common scenario. If a user suddenly becomes unauthorized and is moved to a sign-in page, or receives an unauthorized message on the page, we can heal by navigating to the `/login` page and trying to enter credentials again.
+Let's start with a common scenario. If a user suddenly becomes unauthorized and is moved to a sign-in page, we can heal by logging in again and retrying the failed step.
 
 ```js
-heal.addRecipe('loginOnUnauthorized', {
-  priority: 10,
-  steps: ['click', 'see', 'amOnPage'],
-  prepare: {
-    url: ({ I }) => I.grabCurrentUrl(),
-    html: ({ I }) => I.grabHTMLFrom('body'),
-  },
-  fn: async ({ url, error, step, html }) => {
-    if (!url.includes('/login') && !error.message.toLowerCase().includes('unauthorized') && !html.toLowerCase().includes('unauthorized')) return;
-    
-    return ({ I }) => {
-      I.amOnPage('/login');
-      I.fillField('Email', 'test@example.com');
-      I.fillField('Password', '123456');
-      I.click('Sign in');
-      I[step.name](...step.args);
-    };
-  },
-});
+import { Heal } from 'codeceptjs'
+
+Heal('login when unauthorized')
+  .steps(['click', 'see', 'amOnPage'])
+  .url('/login')
+  .fix(({ I, retryStep }) => {
+    I.fillField('Email', 'test@example.com')
+    I.fillField('Password', '123456')
+    I.click('Sign in')
+    retryStep()
+  })
 ```
 
-Another example is a very basic healing recipe. If after a click test has failed, try to reload page, and continue.
+Another example is a very basic healing recipe. If a click has failed, reload the page and click again.
 
 ```js
-heal.addRecipe('reload', {
-  priority: 10,
-  steps: ['click'],
-  fn: async ({ step }) => {
-    return ({ I }) => {
-      I.refreshPage();
-      I[step.name](...step.args);
-    };
-  },
-});
+Heal('reload')
+  .steps('click')
+  .fix(({ I, retryStep }) => {
+    I.refreshPage()
+    retryStep()
+  })
 ```
 
 Sure, this won't always work and probably won't be useful on every project. But let's follow the idea: if a click has failed, probably the button is not on a page, maybe it is an issue of rendering, maybe some other element overlapped our button, so if we try to reload page we can continue test execution. At least, this is what manual QA would do if they will run the following test in a browser. They will try to reload a page before reporting "it has failed".
@@ -62,6 +50,79 @@ There are some ideas where healing can be useful to you:
 * **Data Consistency**. A test may fail because you noticed the data glitch in a system. Instead of failing a test you may try to clean up the data and try again to proceed.
 * **UI Change**. If there is a planned UI migration of a component, for instance Button was changed to Dropdown. You can prepare test so if it fails clicking Button it can try to do so with Dropdown.
 * **Do it again**. If you know, that going one step back and trying to do same actions may solve the issue, you can do so from healers. For instance, a modal didn't render correctly, so you can close it and try to click to open it again.
+
+## Healing Ideas
+
+Good recipes encode what a manual tester does when something goes wrong. A few that pay off on most web apps:
+
+```js
+// something covers the element: a toast, chat widget or forgotten modal
+Heal('close what covers the element')
+  .steps(['click', 'doubleClick', 'checkOption'])
+  .error(/intercepts pointer events|not clickable|obscured/)
+  .fix(({ I, retryStep }) => {
+    I.pressKey('Escape')
+    retryStep()
+  })
+
+// the element is in a collapsed menu or accordion
+Heal('expand collapsed parent')
+  .steps('click')
+  .error(/not visible|not found/)
+  .fix(({ I, retryStep }) => {
+    I.click(locate('[aria-expanded="false"]').first())
+    retryStep()
+  })
+
+// the page is still loading
+Heal('wait for loading')
+  .error(/not found|not visible|detached/)
+  .fix(({ I, retryStep }) => {
+    I.waitForInvisible('[aria-busy="true"], [role="progressbar"]', 10)
+    retryStep()
+  })
+
+// session expired in the middle of a long scenario
+Heal('login again')
+  .url('/login')
+  .fix(({ login, retryStep }) => {
+    login('user')
+    retryStep()
+  })
+
+// the backend glitched
+Heal('reload on server error')
+  .prepare({ html: ({ I }) => I.grabSource() })
+  .fix(({ I, html, retryStep }) => {
+    if (!/500|Something went wrong|Bad Gateway/i.test(html)) throw new Error('not a server error')
+    I.refreshPage()
+    retryStep()
+  })
+
+// a native select was replaced by a custom dropdown
+Heal('custom dropdown')
+  .steps('selectOption')
+  .fix(({ I, step }) => {
+    I.click(step.args[0])
+    I.click({ role: 'option', name: step.args[1] })
+  })
+
+// a button was renamed or moved, but kept its accessible role
+Heal('locate by role')
+  .steps('click')
+  .when(step => typeof step.args[0] === 'string')
+  .error(/not found/)
+  .fix(({ step, retryStep }) => retryStep({ role: 'button', name: step.args[0] }))
+
+// unique data collided with leftovers from a previous run
+Heal('unique value')
+  .steps('fillField')
+  .when(step => typeof step.args[1] === 'string')
+  .error(/already (exists|taken)/i)
+  .fix(({ step, retryStep }) => retryStep(step.args[0], `${step.args[1]}-${Date.now()}`))
+```
+
+Healing works well together with [properties](/property-based-testing): properties report what is broken after a step, heal recipes describe how to get past it. A recipe for a property that keeps failing (a dialog left open, a spinner that never stops) lets the rest of the scenario run while the violation is still reported.
 
 ## Healing vs Retries
 
@@ -87,7 +148,7 @@ or
 npx codeceptjs gr
 ```
 
-this will generate `recipes.js` (or `recipes.ts`) in the root directory. Provided default recipe include [AI healing](#ai-healing) and `clickAndType` recipe that replaces `fillField` with `click`+`type`. Use them as examples to write your own heal recipes that will fit for application you are testing.
+this will generate `recipes.js` (or `recipes.ts`) in the root directory. Provided default recipes include [AI healing](#ai-healing) and `clickAndType` recipe that replaces `fillField` with `click`+`type`. Use them as examples to write your own heal recipes that will fit for application you are testing.
 
 Require `recipes` file and add `heal` plugin to `codecept.conf` file:
 
@@ -109,7 +170,68 @@ export const config = {
 
 ## Writing Recipes
 
-Custom heal recipes can be added by running `heal.addRecipe()` function. By default it should be added to `recipes.js` (or `recipes.ts`) file. 
+A recipe is declared with `Heal(name)`, narrowed down with matchers, and finished with `.fix()`:
+
+```js
+import { Heal } from 'codeceptjs'
+
+Heal('dismiss overlay')
+  .steps(['click', 'doubleClick'])          // step names the recipe reacts to
+  .when(step => step.args[0] !== 'Close')   // any condition on the failed step
+  .error(/intercepts pointer events/)       // error message: string, RegExp or (error) => boolean
+  .url('/app/**')                           // glob(s) matched against the current URL path
+  .grep('@flaky')                           // test title filter
+  .priority(1)                              // lower is tried first
+  .fix(({ I, retryStep }) => {
+    I.pressKey('Escape')
+    retryStep()
+  })
+```
+
+`.fix()` receives:
+
+* `I` and other support objects
+* `step` — the failed step (`step.name`, `step.args`, `step.element`)
+* `error` — the error thrown by the step
+* `test`, `prevSteps` — the current test and steps executed before the failure
+* values declared in `.prepare()`
+* `retryStep(...args)` — runs the failed step again. Without arguments it reuses the original ones; with arguments it replaces them:
+
+```js
+Heal('use role locator')
+  .steps('click')
+  .fix(({ step, retryStep }) => retryStep({ role: 'button', name: step.args[0] }))
+```
+
+If the fix itself fails, the next matching recipe is tried. If none succeeds, the original error is thrown.
+
+Data that is expensive to collect is declared in `.prepare()` and is collected only when a matching recipe runs:
+
+```js
+Heal('close cookie banner')
+  .prepare({ html: ({ I }) => I.grabHTMLFrom('body') })
+  .when(step => step.name === 'click')
+  .fix(({ I, html, retryStep }) => {
+    if (!html.includes('cookie-consent')) throw new Error('no banner')
+    I.click('Accept', '#cookie-consent')
+    retryStep()
+  })
+```
+
+Recipes that only propose code (like AI healing) use `.suggest()` instead of `.fix()`. It returns a code string (or a list of them) to execute; suggested changes are printed in the Self-Healing Report:
+
+```js
+Heal('ai')
+  .steps(['click', 'fillField'])
+  .prepare({ html: ({ I }) => I.grabHTMLFrom('body') })
+  .suggest(context => ai.healFailedStep(context))
+```
+
+`Heal.skip(name)` disables a recipe without removing it.
+
+### Recipe objects
+
+Recipes can also be added with `heal.addRecipe()`. By default they are added to `heal.js` (or `heal.ts`) file. 
 
 Let's see what recipe consist of:
 
@@ -170,6 +292,9 @@ heal.addRecipe('reloadPageOnUserAccount', {
 Let's briefly sum up the properties of a recipe:
 
 * `grep` - selects tests by their name to apply heal to
+* `when` - a function of the failed step, the recipe applies when it returns true
+* `error` - a string, RegExp or function matched against the error
+* `url` - glob(s) matched against the current URL
 * `steps` - defines on which steps a recipe should react
 * `priority` - sets the order of recipes being applied
 * `prepare` - declare variables from a context, which can be used for healing
@@ -182,28 +307,14 @@ AI can be used to heal failed tests. Large Language Models can analyze HTML of a
 
 > Use **OpenAI, Azure OpenAI, Claude**, or any of other LLM that can take a prompt, analyze request and provide valid JS code which can be executed by CodeceptJS as a healing suggestion.
 
-AI healing recipe is created within `recipes.js` file:
+AI healing recipe is created within `heal.js` file:
 
 ```js
-heal.addRecipe('ai', {
-  priority: 10,
-  prepare: {
-    html: ({ I }) => I.grabHTMLFrom('body'),
-  },
-  steps: [
-    'click',
-    'fillField',
-    'appendField',
-    'selectOption',
-    'attachFile',
-    'checkOption',
-    'uncheckOption',
-    'doubleClick',
-  ],
-  fn: async (args) => {
-    return ai.healFailedStep(args);
-  },
-});
+Heal('ai')
+  .priority(10)
+  .steps(['click', 'fillField', 'appendField', 'selectOption', 'attachFile', 'checkOption', 'uncheckOption', 'doubleClick'])
+  .prepare({ html: ({ I }) => I.grabHTMLFrom('body') })
+  .suggest(context => ai.healFailedStep(context))
 ```
 
 As you use, it will be activated on failed steps and will use HTML of a page as additional information. The prompt, error, and the HTML will be sent to AI provider you configured. 

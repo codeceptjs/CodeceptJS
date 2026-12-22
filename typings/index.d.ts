@@ -663,6 +663,36 @@ declare namespace CodeceptJS {
     skip(name: string): PropertyChain
   }
 
+  interface HealSuggestContext {
+    step: CodeceptJS.Step
+    error: Error
+    test: any
+    prevSteps: CodeceptJS.Step[]
+    [key: string]: any
+  }
+
+  interface HealContext extends HealSuggestContext {
+    I: CodeceptJS.I
+    retryStep: (...args: any[]) => any
+  }
+
+  interface HealChain {
+    steps(names: string | string[]): HealChain
+    when(fn: (step: CodeceptJS.Step) => boolean): HealChain
+    error(matcher: string | RegExp | ((error: Error) => boolean)): HealChain
+    url(globs: string | string[]): HealChain
+    grep(pattern: string | RegExp): HealChain
+    priority(value: number): HealChain
+    prepare(values: { [key: string]: (support: { I: CodeceptJS.I }) => any }): HealChain
+    fix(fn: (context: HealContext) => any): HealChain
+    suggest(fn: (context: HealSuggestContext) => any): HealChain
+  }
+
+  interface HealFunction {
+    (name: string): HealChain
+    skip(name: string): HealChain
+  }
+
   interface PropertyRecord {
     property: string
     file: string | null
@@ -857,6 +887,11 @@ declare module 'codeceptjs' {
    * Auto-healing module
    */
   export const heal: any
+
+  /**
+   * Declares a heal recipe
+   */
+  export const Heal: CodeceptJS.HealFunction
 
   /**
    * AI assistant module
