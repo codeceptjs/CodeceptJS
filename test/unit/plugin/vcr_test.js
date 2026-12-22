@@ -89,6 +89,25 @@ describe('vcr plugin', () => {
       expect(path.basename(path.dirname(first))).to.equal('A_B')
     })
 
+    it('keeps separate cassettes for long titles that differ only at the end', () => {
+      const row = role => aTest(`user with a given role sees the right menu items on the dashboard | {"email":"anna.schmidt@example.com","role":"${role}"}`)
+      const admin = path.basename(cassettePath(row('admin'), {}))
+      expect(admin).to.not.equal(path.basename(cassettePath(row('viewer'), {})))
+      expect(admin).to.equal(path.basename(cassettePath(row('admin'), {})))
+      expect(admin).to.match(/^user_with_a_given_role_.*_[0-9a-f]{8}\.har$/)
+      expect(admin).to.have.length(100 + '.har'.length)
+    })
+
+    it('keeps separate directories for long suite titles that differ only at the end', () => {
+      const suite = 'S'.repeat(100)
+      expect(cassettePath(aTest('t', `${suite}1`), {})).to.not.equal(cassettePath(aTest('t', `${suite}2`), {}))
+    })
+
+    it('does not change a title of 100 characters', () => {
+      const title = 't'.repeat(100)
+      expect(path.basename(cassettePath(aTest(title), {}))).to.equal(`${title}.har`)
+    })
+
     it('accepts an absolute dir', () => {
       expect(cassettePath(aTest(), { dir: '/abs/cassettes' })).to.equal(path.join('/abs/cassettes', 'Users_API', 'loads_users.har'))
     })
@@ -102,6 +121,14 @@ describe('vcr plugin', () => {
       expect(resolveMode('auto', file)).to.equal('replay')
       expect(resolveMode('record', file)).to.equal('record')
       expect(resolveMode('replay', path.join(tmpDir, 'missing.har'))).to.equal('replay')
+    })
+
+    it('auto records every row of a data table with long titles', async () => {
+      vcr({ match: '**/api/**' })
+      const title = `user with a given role sees the right menu items on the dashboard | {"email":"anna.schmidt@example.com","role":`
+      await runTest(aTest(`${title}"admin"}`))
+      await runTest(aTest(`${title}"viewer"}`))
+      expect(helper.calls.filter(call => call.cassette).map(call => call.mode)).to.deep.equal(['record', 'record'])
     })
 
     it('auto records a new test and replays it on the next run', async () => {

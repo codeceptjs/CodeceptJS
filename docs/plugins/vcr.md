@@ -14,6 +14,8 @@ against recorded responses instead of a live backend.
 
 One cassette per test is stored as a self-contained [HAR 1.2][1]
 file at `<dir>/<suite title>/<test title>.har` with response bodies embedded. Cassettes are meant to be committed.
+A title longer than 100 characters is cut and gets a hash of the full title, so tests that differ only at the end of
+the title, like the rows of a `Data()` table, keep separate cassettes.
 Only requests whose URL matches `match` go through the cassette; everything else hits the network untouched.
 
 Works with these helpers, all sharing the same cassette format and matching rules, so a cassette
