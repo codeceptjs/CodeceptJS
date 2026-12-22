@@ -225,5 +225,76 @@ describe('heal', () => {
       expect(calls).to.deep.equal([['Submit']])
       expect(heal.fixes[0].recipe).to.equal('retry')
     })
+
+    it('tries the next recipe when the retried step fails', async () => {
+      const queued = []
+      const container = (await import('../../lib/container.js')).default
+      const support = container.support
+      container.support = () => ({
+        I: {
+          refreshPage: () => recorder.add('refreshPage', () => {}),
+          click: () =>
+            recorder.add('click', () => {
+              throw new Error('retry failed')
+            }),
+        },
+      })
+      try {
+        Heal('retry first')
+          .steps('click')
+          .priority(1)
+          .fix(({ I, retryStep }) => {
+            I.refreshPage()
+            retryStep()
+          })
+        Heal('fallback')
+          .steps('click')
+          .priority(2)
+          .fix(() => {
+            queued.push('fallback')
+          })
+        const step = new Step({}, 'click')
+        step.args = ['Submit']
+
+        await heal.healStep(step, new Error('fail'))
+        await recorder.promise()
+      } finally {
+        container.support = support
+      }
+      expect(queued).to.deep.equal(['fallback'])
+      expect(heal.fixes.map(fix => fix.recipe)).to.deep.equal(['fallback'])
+    })
+
+    it('throws the original error and records no fix when the retried step fails', async () => {
+      const container = (await import('../../lib/container.js')).default
+      const support = container.support
+      container.support = () => ({
+        I: {
+          click: () =>
+            recorder.add('click', () => {
+              throw new Error('retry failed')
+            }),
+        },
+      })
+      try {
+        Heal('retry').fix(({ retryStep }) => {
+          retryStep()
+        })
+        const step = new Step({}, 'click')
+        step.args = ['Submit']
+
+        await heal.healStep(step, new Error('fail'))
+        let thrown
+        try {
+          await recorder.promise()
+        } catch (err) {
+          thrown = err
+        }
+        expect(thrown.message).to.equal('fail')
+        expect(heal.fixes).to.deep.equal([])
+      } finally {
+        container.support = support
+      }
+    })
   })
 })
