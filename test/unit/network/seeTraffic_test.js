@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import sinon from 'sinon'
 import { seeTraffic } from '../../../lib/helper/network/actions.js'
 
 describe('seeTraffic', () => {
@@ -32,5 +33,33 @@ describe('seeTraffic', () => {
     const requests = [request({ value: null, profile: { name: 'Sam' }, token: 'aGk=' })]
     await check(requests, { requestPostData: { value: null, profile: { name: 'Sam' }, token: { base64: 'hi' } } })
     await assert.rejects(check(requests, { requestPostData: { value: { base64: 'hi' } } }), /post data did not match/)
+  })
+
+  describe('timeout', () => {
+    let clock
+
+    beforeEach(() => {
+      clock = sinon.useFakeTimers()
+    })
+
+    afterEach(() => clock.restore())
+
+    it('fails after the given number of seconds', async () => {
+      let error
+      check([], { timeout: 3 }).catch(err => (error = err))
+      await clock.tickAsync(2999)
+      assert.equal(error, undefined)
+      await clock.tickAsync(1)
+      assert.match(error.message, /not found in recorded traffic within 3 seconds/)
+    })
+
+    it('passes when the request is recorded before the timeout', async () => {
+      const requests = []
+      const result = check(requests, { timeout: 3 })
+      await clock.tickAsync(2600)
+      requests.push(request())
+      await clock.tickAsync(400)
+      assert.equal(await result, true)
+    })
   })
 })
