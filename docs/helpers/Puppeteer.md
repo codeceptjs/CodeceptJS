@@ -58,6 +58,7 @@ Type: [object][6]
 *   `manualStart` **[boolean][23]?** do not start browser before a test, start it manually inside a helper with `this.helpers["Puppeteer"]._startBrowser()`.
 *   `browser` **[string][5]?** can be changed to `firefox` when using [puppeteer-firefox][2].
 *   `chrome` **[object][6]?** pass additional [Puppeteer run options][29].
+*   `locale` **[string][5]?** set browser locale (e.g., 'en-US', 'de-DE').
 *   `highlightElement` **[boolean][23]?** highlight the interacting elements. Default: false. Note: only activate under verbose mode (--verbose).
 *   `blockResources` **[Array][16]<[string][5]>?** resource types to skip loading: `'image'`, `'media'`, `'font'`, `'stylesheet'`. Matching requests are aborted before they reach the network.
 
@@ -175,6 +176,19 @@ Traces will be saved to `output/trace`
        show: true
      }
    }
+}
+```
+
+#### Example #6: Launch test with a specific user locale
+
+```js
+{
+ helpers: {
+  Puppeteer : {
+    url: "http://localhost",
+    locale: "de-DE",
+  }
+ }
 }
 ```
 

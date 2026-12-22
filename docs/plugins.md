@@ -65,6 +65,10 @@ Pauses test execution interactively. Replaces the legacy `pauseOnFail` plugin. T
 
 Starts an interactive pause when a test fails.
 
+## [properties](/plugins/properties)
+
+Checks properties — rules about the application written once in `./properties/*.js` — after every acting step of every test. A property observes the page with ordinary CodeceptJS commands (`I.see*`, `I.dontSee*`, `I.grab*`, `I.wait*`, `I.expect*`) or with any assertion library, and reports violations without failing the test. Network and logs are read through `I` as well (`I.waitForResponse`, `I.seeTraffic`, `I.grabRecordedNetworkTraffics`, `I.grabBrowserLogs`); for anything `I` can't do, `.before()` and `.check()` receive the browser `helper`.
+
 ## [retryFailedStep](/plugins/retry-failed-step)
 
 Retries each failed step in a test.
