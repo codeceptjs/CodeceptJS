@@ -803,6 +803,7 @@ declare namespace Mocha {
   }
 
   interface Test extends Runnable {
+    example?: { index: number; name: string }
     artifacts: []
     tags: any[]
   }

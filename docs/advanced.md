@@ -43,7 +43,12 @@ Data(accounts).only.Scenario('Test Login', ({ I, current }) => {
 
 *Important: you can't use name `current` for pageObjects or helpers in data scenarios*
 
-This will produce 2 tests with different data sets.
+Each row is a separate test, including rows with identical values. If two examples have the same display title, the first keeps its name and later occurrences get a suffix such as `[example 2]`. This also applies to Gherkin Scenario Outlines where the title includes only some of the columns.
+
+Use `secret()` for sensitive values. Masked examples are distinguished by declaration order, so their secrets stay out of test names and IDs. For stable identification across row reordering, include a unique, non-sensitive case name in the data.
+
+Screenshot filenames for examples use the scenario template, the one-based row number, and a short identifier. This keeps examples separate even when `uniqueScreenshotNames` is disabled.
+
 Current data set is appended to a test name in output:
 
 ```sh
