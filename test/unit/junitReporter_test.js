@@ -135,6 +135,14 @@ describe('JUnit Reporter Plugin', () => {
     assert.isTrue(fs.existsSync(path.join(tmpDir, 'junit-results.xml')))
   })
 
+  it('applies options from the command line over the config', async () => {
+    junitReporter({ outputName: 'config.xml', _args: ['outputName=cli.xml', 'attachSteps=false'] })
+    event.dispatcher.emit(event.all.result, makeResult())
+
+    expect(fs.readdirSync(tmpDir)).to.deep.equal(['cli.xml'])
+    expect(fs.readFileSync(path.join(tmpDir, 'cli.xml'), 'utf8')).to.not.contain('<system-out>')
+  })
+
   it('puts the test meta information into <properties>, not steps', async () => {
     junitReporter({})
     event.dispatcher.emit(event.all.result, makeResult())
