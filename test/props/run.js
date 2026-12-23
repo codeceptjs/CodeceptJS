@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { clearTimeout, setTimeout } from 'node:timers'
 import { setImmediate as turn } from 'node:timers/promises'
 import * as fc from 'fast-check'
+import sinon from 'sinon'
 import recorder from '../../lib/recorder.js'
 import * as queue from './recorder.js'
 import * as lifecycle from './lifecycle.js'
@@ -10,6 +11,8 @@ import * as shell from './pause.js'
 import * as effects from './effects.js'
 import * as steps from './steps.js'
 import * as interruption from './interruption.js'
+import * as data from './data.js'
+import * as retryModels from './retries.js'
 
 // Run serially in a dedicated process so Mocha can't consume rejection events.
 const { PBT_SEED, PBT_PATH, PBT_RUNS = '100' } = process.env
@@ -33,6 +36,7 @@ async function checked(run) {
     assert.deepEqual(leaks, [])
   } finally {
     clearTimeout(timer)
+    sinon.restore()
     recorder.stop()
     recorder.retries = []
     process.off('unhandledRejection', record)
@@ -43,6 +47,13 @@ async function checked(run) {
 // Always replay the minimized failures, including in short smoke runs.
 const fastWorker = { delay: 0, crash: false, messages: 0 }
 const examples = {
+  timeoutPrecedence: [[{ values: { stepTimeoutHard: 100, codeLimitTime: 500, stepTimeoutSoft: 900 }, order: ['stepTimeoutHard', 'codeLimitTime', 'stepTimeoutSoft'] }]],
+  retryBudget: [[{ budget: 5, perAttempt: 2, delay: 1, retries: 1 }], [{ budget: 6, perAttempt: 4, delay: 5, retries: 2 }]],
+  retryLifecycle: [[{ limit: 2, actions: [{ name: 'advance', value: 13 }, { name: 'release', value: true }, { name: 'reject' }, { name: 'reset' }] }]],
+  dataIdentity: [[{ mode: 'all', rows: [{ data: {}, skip: false }, { data: { role: undefined }, skip: false }] }]],
+  maskedExamples: [[['admin', 'guest']]],
+  outlineIdentity: [[['sam', 'sam']]],
+  exampleFiles: [[{ name: '界'.repeat(100), hook: true, unique: true }]],
   lateInjection: [
     [{ reset: false, retry: false, step: false, forced: false }],
     [{ reset: true, retry: false, step: true, forced: false }],
@@ -79,7 +90,7 @@ const examples = {
   hooks: [[{ name: 'before', retries: 1, failures: 1, queued: true }]],
 }
 
-const properties = { ...queue, ...lifecycle, ...pool, ...shell, ...effects, ...steps, ...interruption }
+const properties = { ...queue, ...lifecycle, ...pool, ...shell, ...effects, ...steps, ...interruption, ...data, ...retryModels }
 const selected = process.argv[2]
 if (selected) assert(Object.hasOwn(properties, selected), 'Unknown property')
 for (const [name, [inputs, run]] of Object.entries(properties)) {

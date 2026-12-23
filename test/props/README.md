@@ -21,3 +21,21 @@ The step properties use core function steps with the real recorder and trace lis
 `listenerErrors` checks the dispatcher's reporting contract. Event dispatch is synchronous. A listener that returns a rejected promise is logged, even after it has unsubscribed. Work that must delay or fail a test belongs on the recorder chain.
 
 The interruption cases in `interruption.js` release timed-out work during recovery, reset queues during retries, and trace dynamically queued tasks through Mocha completion. Nested `within` and `session` cases use a lifecycle stub to measure cleanup order, listener counts, and asynchronous session shutdown. Run a single property with `npm run test:props -- lateInjection`, `dynamicQueue`, `scopes`, `retryBoundary`, or `afterCleanup`.
+
+The data properties check row identity through discovery, cloning, and result aggregation. They generate masked collisions, skipped examples, partial Gherkin titles, and Unicode artifact names. The CLI regression in `test/runner/data_identity_test.js` checks actual execution counts and JUnit output in sequential and worker modes.
+
+## Retry and timeout model
+
+`models/retry.js` defines the allowed commands and their effects on the reference state. Each case starts with a running attempt. A rejection or timeout moves it to waiting if a retry remains. The terminal states are passed, failed, timedOut and cancelled. The model keeps expired attempts so that a later command can settle them during a retry or after completion.
+
+| Command | Effect |
+| --- | --- |
+| `resolve` | Finish the current attempt successfully |
+| `reject` | Fail the current attempt |
+| `advance` | Advance virtual time across deadlines and retry delays |
+| `reset` | Start a clean queue and check that abandoned work cannot modify it |
+| `release` | Resolve or reject the oldest expired attempt |
+
+Run `npm run test:props -- retryLifecycle` to compare the recorder with this model after each command. The model uses a 10 ms attempt and a 3 ms retry delay. `retryBudget` varies these durations against a scenario deadline. `retryHookDeadline` holds a retry callback past that deadline. `retryPolicy` checks rule selection, callback counts and exhaustion. `timeoutPrecedence` checks hard, explicit and soft limits under a scenario cap.
+
+`retryReporting` feeds repeated attempts for colliding data rows through the retry and result listeners. Each row must retain exactly one final result.
