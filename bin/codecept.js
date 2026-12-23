@@ -197,6 +197,7 @@ program
   .option('--shuffle', 'Shuffle the order in which test files run')
   .option('--shard <index/total>', 'run only a fraction of tests (e.g., --shard 1/4)')
   .option('--last-failed', 'run only tests that failed in the previous run')
+  .option('-u, --update-snapshots', 'update visual and data snapshot baselines')
 
   // mocha options
   .option('--colors', 'force enabling of colors')
@@ -227,6 +228,7 @@ program
   .option('-g, --grep <pattern>', 'only run tests matching <pattern>')
   .option('-i, --invert', 'inverts --grep matches')
   .option('--last-failed', 'run only tests that failed in the previous run')
+  .option('-u, --update-snapshots', 'update visual and data snapshot baselines')
   .option('-o, --override [value]', 'override current config options')
   .option('--suites', 'parallel execution of suites not single tests')
   .option('--serial <pattern>', 'run tests matching <pattern> one by one after parallel workers finish')

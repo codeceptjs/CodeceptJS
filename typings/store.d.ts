@@ -7,6 +7,8 @@ declare const store: {
   workerMode: boolean
   /** Run with --debug */
   debugMode: boolean
+  /** Snapshot update mode set via CLI (--update-snapshots) */
+  updateSnapshots?: boolean | string
   /** Timeouts are enabled */
   timeouts: boolean
   /** Auto-retries of the plugin retryFailedStep are enabled, effects like tryTo disable them */

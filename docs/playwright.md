@@ -774,3 +774,184 @@ fs.writeFileSync('authState.json', JSON.stringify(state))
 const stateWithIDB = await I.grabStorageState({ indexedDB: true })
 fs.writeFileSync('authState-with-idb.json', JSON.stringify(stateWithIDB))
 ```
+
+## Visual Regression Snapshots
+
+Playwright's native visual comparison engine (`pixelmatch` and `ssim-cie94`, automatic frame stability checks, animation disabling, caret hiding, element masking, custom CSS injection, lossless `.webp`, and non-image text/binary snapshots) is built directly into the `Playwright` helper — no third-party visual plugin is required.
+
+It works identically across **standard BDD (`Feature` / `Scenario`)**, **Gherkin BDD (`*.feature` with `Scenario` and `Scenario Outline`)**, and **parallel `run-workers`**.
+
+### Page & Element Visual Snapshots
+
+Use `I.matchScreenshot()` for full/viewport page comparisons and `I.matchElementScreenshot()` for scoped elements:
+
+```js
+Feature('Homepage')
+
+Scenario('matches visual baselines', ({ I }) => {
+  I.amOnPage('/')
+
+  // Auto-named baseline: <testFile>-snapshots/<feature>-<scenario>-1-<browser>-<platform>.png
+  I.matchScreenshot()
+
+  // Named PNG or lossless WebP with masking and custom CSS
+  I.matchScreenshot('landing.png', {
+    fullPage: true,
+    maxDiffPixels: 100,
+    threshold: 0.2,
+    mask: ['.live-clock', { role: 'status' }],
+    maskColor: '#FF00FF',
+    stylePath: './screenshot.css',
+  })
+  I.matchScreenshot('landing.webp')
+
+  // Element screenshot (supports any CodeceptJS locator, within(), iframes, or Playwright Locator)
+  I.matchElementScreenshot('.hero', 'hero.png', { maxDiffPixelRatio: 0.01 })
+})
+```
+
+### Non-Image Snapshots
+
+Use `I.matchSnapshot()` to compare text, JSON, ARIA snapshots, or binary buffers using Playwright's native snapshot comparators:
+
+```js
+Scenario('matches text and ARIA snapshots', async ({ I }) => {
+  I.amOnPage('/')
+  const heading = await I.grabTextFrom('.hero__title')
+  I.matchSnapshot(heading, 'hero-title.txt')
+
+  const aria = await I.grabAriaSnapshot('.navigation')
+  I.matchSnapshot(aria, 'nav-aria.yml')
+})
+```
+
+### Generating & Updating Baselines
+
+On the first local run when a baseline does not exist yet, Playwright captures a stable screenshot, writes the baseline into `<testFile>-snapshots/`, and fails the run with `A snapshot doesn't exist at ..., writing actual.` so you can review and commit the baseline. Subsequent runs compare against it and pass.
+
+To generate or update baselines in a single pass, pass `-u` / `--update-snapshots` (or set `CODECEPT_UPDATE_SNAPSHOTS`):
+
+```sh
+# Generate or overwrite all baselines
+npx codeceptjs run -u
+npx codeceptjs run --update-snapshots
+
+# Works with Gherkin features and parallel workers
+npx codeceptjs run --features -u
+npx codeceptjs run-workers 4 -u
+
+# Granular update modes via environment variable
+CODECEPT_UPDATE_SNAPSHOTS=changed npx codeceptjs run
+CODECEPT_UPDATE_SNAPSHOTS=missing npx codeceptjs run
+```
+
+Supported `updateSnapshots` modes (precedence: per-call option → `-u`/`--update-snapshots` → `CODECEPT_UPDATE_SNAPSHOTS` → `snapshots.updateSnapshots` config → default):
+
+| Mode | Behavior |
+| :--- | :--- |
+| `default` | Local default. Writes missing baselines and fails the run once; fails on visual diffs. |
+| `none` | CI default (when `CI` is set). Never writes baselines; fails on missing baselines or diffs. |
+| `missing` | Writes missing baselines and passes; fails on diffs against existing baselines. |
+| `changed` | Writes missing baselines and updates baselines that exceed diff tolerance, passing. |
+| `all` | Writes missing baselines and updates every baseline whose bytes differ, passing. |
+
+### Using with Gherkin BDD
+
+`I.matchScreenshot()`, `I.matchElementScreenshot()`, and `I.matchSnapshot()` work directly inside Gherkin step definitions. Baselines are stored next to each `.feature` file in `<file>.feature-snapshots/`, and every `Scenario Outline` example row automatically receives a distinct baseline name (`...-example-1-...`, `...-example-2-...`).
+
+```gherkin
+# features/visual.feature
+Feature: Visual Regression
+
+  Scenario: Home page matches baseline
+    Given I open "/"
+    Then the page should match snapshot "home.png"
+    And the ".hero" element should match snapshot "hero.png"
+
+  Scenario Outline: Routes match unnamed baselines
+    Given I open "<route>"
+    Then the page should match its baseline snapshot
+
+    Examples:
+      | route    |
+      | /        |
+      | /pricing |
+```
+
+```js
+// step_definitions/steps.js
+const { I } = inject()
+
+Given('I open {string}', route => {
+  I.amOnPage(route)
+})
+
+Then('the page should match snapshot {string}', name => {
+  I.matchScreenshot(name, { mask: ['.clock'] })
+})
+
+Then('the page should match its baseline snapshot', () => {
+  I.matchScreenshot({ mask: ['.clock'] })
+})
+
+Then('the {string} element should match snapshot {string}', (locator, name) => {
+  I.matchElementScreenshot(locator, name)
+})
+```
+
+Run with:
+
+```sh
+npx codeceptjs run --features -u   # generate baselines
+npx codeceptjs run --features      # verify baselines
+```
+
+### Configuration Options
+
+Configure global defaults under `helpers.Playwright.snapshots` in `codecept.conf.js`. Any option can be overridden per call.
+
+```js
+helpers: {
+  Playwright: {
+    url: 'http://localhost:3000',
+    browser: 'chromium',
+    snapshots: {
+      // Optional: store all baselines in a central directory instead of colocated *-snapshots folders
+      dir: './snapshots',
+      // Optional: customize baseline file paths (Playwright snapshotPathTemplate tokens)
+      // pathTemplate: '{snapshotDir}/{testFileDir}/{testFileName}/{arg}{-projectName}{-platform}{ext}',
+      // Optional: override the browser segment in snapshot filenames
+      // projectName: 'desktop-chrome',
+      type: 'png',               // 'png' | 'webp'
+      animations: 'disabled',    // 'disabled' | 'allow'
+      caret: 'hide',             // 'hide' | 'initial'
+      scale: 'css',              // 'css' | 'device'
+      threshold: 0.2,            // 0..1 perceived color difference per pixel
+      maxDiffPixels: 0,          // acceptable differing pixel count
+      maxDiffPixelRatio: 0,      // acceptable differing pixel ratio (0..1)
+      comparator: 'pixelmatch',  // 'pixelmatch' | 'ssim-cie94'
+      stylePath: './screenshot.css', // string | string[] CSS file(s) applied during capture
+      mask: ['.live-clock'],     // CodeceptJS or Playwright locators masked on every capture
+      maskColor: '#FF00FF',
+      fullPage: false,
+      omitBackground: false,
+      timeout: 5000,
+    },
+  },
+}
+```
+
+Supported `pathTemplate` placeholders: `{snapshotDir}`, `{testDir}`, `{testFileDir}`, `{testFileName}`, `{testFilePath}`, `{testName}`, `{arg}`, `{projectName}`, `{-projectName}`, `{platform}`, `{-platform}`, `{snapshotSuffix}`, `{-snapshotSuffix}`, `{ext}`.
+
+### Failure Artifacts
+
+When a snapshot comparison fails, CodeceptJS saves diagnostic files under `<output>/snapshots/<testFile>/`:
+
+- `*-expected.<ext>` — baseline image/text
+- `*-actual.<ext>` — captured screenshot/value
+- `*-diff.<ext>` — visual pixel diff highlighting changed pixels
+- `*-previous.<ext>` — previous unstable frame (when the page never stabilized before timeout)
+
+All paths are attached to `test.artifacts` and printed in the failure summary.
+
+> **Tip**: Browser rendering differs across operating systems, fonts, and hardware. Generate and verify baselines in the same environment (for example, inside Docker or your CI container).

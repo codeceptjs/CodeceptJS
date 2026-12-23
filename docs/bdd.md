@@ -537,3 +537,55 @@ To run only tests without features use `--tests` option:
 ```
 npx codeceptjs run --tests
 ```
+
+## Visual Regression Snapshots (Playwright)
+
+When using the [Playwright](/playwright#visual-regression-snapshots) helper, you can call Playwright's native visual snapshot assertions (`I.matchScreenshot`, `I.matchElementScreenshot`, `I.matchSnapshot`) directly from your Gherkin step definitions:
+
+```gherkin
+Feature: Storefront Visuals
+
+  Scenario: Landing page matches visual baseline
+    Given I am on "/"
+    Then the page should match snapshot "landing.png"
+    And the ".hero" element should match snapshot "hero.png"
+
+  Scenario Outline: Key pages match baseline screenshots
+    Given I am on "<path>"
+    Then the page should match its baseline snapshot
+
+    Examples:
+      | path     |
+      | /        |
+      | /pricing |
+```
+
+```js
+// step_definitions/visual_steps.js
+const { I } = inject()
+
+Given('I am on {string}', path => {
+  I.amOnPage(path)
+})
+
+Then('the page should match snapshot {string}', name => {
+  I.matchScreenshot(name, { mask: ['.timestamp'] })
+})
+
+Then('the page should match its baseline snapshot', () => {
+  I.matchScreenshot({ mask: ['.timestamp'] })
+})
+
+Then('the {string} element should match snapshot {string}', (locator, name) => {
+  I.matchElementScreenshot(locator, name)
+})
+```
+
+Baselines are saved next to each feature file in `<name>.feature-snapshots/` (with distinct `example-1`, `example-2`, … suffixes for `Scenario Outline` rows). Generate or update baselines with `-u` / `--update-snapshots`:
+
+```sh
+npx codeceptjs run --features -u
+npx codeceptjs run-workers 2 --features -u
+```
+
+See [Visual Regression Snapshots](/playwright#visual-regression-snapshots) for full configuration options (`threshold`, `maxDiffPixels`, `mask`, `stylePath`, `.webp`, `pathTemplate`, and update modes).

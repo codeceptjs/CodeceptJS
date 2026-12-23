@@ -61,6 +61,15 @@ npx codeceptjs run --last-failed
 
 See [Last Failed](#last-failed) for details.
 
+Generate or update Playwright visual/data snapshot baselines
+
+```sh
+npx codeceptjs run -u
+npx codeceptjs run --update-snapshots
+```
+
+See [Update Snapshots](#update-snapshots) for details.
+
 Run single test in debug mode (see more in [debugging](#Debugging) section)
 
 ```sh
@@ -169,6 +178,9 @@ npx codeceptjs run-workers 4 --by pool --grep "@smoke"
 # Rerun only tests that failed in the previous run
 npx codeceptjs run-workers 3 --last-failed
 
+# Update Playwright visual/data snapshot baselines across parallel workers
+npx codeceptjs run-workers 3 -u
+
 # Run tests tagged @serial one by one after parallel workers finish
 npx codeceptjs run-workers 3 --serial "@serial"
 ```
@@ -203,6 +215,19 @@ Every `run` and `run-workers` writes a report to `result.json` in the output dir
 - If the report does not exist, the command fails with "No previous run found". If the last run had no failures, it prints "No failed tests in the last run" and exits with code 0.
 
 `--last-failed` is different from [run-rerun](#run-rerun), which repeats whole runs to detect flaky tests.
+
+## Update Snapshots
+
+Generates missing baselines and overwrites changed baselines for Playwright native snapshot assertions (`I.matchScreenshot`, `I.matchElementScreenshot`, `I.matchSnapshot`). Works with both `run` and `run-workers`, including Gherkin `--features` runs:
+
+```sh
+npx codeceptjs run -u
+npx codeceptjs run --update-snapshots
+npx codeceptjs run --features -u
+npx codeceptjs run-workers 3 -u
+```
+
+For finer-grained update modes (`changed`, `missing`, `none`, `all`), set `CODECEPT_UPDATE_SNAPSHOTS` or `helpers.Playwright.snapshots.updateSnapshots`. See [Visual Regression Snapshots](/playwright#visual-regression-snapshots).
 
 ## Run Rerun <Badge text="Since 3.3.6" type="warning"/>
 

@@ -89,6 +89,7 @@ Type: [object][8]
     those cookies are used instead and the configured `storageState` is ignored (no merge).
     May include session cookies, auth tokens, localStorage and (if captured with
     `grabStorageState({ indexedDB: true })`) IndexedDB data; treat as sensitive and do not commit.
+*   `snapshots` **[object][8]?** Default options for Playwright native visual and data snapshots (`matchScreenshot`, `matchElementScreenshot`, `matchSnapshot`). Supports `dir`, `pathTemplate`, `projectName`, `updateSnapshots` (`'default' | 'all' | 'changed' | 'missing' | 'none'`), `type` (`'png' | 'webp'`), `animations`, `caret`, `scale`, `threshold`, `maxDiffPixels`, `maxDiffPixelRatio`, `comparator`, `stylePath`, `mask`, `maskColor`, `fullPage`, `omitBackground`, `timeout`.
 
 ## handleRoleLocator
 
@@ -1603,6 +1604,63 @@ I.makeApiRequest('PATCH', )
 *   `options` **[object][8]** request options depending on method used
 
 Returns **[Promise][19]<[object][8]>** response
+
+### matchElementScreenshot
+
+Captures a stable screenshot of a specific element and compares it against a baseline image using Playwright's native visual snapshot engine.
+
+```js
+I.matchElementScreenshot('.hero');
+I.matchElementScreenshot('#checkout-card', 'checkout-card.png', { maxDiffPixels: 20 });
+I.matchElementScreenshot({ role: 'dialog' }, 'modal.png', { mask: ['.timestamp'] });
+```
+
+#### Parameters
+
+*   `locator` **([string][7] | [object][8])** element located by CSS|XPath|strict locator or Playwright Locator.
+*   `nameOrOptions` **([string][7] | [Array][23]<[string][7]> | [object][8])?** snapshot filename (`.png` or `.webp`), path segments, or options object.
+*   `options` **[object][8]?** Playwright visual comparison options (`fullPage`, `clip`, `mask`, `maskColor`, `animations`, `caret`, `scale`, `omitBackground`, `stylePath`, `threshold`, `maxDiffPixels`, `maxDiffPixelRatio`, `comparator`, `timeout`, `type`, `updateSnapshots`).
+
+Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
+
+### matchScreenshot
+
+Captures a stable screenshot of the current page and compares it against a baseline image using Playwright's native visual snapshot engine (`pixelmatch` / `ssim-cie94`, animation disabling, stability waiting, masking, and custom CSS `stylePath`).
+
+Works with both standard `Feature`/`Scenario` tests and Gherkin `.feature` BDD suites (including `Scenario Outline`). Run with `--update-snapshots` (`-u`) or `CODECEPT_UPDATE_SNAPSHOTS=all` to generate or update baselines.
+
+```js
+I.matchScreenshot();
+I.matchScreenshot('landing.png');
+I.matchScreenshot('landing.webp', { fullPage: true, maxDiffPixels: 100, mask: ['.timestamp'] });
+I.matchScreenshot({ threshold: 0.1, stylePath: './screenshot.css' });
+```
+
+#### Parameters
+
+*   `nameOrOptions` **([string][7] | [Array][23]<[string][7]> | [object][8])?** snapshot filename (`.png` or `.webp`), path segments, or options object.
+*   `options` **[object][8]?** Playwright visual comparison options (`fullPage`, `clip`, `mask`, `maskColor`, `animations`, `caret`, `scale`, `omitBackground`, `stylePath`, `threshold`, `maxDiffPixels`, `maxDiffPixelRatio`, `comparator`, `timeout`, `type`, `updateSnapshots`).
+
+Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
+
+### matchSnapshot
+
+Compares arbitrary text or binary data against a baseline snapshot file using Playwright's native snapshot comparators (matching `expect(value).toMatchSnapshot()`).
+
+```js
+const heading = await I.grabTextFrom('.hero__title');
+I.matchSnapshot(heading, 'hero.txt');
+const aria = await I.grabAriaSnapshot();
+I.matchSnapshot(aria, 'page-aria.yml');
+```
+
+#### Parameters
+
+*   `actual` **([string][7] | Buffer)** string or Buffer value to compare.
+*   `nameOrOptions` **([string][7] | [Array][23]<[string][7]> | [object][8])?** snapshot filename, path segments, or options object.
+*   `options` **[object][8]?** Playwright snapshot comparison options (`threshold`, `maxDiffPixels`, `maxDiffPixelRatio`, `comparator`, `updateSnapshots`).
+
+Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
 ### mockRoute
 
