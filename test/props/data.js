@@ -16,7 +16,11 @@ import { secret } from '../../lib/secret.js'
 import Result from '../../lib/result.js'
 import store from '../../lib/store.js'
 
-function discover(rows, name = 'login', mode = 'all') {
+function discover(...args) {
+  return distinguishExamples(registerRows(...args))
+}
+
+function registerRows(rows, name = 'login', mode = 'all') {
   const root = new Suite('')
   const context = {}
   const previous = store.scenarioOnly
@@ -103,10 +107,11 @@ export const dataIdentity = [
 export const maskedExamples = [
   fc.array(fc.string(), { minLength: 2, maxLength: 8 }),
   async values => {
-    const load = prefix => discover(values.map(value => ({ password: secret(prefix + value) })))
+    const register = prefix => registerRows(values.map(value => ({ password: secret(prefix + value) })))
+    const load = prefix => distinguishExamples(register(prefix))
     const tests = load('hidden-value')
     checkIdentity(tests, load('changed-value'), values.length)
-    const combined = [...tests, ...load('other-value')]
+    const combined = [...register('hidden-value'), ...register('other-value')]
     distinguishExamples(combined)
     distinguishExamples(combined)
     assert.deepEqual(
@@ -124,7 +129,7 @@ export const outlineIdentity = [
   async names => {
     const blocks = names.map((name, i) => `    Examples:\n      | user | role |\n      | ${name} | ${i} |`)
     const source = 'Feature: accounts\n  Scenario Outline: login <user> as <user>\n    Given <role>\n' + blocks.join('\n') + '\n'
-    const load = () => parseFeature(source, 'accounts.feature').tests
+    const load = () => distinguishExamples(parseFeature(source, 'accounts.feature').tests)
     const tests = load()
     checkIdentity(tests, load(), names.length)
     tests.forEach((test, i) => assert(test.title.startsWith(`login ${names[i]} as ${names[i]}`)))
