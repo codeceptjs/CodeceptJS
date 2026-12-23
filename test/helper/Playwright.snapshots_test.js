@@ -44,9 +44,10 @@ function findChromiumExecutable() {
 
 function runCodecept(args, cwd, envOverrides = {}) {
   return new Promise(resolve => {
-    const env = { ...process.env, ...envOverrides }
+    const env = { ...process.env }
     delete env.CI
     delete env.CODECEPT_UPDATE_SNAPSHOTS
+    Object.assign(env, envOverrides)
     execFile(process.execPath, [runner, ...args], { cwd, env, timeout: 60000 }, (err, stdout, stderr) => {
       resolve({ code: err ? err.code || 1 : 0, stdout, stderr })
     })
@@ -103,10 +104,10 @@ describe('Playwright Native Visual Snapshots (BDD + Gherkin + Workers)', functio
   let fixtureServer
   let tmpDir
 
-  before(async function () {
+  before(async () => {
     executablePath = findChromiumExecutable()
     if (executablePath === null) {
-      this.skip()
+      throw new Error('Playwright Chromium executable not found. Run `npx playwright install chromium` first.')
     }
     fixtureServer = await startFixtureServer()
   })
@@ -169,12 +170,17 @@ Scenario('captures page, element, masked, styled, webp, and text snapshots', asy
 `,
     )
 
-    // 1. First run without --update-snapshots creates baseline and fails (Playwright default behavior)
+    // 0. Under CI=true, missing baseline fails strictly without writing a golden file
+    const ciMissing = await runCodecept(['run', '--config', 'codecept.conf.js'], tmpDir, { CI: 'true' })
+    expect(ciMissing.code).to.equal(1)
+    expect(ciMissing.stdout).to.include("A snapshot doesn't exist")
+    const snapDir = path.join(tmpDir, 'tests', 'visual_test.js-snapshots')
+    expect(fs.existsSync(snapDir)).to.equal(false)
+
+    // 1. First local run without --update-snapshots creates baseline and fails (Playwright default behavior)
     const first = await runCodecept(['run', '--config', 'codecept.conf.js'], tmpDir)
     expect(first.code).to.equal(1)
     expect(first.stdout).to.include("A snapshot doesn't exist")
-
-    const snapDir = path.join(tmpDir, 'tests', 'visual_test.js-snapshots')
     expect(fs.existsSync(snapDir)).to.equal(true)
 
     // 2. Run with --update-snapshots (-u) generates all remaining baselines and passes
