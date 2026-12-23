@@ -13,6 +13,35 @@ describe('seeTraffic', () => {
     await assert.rejects(check(requests, { requestPostData: { missing: undefined } }), /key not found/)
   })
 
+  describe('query parameters', () => {
+    const checkQuery = (query, parameters) => check([{ url: `${url}?${query}` }], { parameters })
+
+    const cases = [
+      ['a value that contains =', 'token=abc==', { token: 'abc==' }],
+      ['a value that contains ?', 'next=/login?from=home', { next: '/login?from=home' }],
+      ['an encoded name', 'filter%5Bname%5D=bob', { 'filter[name]': 'bob' }],
+      ['a parameter without a value', 'debug&page=1', { debug: '', page: '1' }],
+      ['a value with a % that is not an escape', 'discount=100%&page=1', { discount: '100%', page: '1' }],
+      ['the last parameter before a fragment', 'page=1#top', { page: '1' }],
+      ['an encoded value', 'name=J%C3%BCrgen%20%26%20co', { name: 'Jürgen & co' }],
+    ]
+
+    for (const [name, query, parameters] of cases) {
+      it(`matches ${name}`, () => checkQuery(query, parameters))
+    }
+
+    it('fails when the part of a value after = differs', async () => {
+      await assert.rejects(checkQuery('token=abc=1', { token: 'abc=2' }), /query parameters did not match/)
+    })
+
+    it('does not find a parameter in a url without a query string', async () => {
+      await assert.rejects(check([{ url }], { parameters: { page: '1' } }), /page = "1" .*parameter not found in request/)
+      await assert.rejects(check([{ url: `${url}#/list?page=1` }], { parameters: { page: '1' } }), /page = "1" .*parameter not found in request/)
+    })
+
+    it('matches a url without a query string when no parameters are expected', () => check([{ url }]))
+  })
+
   it('requires query and body fields to match the same request', async () => {
     const options = { parameters: { page: '1' }, requestPostData: { id: 7 } }
     const wrongQuery = request({ id: 7 }, 2)
