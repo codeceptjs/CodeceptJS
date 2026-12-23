@@ -33,6 +33,13 @@ describe('seeTraffic', () => {
     it('fails when the part of a value after = differs', async () => {
       await assert.rejects(checkQuery('token=abc=1', { token: 'abc=2' }), /query parameters did not match/)
     })
+
+    it('does not find a parameter in a url without a query string', async () => {
+      await assert.rejects(check([{ url }], { parameters: { page: '1' } }), /page = "1" .*parameter not found in request/)
+      await assert.rejects(check([{ url: `${url}#/list?page=1` }], { parameters: { page: '1' } }), /page = "1" .*parameter not found in request/)
+    })
+
+    it('matches a url without a query string when no parameters are expected', () => check([{ url }]))
   })
 
   it('requires query and body fields to match the same request', async () => {
