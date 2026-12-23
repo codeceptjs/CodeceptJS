@@ -11,6 +11,7 @@ import FuncStep from '../../lib/step/func.js'
 import { injected, test as wrap, teardown } from '../../lib/mocha/asyncWrapper.js'
 import { TimeoutError } from '../../lib/timeout.js'
 import { createTest } from '../../lib/mocha/test.js'
+import { scopePlan } from './models/scopes.js'
 
 export const lateInjection = [
   fc.record({ reset: fc.boolean(), retry: fc.boolean(), step: fc.boolean(), forced: fc.boolean() }),
@@ -111,11 +112,13 @@ export const dynamicQueue = [
 
 export const scopes = [
   fc.record({
-    stack: fc.array(fc.constantFrom('within', 'a', 'b'), { minLength: 1, maxLength: 3 }),
+    stack: fc.array(fc.constantFrom('within', 'a', 'b', 'constructor', '__proto__'), { minLength: 1, maxLength: 3 }),
     failure: fc.constantFrom('none', 'throw', 'reject', 'queued'),
   }),
   async ({ stack, failure }) => {
     const trace = []
+    const plan = scopePlan(stack)
+    const started = []
     const stopped = []
     const error = new Error('scope')
     const baseline = [event.step.before, event.step.after, event.test.after].map(name => event.dispatcher.listenerCount(name))
@@ -128,7 +131,10 @@ export const scopes = [
           trace.push('-within')
         },
         _session: () => ({
-          start: name => name,
+          start: name => {
+            started.push(name)
+            return name
+          },
           loadVars: name => trace.push('+' + name),
           restoreVars: async () => {
             await turn()
@@ -157,7 +163,8 @@ export const scopes = [
       const result = await enter(0).catch(err => err)
       assert.equal(result, failure === 'none' ? undefined : error)
       assert.equal(recorder.getCurrentSessionId(), null)
-      assert.deepEqual(trace, [...stack.map(name => '+' + name), ...stack.toReversed().map(name => (name === 'within' ? '-within' : '-session'))])
+      assert.deepEqual(trace, plan.trace)
+      assert.deepEqual(started, plan.sessions)
     } finally {
       recorder.start()
       event.dispatcher.emit(event.test.after, {})
@@ -167,7 +174,7 @@ export const scopes = [
         stub.restore()
       }
     }
-    assert.deepEqual(stopped, [...new Set(stack.filter(name => name !== 'within'))])
+    assert.deepEqual(stopped, plan.sessions)
     assert.deepEqual(
       [event.step.before, event.step.after, event.test.after].map(name => event.dispatcher.listenerCount(name)),
       baseline,
@@ -267,5 +274,126 @@ export const retryBoundary = [
     assert.equal(recorder.retries.length, 1)
     assert.equal(await recorder.add('control', () => 42), 42)
     assert.equal(attempts, 1)
+  },
+]
+
+export const pageScopes = [
+  fc.record({ depth: fc.integer({ min: 1, max: 3 }), failure: fc.constantFrom('none', 'throw', 'reject', 'step'), outer: fc.boolean() }),
+  async ({ depth, failure, outer }) => {
+    const error = new Error('page')
+    const trace = []
+    const baseline = event.dispatcher.listenerCount(event.step.before)
+    const steps = []
+    const stub = sinon.stub(container, 'helpers').returns({
+      scope: {
+        _withinBegin: () => trace.push('+within'),
+        _withinEnd: () => trace.push('-within'),
+      },
+    })
+    const page = {
+      async visit(level) {
+        await turn()
+        if (level > 1) return container.support('propertyPage').visit(level - 1)
+        if (failure === 'throw') throw error
+        if (failure === 'reject') return Promise.reject(error)
+        const step = new FuncStep('leaf')
+        steps.push(step)
+        step.setCallable(() => {
+          if (failure === 'step') throw error
+        })
+        await step.addToRecorder([])
+      },
+      async open() {
+        return within('context', () => container.support('propertyPage').visit(depth))
+      },
+    }
+    await container.clear({}, { propertyPage: page })
+    try {
+      const proxy = container.support('propertyPage')
+      const task = outer ? proxy.open() : within('context', () => proxy.visit(depth))
+      assert.equal(await task.catch(err => err), failure === 'none' ? undefined : error)
+      assert.deepEqual(trace, ['+within', '-within'])
+      assert.equal(recorder.getCurrentSessionId(), null)
+      assert.equal(event.dispatcher.listenerCount(event.step.before), baseline)
+      if (steps.length) {
+        const chain = []
+        for (let parent = steps[0].metaStep; parent; parent = parent.metaStep) {
+          assert(chain.length < depth + 2)
+          chain.push(parent.actor)
+        }
+        assert.deepEqual(chain, [...Array(depth).fill('propertyPage'), 'Within', ...(outer ? ['propertyPage'] : [])])
+      }
+    } finally {
+      stub.restore()
+      delete container.supportObjects().propertyPage
+      await container.clear()
+    }
+  },
+]
+
+export const sessionLifecycle = [
+  fc.record({
+    names: fc.array(fc.constantFrom('alice', 'bob', 'constructor', '__proto__'), { minLength: 2, maxLength: 6 }),
+    failure: fc.constantFrom('none', 'body', 'restore', 'stop'),
+  }),
+  async ({ names, failure }) => {
+    const opened = []
+    const loaded = []
+    const closed = []
+    const restored = []
+    const error = new Error(failure)
+    const baseline = event.dispatcher.listenerCount(event.test.after)
+    const stub = sinon.stub(container, 'helpers').returns({
+      scope: {
+        _session() {
+          let name
+          return {
+            async start(id) {
+              name = id
+              opened.push(id)
+              return { id }
+            },
+            loadVars(vars) {
+              loaded.push(vars.id)
+            },
+            async restoreVars() {
+              await turn()
+              restored.push(name)
+              if (failure === 'restore' && restored.length === names.length) throw error
+            },
+            async stop(vars) {
+              await turn()
+              closed.push(vars.id)
+              if (failure === 'stop' && closed.length === 1) throw error
+            },
+          }
+        },
+      },
+    })
+    try {
+      for (const [i, name] of names.entries()) {
+        const task = session(name, async () => {
+          await turn()
+          if (failure === 'body' && i === names.length - 1) throw error
+        })
+        if (i === names.length - 1 && ['body', 'restore'].includes(failure)) await assert.rejects(task, e => e === error)
+        else await task
+        assert.equal(recorder.getCurrentSessionId(), null)
+      }
+      assert.deepEqual(opened, [...new Set(names)])
+      assert.deepEqual(loaded, names)
+      assert.deepEqual(restored, names)
+    } finally {
+      recorder.start()
+      event.dispatcher.emit(event.test.after, {})
+      try {
+        if (failure === 'stop') await assert.rejects(recorder.promise(), e => e === error)
+        else await recorder.promise()
+      } finally {
+        stub.restore()
+      }
+    }
+    assert.deepEqual(closed, opened)
+    assert.equal(event.dispatcher.listenerCount(event.test.after), baseline)
   },
 ]

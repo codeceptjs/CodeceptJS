@@ -39,3 +39,15 @@ The data properties check row identity through discovery, cloning, and result ag
 Run `npm run test:props -- retryLifecycle` to compare the recorder with this model after each command. The model uses a 10 ms attempt and a 3 ms retry delay. `retryBudget` varies these durations against a scenario deadline. `retryHookDeadline` holds a retry callback past that deadline. `retryPolicy` checks rule selection, callback counts and exhaustion. `timeoutPrecedence` checks hard, explicit and soft limits under a scenario cap.
 
 `retryReporting` feeds repeated attempts for colliding data rows through the retry and result listeners. Each row must retain exactly one final result.
+
+## State models and core boundaries
+
+| Model | Properties | Observable behavior |
+| --- | --- | --- |
+| `models/timeout.js` | `timeoutLifecycle`, with separate `timeoutHooks` checks | Two queued steps share one budget. The clock advances to just before, exactly at, or just after the deadline. Late work settles during the next scenario. |
+| `models/recorder.js` | `ordering`, `sessions` | Failures skip work until recovery. Explicit nesting preserves a same-name session, while restarting it replaces its queue. |
+| `models/scopes.js` | `scopes`, with separate `sessionLifecycle` and `pageScopes` checks | Nested scopes unwind in reverse order. Reused sessions start and stop once. Page-object steps retain their parents across awaits and failures. |
+
+`outlineExecution` runs parsed examples with tables and doc strings. `stepLoading` exercises step definition factories, registry changes and temporary globals. `bddPause` controls an external pause driver and observes BDD events on success and failure.
+
+`assertionReuse` checks both assertion directions and reuses the same instance to detect changes to earlier errors. `locatorChain` evaluates XPath on an in-memory XML document after every command and compares the selected nodes with an array filter.
