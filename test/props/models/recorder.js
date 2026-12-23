@@ -4,12 +4,21 @@ export function expectedQueue(commands) {
   const trace = []
   let failure
   for (const [id, command] of commands.entries()) {
-    if (command === 'recover') {
-      if (failure) trace.push(failure)
-      failure = undefined
-    } else if (!failure) {
-      trace.push(id)
-      if (command === 'throw' || command === 'reject') failure = 'failure ' + id
+    if (failure && command !== 'recover') continue
+    switch (command) {
+      case 'recover':
+        if (failure) trace.push(failure)
+        failure = undefined
+        break
+      case 'throw':
+      case 'reject':
+        trace.push(id)
+        failure = 'failure ' + id
+        break
+      case 'sync':
+      case 'async':
+        trace.push(id)
+        break
     }
   }
   if (failure) trace.push(failure)
@@ -19,9 +28,14 @@ export function expectedQueue(commands) {
 export const sessionCommands = ['a', 'b', 'c', 'nest', 'restore', 'reset']
 
 export function nextSessions(stack, command) {
-  if (command === 'reset') return []
-  if (command === 'restore') return stack.slice(0, -1)
-  if (command === 'nest') return [...stack, stack.at(-1) ?? 'a']
-  if (command === stack.at(-1)) return stack
-  return [...stack, command]
+  switch (command) {
+    case 'reset':
+      return []
+    case 'restore':
+      return stack.slice(0, -1)
+    case 'nest':
+      return [...stack, stack.at(-1) ?? 'a']
+    default:
+      return stack.at(-1) === command ? stack : [...stack, command]
+  }
 }

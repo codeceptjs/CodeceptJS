@@ -98,6 +98,39 @@ export const bddPause = [
   }),
 ]
 
+async function brokenDefinitions() {
+  global.Before(() => {})
+  await global.Given('partial', () => {})
+  throw new Error('load failed')
+}
+
+async function runLoadingCommand(command, index, expected) {
+  switch (command) {
+    case 'clear':
+      clearSteps()
+      expected.clear()
+      return
+    case 'fail':
+      await assert.rejects(loadGherkinStepsAsync([brokenDefinitions]), /load failed/)
+      return
+    default: {
+      const pattern = command + ' {int}'
+      const fn = value => [index, value]
+      await loadGherkinStepsAsync([() => global[command](pattern, fn)])
+      expected.set(pattern, index)
+    }
+  }
+}
+
+function checkDefinitions(expected, index) {
+  assert.equal(event.dispatcher.listenerCount(event.test.started), 0)
+  assert.deepEqual(Object.keys(getSteps()), [...expected.keys()])
+  for (const [name, id] of expected) {
+    const match = matchStep(name.replace('{int}', String(index)))
+    assert.deepEqual(match(...match.params), [id, index])
+  }
+}
+
 export const stepLoading = [
   fc.array(fc.constantFrom('Given', 'When', 'Then', 'And', 'clear', 'fail'), { minLength: 1, maxLength: 8 }),
   isolated(async commands => {
@@ -110,36 +143,9 @@ export const stepLoading = [
     const baseline = names.map(key => Object.getOwnPropertyDescriptor(global, key))
     try {
       for (const [i, command] of commands.entries()) {
-        const pattern = command + ' {int}'
-        if (command === 'clear') {
-          clearSteps()
-          expected.clear()
-        } else if (command === 'fail') {
-          await assert.rejects(
-            loadGherkinStepsAsync([
-              async () => {
-                global.Before(() => {})
-                await global.Given('partial', () => {})
-                throw new Error('load failed')
-              },
-            ]),
-            /load failed/,
-          )
-        } else {
-          const fn = value => [i, value]
-          await loadGherkinStepsAsync([() => global[command](pattern, fn)])
-          expected.set(pattern, i)
-        }
-        assert.deepEqual(
-          names.map(key => Object.getOwnPropertyDescriptor(global, key)),
-          baseline,
-        )
-        assert.equal(event.dispatcher.listenerCount(event.test.started), 0)
-        assert.deepEqual(Object.keys(getSteps()), [...expected.keys()])
-        for (const [name, id] of expected) {
-          const match = matchStep(name.replace('{int}', String(i)))
-          assert.deepEqual(match(...match.params), [id, i])
-        }
+        await runLoadingCommand(command, i, expected)
+        checkDefinitions(expected, i)
+        assert.deepEqual(names.map(key => Object.getOwnPropertyDescriptor(global, key)), baseline)
       }
     } finally {
       if (before) Object.defineProperty(global, 'Before', before)

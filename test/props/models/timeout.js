@@ -10,18 +10,24 @@ export function startStep(state, limit, retries = 0) {
 
 export function advance(state, ms) {
   const elapsed = state.elapsed + ms
-  if (elapsed < state.deadline) {
-    const waiting = elapsed % (state.duration + 2) >= state.duration
-    const phase = state.deadline === Infinity ? 'disabled' : waiting ? 'waiting' : 'running'
-    return { ...state, elapsed, phase }
+  if (elapsed >= state.deadline) {
+    const outcome = state.deadline === state.remaining ? 'TestTimeoutError' : 'StepTimeoutError'
+    return { ...state, phase: 'expired', outcome, elapsed: state.deadline }
   }
-  const outcome = state.deadline === state.remaining ? 'TestTimeoutError' : 'StepTimeoutError'
-  return { ...state, phase: 'expired', outcome, elapsed: state.deadline }
+  if (state.phase === 'disabled') return { ...state, elapsed }
+  const waiting = elapsed % (state.duration + 2) >= state.duration
+  return { ...state, elapsed, phase: waiting ? 'waiting' : 'running' }
 }
 
 export function settle(state, action) {
   if (state.phase === 'expired') return state
-  if (action === 'reset') return { ...state, phase: 'cancelled' }
-  const outcome = action === 'reject' ? 'Error' : 'passed'
-  return { phase: 'completed', outcome, remaining: state.remaining - state.elapsed }
+  switch (action) {
+    case 'reset':
+      return { ...state, phase: 'cancelled' }
+    case 'reject':
+    case 'resolve':
+      return { phase: 'completed', outcome: action === 'reject' ? 'Error' : 'passed', remaining: state.remaining - state.elapsed }
+    default:
+      throw new Error('Unknown action ' + action)
+  }
 }

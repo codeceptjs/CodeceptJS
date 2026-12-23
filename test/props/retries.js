@@ -34,6 +34,65 @@ const command = fc.oneof(
   fc.record({ name: fc.constantFrom('reject', 'resolve', 'reset') }),
 )
 
+function runRetryCommand(state, attempts, clock, name, value) {
+  const active = attempts.at(-1)
+  switch (name) {
+    case 'advance':
+      return clock.tickAsync(value)
+    case 'resolve':
+      active.resolve('passed')
+      break
+    case 'reject':
+      active.reject(new Error('failed'))
+      break
+    case 'release': {
+      const late = attempts[state.expired[0] - 1]
+      late.abandoned = true
+      if (value) late.reject(new Error('late'))
+      else late.resolve('late')
+      break
+    }
+    case 'reset':
+      recorder.start()
+      if (state.phase !== 'running') break
+      active.abandoned = true
+      active.reject(new Error('cancelled'))
+      break
+  }
+  return clock.tickAsync(0)
+}
+
+async function checkRetryState(state, outcomes, clock) {
+  switch (state.phase) {
+    case 'running':
+    case 'waiting':
+      assert.equal(clock.countTimers(), 1)
+      assert.deepEqual(outcomes, [])
+      return
+    case 'cancelled':
+      assert.equal(clock.countTimers(), 0)
+      assert.equal(outcomes.length, 1)
+      assert.equal(await recorder.add('probe', () => 42), 42)
+      return
+    default:
+      assert.equal(clock.countTimers(), 0)
+      assert.deepEqual(outcomes, [state.phase])
+  }
+}
+
+async function controlledAttempt(attempts, leaked) {
+  const pending = Promise.withResolvers()
+  attempts.push(pending)
+  try {
+    return await pending.promise
+  } finally {
+    if (pending.abandoned) {
+      recorder.retry(99)
+      recorder.add('late task', () => leaked.push('late'), true)
+    }
+  }
+}
+
 export const retryLifecycle = [
   fc.record({ limit: fc.nat(3), actions: fc.array(command, { minLength: 1, maxLength: 20 }) }),
   async ({ limit, actions }) => {
@@ -43,24 +102,7 @@ export const retryLifecycle = [
     const leaked = []
     const outcomes = []
     recorder.retry({ retries: limit, factor: 1, minTimeout: 3, maxTimeout: 3 })
-    const task = recorder.add(
-      'controlled',
-      async () => {
-        const pending = Promise.withResolvers()
-        attempts.push(pending)
-        try {
-          return await pending.promise
-        } finally {
-          if (pending.abandoned) {
-            recorder.retry(99)
-            recorder.add('late task', () => leaked.push('late'), true)
-          }
-        }
-      },
-      false,
-      true,
-      10,
-    )
+    const task = recorder.add('controlled', () => controlledAttempt(attempts, leaked), false, true, 10)
     const settled = task.then(
       value => outcomes.push(value),
       error => outcomes.push(error instanceof TimeoutError ? 'timedOut' : error.message),
@@ -69,33 +111,10 @@ export const retryLifecycle = [
     async function run({ name, value }) {
       const operation = commands[name]
       if (!operation.enabled(state)) return
-      const active = attempts.at(-1)
-      if (name === 'resolve') active.resolve('passed')
-      if (name === 'reject') active.reject(new Error('failed'))
-      if (name === 'release') {
-        const late = attempts[state.expired[0] - 1]
-        late.abandoned = true
-        if (value) late.reject(new Error('late'))
-        else late.resolve('late')
-      }
-      if (name === 'reset') {
-        recorder.start()
-        if (state.phase === 'running') {
-          active.abandoned = true
-          active.reject(new Error('cancelled'))
-        }
-      }
+      await runRetryCommand(state, attempts, clock, name, value)
       operation.apply(state, value)
-      await clock.tickAsync(name === 'advance' ? value : 0)
       assert.equal(attempts.length, state.attempt)
-      const pending = ['running', 'waiting'].includes(state.phase)
-      assert.equal(clock.countTimers(), Number(pending))
-      if (state.phase === 'cancelled') {
-        assert.equal(outcomes.length, 1)
-        assert.equal(await recorder.add('probe', () => 42), 42)
-      } else {
-        assert.deepEqual(outcomes, pending ? [] : [state.phase])
-      }
+      await checkRetryState(state, outcomes, clock)
       assert.equal(recorder.retries.length, 1)
       assert.deepEqual(leaked, [])
     }

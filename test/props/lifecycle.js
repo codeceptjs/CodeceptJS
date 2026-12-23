@@ -29,18 +29,26 @@ const scenario = fc.record({
   teardownFails: fc.boolean(),
 })
 
+function runScenarioStep(kind, id, completed, error) {
+  switch (kind) {
+    case 'fail':
+      throw error
+    case 'turn':
+      return turn().then(() => completed.push(id))
+    case 'microtask':
+      return Promise.resolve().then(() => completed.push(id))
+    case 'sync':
+      completed.push(id)
+  }
+}
+
 async function runScenario({ steps, mode, failure, position, teardownFails }) {
   const error = new Error('scenario')
   const completed = []
   const index = Math.min(position, steps.length)
   if (failure === 'step') steps = steps.toSpliced(index, 0, 'fail')
   function enqueue(kind, id) {
-    return recorder.add('step ' + id, () => {
-      if (kind === 'fail') throw error
-      if (kind === 'turn') return turn().then(() => completed.push(id))
-      if (kind === 'microtask') return Promise.resolve().then(() => completed.push(id))
-      completed.push(id)
-    })
+    return recorder.add('step ' + id, () => runScenarioStep(kind, id, completed, error))
   }
   function body() {
     steps.forEach(enqueue)

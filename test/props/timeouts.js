@@ -44,6 +44,35 @@ function isolated(check) {
   }
 }
 
+function settleAttempt(action, attempt) {
+  switch (action) {
+    case 'reset':
+      return recorder.start()
+    case 'reject':
+      return attempt.reject(new Error('step'))
+    case 'resolve':
+      return attempt.resolve()
+  }
+}
+
+async function advanceToBoundary(state, ms, clock, outcomes) {
+  await clock.tickAsync(ms)
+  const next = advance(state, ms)
+  if (next.phase !== 'waiting') return next
+  assert.deepEqual(outcomes, [])
+  assert.equal(clock.countTimers(), 1)
+  await clock.tickAsync(1)
+  return advance(next, 1)
+}
+
+function terminalEvents(state) {
+  if (state.phase === 'cancelled') return []
+  return [
+    ['second', state.outcome === 'passed' ? 'passed' : 'failed'],
+    ['second', 'finished'],
+  ]
+}
+
 export const timeoutLifecycle = [
   fc.record({
     spent: fc.integer({ min: 1, max: 20 }),
@@ -88,31 +117,16 @@ export const timeoutLifecycle = [
     ])
     state = startStep(state, limit, retries)
     const ms = (state.deadline === Infinity ? budget + 10 : state.deadline) + offset
-    state = advance(state, ms)
-    await clock.tickAsync(ms)
-    if (state.phase === 'waiting') {
-      assert.deepEqual(outcomes, [])
-      assert.equal(clock.countTimers(), 1)
-      state = advance(state, 1)
-      await clock.tickAsync(1)
-    }
+    state = await advanceToBoundary(state, ms, clock, outcomes)
     if (state.phase === 'expired') {
       assert.deepEqual(outcomes, [disabled ? 'TimeoutError' : state.outcome])
     } else {
       assert.deepEqual(outcomes, [])
-      if (action === 'reset') recorder.start()
-      else if (action === 'reject') attempts.at(-1).reject(new Error('step'))
-      else attempts.at(-1).resolve()
+      settleAttempt(action, attempts.at(-1))
     }
     state = settle(state, action)
     await clock.tickAsync(0)
-    const terminal =
-      state.phase === 'cancelled'
-        ? []
-        : [
-            ['second', state.outcome === 'passed' ? 'passed' : 'failed'],
-            ['second', 'finished'],
-          ]
+    const terminal = terminalEvents(state)
     assert.deepEqual(trace.slice(4), terminal)
     if (state.phase === 'completed') assert.deepEqual(outcomes, [state.outcome])
     store.timeouts = true

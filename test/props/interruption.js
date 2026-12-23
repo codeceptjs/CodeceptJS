@@ -110,6 +110,33 @@ export const dynamicQueue = [
   },
 ]
 
+async function closeSessions(stub, expectedError) {
+  try {
+    recorder.start()
+    event.dispatcher.emit(event.test.after, {})
+    if (expectedError) await assert.rejects(recorder.promise(), error => error === expectedError)
+    else await recorder.promise()
+  } finally {
+    stub.restore()
+  }
+}
+
+function scopeLeaf(failure, error) {
+  switch (failure) {
+    case 'throw':
+      throw error
+    case 'reject':
+      return Promise.reject(error)
+    case 'queued':
+      recorder.add('leaf', () => {
+        throw error
+      })
+      return
+    case 'none':
+      recorder.add('leaf', () => {})
+  }
+}
+
 export const scopes = [
   fc.record({
     stack: fc.array(fc.constantFrom('within', 'a', 'b', 'constructor', '__proto__'), { minLength: 1, maxLength: 3 }),
@@ -148,16 +175,10 @@ export const scopes = [
       },
     })
     function enter(i) {
-      if (i < stack.length) {
-        const name = stack[i]
-        const next = () => enter(i + 1)
-        return name === 'within' ? within('ctx', next) : session(name, next)
-      }
-      if (failure === 'throw') throw error
-      if (failure === 'reject') return Promise.reject(error)
-      recorder.add('leaf', () => {
-        if (failure === 'queued') throw error
-      })
+      if (i === stack.length) return scopeLeaf(failure, error)
+      const name = stack[i]
+      const next = () => enter(i + 1)
+      return name === 'within' ? within('ctx', next) : session(name, next)
     }
     try {
       const result = await enter(0).catch(err => err)
@@ -166,13 +187,7 @@ export const scopes = [
       assert.deepEqual(trace, plan.trace)
       assert.deepEqual(started, plan.sessions)
     } finally {
-      recorder.start()
-      event.dispatcher.emit(event.test.after, {})
-      try {
-        await recorder.promise()
-      } finally {
-        stub.restore()
-      }
+      await closeSessions(stub)
     }
     assert.deepEqual(stopped, plan.sessions)
     assert.deepEqual(
@@ -277,6 +292,39 @@ export const retryBoundary = [
   },
 ]
 
+function createPage(depth, failure, error, steps) {
+  return {
+    async visit(level) {
+      await turn()
+      if (level > 1) return container.support('propertyPage').visit(level - 1)
+      switch (failure) {
+        case 'throw':
+          throw error
+        case 'reject':
+          return Promise.reject(error)
+      }
+      const step = new FuncStep('leaf')
+      steps.push(step)
+      step.setCallable(() => {
+        if (failure === 'step') throw error
+      })
+      await step.addToRecorder([])
+    },
+    async open() {
+      return within('context', () => container.support('propertyPage').visit(depth))
+    },
+  }
+}
+
+function checkParents(step, depth, outer) {
+  const chain = []
+  for (let parent = step.metaStep; parent; parent = parent.metaStep) {
+    assert(chain.length < depth + 2)
+    chain.push(parent.actor)
+  }
+  assert.deepEqual(chain, [...Array(depth).fill('propertyPage'), 'Within', ...(outer ? ['propertyPage'] : [])])
+}
+
 export const pageScopes = [
   fc.record({ depth: fc.integer({ min: 1, max: 3 }), failure: fc.constantFrom('none', 'throw', 'reject', 'step'), outer: fc.boolean() }),
   async ({ depth, failure, outer }) => {
@@ -290,23 +338,7 @@ export const pageScopes = [
         _withinEnd: () => trace.push('-within'),
       },
     })
-    const page = {
-      async visit(level) {
-        await turn()
-        if (level > 1) return container.support('propertyPage').visit(level - 1)
-        if (failure === 'throw') throw error
-        if (failure === 'reject') return Promise.reject(error)
-        const step = new FuncStep('leaf')
-        steps.push(step)
-        step.setCallable(() => {
-          if (failure === 'step') throw error
-        })
-        await step.addToRecorder([])
-      },
-      async open() {
-        return within('context', () => container.support('propertyPage').visit(depth))
-      },
-    }
+    const page = createPage(depth, failure, error, steps)
     await container.clear({}, { propertyPage: page })
     try {
       const proxy = container.support('propertyPage')
@@ -315,14 +347,7 @@ export const pageScopes = [
       assert.deepEqual(trace, ['+within', '-within'])
       assert.equal(recorder.getCurrentSessionId(), null)
       assert.equal(event.dispatcher.listenerCount(event.step.before), baseline)
-      if (steps.length) {
-        const chain = []
-        for (let parent = steps[0].metaStep; parent; parent = parent.metaStep) {
-          assert(chain.length < depth + 2)
-          chain.push(parent.actor)
-        }
-        assert.deepEqual(chain, [...Array(depth).fill('propertyPage'), 'Within', ...(outer ? ['propertyPage'] : [])])
-      }
+      if (steps.length) checkParents(steps[0], depth, outer)
     } finally {
       stub.restore()
       delete container.supportObjects().propertyPage
@@ -330,6 +355,30 @@ export const pageScopes = [
     }
   },
 ]
+
+function createSession({ opened, loaded, restored, closed }, total, failure, error) {
+  let name
+  return {
+    async start(id) {
+      name = id
+      opened.push(id)
+      return { id }
+    },
+    loadVars(vars) {
+      loaded.push(vars.id)
+    },
+    async restoreVars() {
+      await turn()
+      restored.push(name)
+      if (failure === 'restore' && restored.length === total) throw error
+    },
+    async stop(vars) {
+      await turn()
+      closed.push(vars.id)
+      if (failure === 'stop' && closed.length === 1) throw error
+    },
+  }
+}
 
 export const sessionLifecycle = [
   fc.record({
@@ -343,33 +392,8 @@ export const sessionLifecycle = [
     const restored = []
     const error = new Error(failure)
     const baseline = event.dispatcher.listenerCount(event.test.after)
-    const stub = sinon.stub(container, 'helpers').returns({
-      scope: {
-        _session() {
-          let name
-          return {
-            async start(id) {
-              name = id
-              opened.push(id)
-              return { id }
-            },
-            loadVars(vars) {
-              loaded.push(vars.id)
-            },
-            async restoreVars() {
-              await turn()
-              restored.push(name)
-              if (failure === 'restore' && restored.length === names.length) throw error
-            },
-            async stop(vars) {
-              await turn()
-              closed.push(vars.id)
-              if (failure === 'stop' && closed.length === 1) throw error
-            },
-          }
-        },
-      },
-    })
+    const scope = { _session: () => createSession({ opened, loaded, restored, closed }, names.length, failure, error) }
+    const stub = sinon.stub(container, 'helpers').returns({ scope })
     try {
       for (const [i, name] of names.entries()) {
         const task = session(name, async () => {
@@ -384,14 +408,7 @@ export const sessionLifecycle = [
       assert.deepEqual(loaded, names)
       assert.deepEqual(restored, names)
     } finally {
-      recorder.start()
-      event.dispatcher.emit(event.test.after, {})
-      try {
-        if (failure === 'stop') await assert.rejects(recorder.promise(), e => e === error)
-        else await recorder.promise()
-      } finally {
-        stub.restore()
-      }
+      await closeSessions(stub, failure === 'stop' ? error : undefined)
     }
     assert.deepEqual(closed, opened)
     assert.equal(event.dispatcher.listenerCount(event.test.after), baseline)

@@ -18,15 +18,8 @@ export const commands = {
     apply(state, milliseconds) {
       while (milliseconds >= state.remaining) {
         milliseconds -= state.remaining
-        if (state.phase === 'waiting') {
-          state.phase = 'running'
-          state.attempt++
-          state.remaining = 10
-        } else {
-          state.expired.push(state.attempt)
-          fail(state, 'timedOut')
-          if (state.phase === 'timedOut') return
-        }
+        advancePhase(state)
+        if (state.phase === 'timedOut') return
       }
       state.remaining -= milliseconds
     },
@@ -41,6 +34,22 @@ export const commands = {
     enabled: state => state.expired.length > 0,
     apply: state => state.expired.shift(),
   },
+}
+
+function advancePhase(state) {
+  switch (state.phase) {
+    case 'waiting':
+      state.phase = 'running'
+      state.attempt++
+      state.remaining = 10
+      return
+    case 'running':
+      state.expired.push(state.attempt)
+      fail(state, 'timedOut')
+      return
+    default:
+      throw new Error('Cannot advance ' + state.phase)
+  }
 }
 
 function fail(state, outcome) {

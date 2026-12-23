@@ -4,44 +4,54 @@ import * as fc from 'fast-check'
 import sinon from 'sinon'
 import recorder from '../../lib/recorder.js'
 import { TimeoutError } from '../../lib/timeout.js'
+import { runTask } from './task.js'
 import { expectedQueue, nextSessions, taskCommands, sessionCommands } from './models/recorder.js'
+
+function enqueueTask(command, id, trace) {
+  if (command === 'recover') {
+    recorder.catchWithoutStop(error => trace.push(error.message))
+    return
+  }
+  const error = new Error('failure ' + id)
+  recorder.add(String(id), () => {
+    trace.push(id)
+    return runTask(command, error)
+  })
+}
 
 export const ordering = [
   fc.array(fc.constantFrom(...taskCommands), { minLength: 1, maxLength: 30 }),
   async commands => {
     const expected = expectedQueue(commands)
     const actual = []
-    commands.forEach((command, id) => {
-      if (command === 'recover') {
-        recorder.catchWithoutStop(error => actual.push(error.message))
-        return
-      }
-      const error = new Error('failure ' + id)
-      recorder.add(String(id), () => {
-        actual.push(id)
-        if (command === 'throw') throw error
-        if (command === 'reject') return Promise.reject(error)
-        if (command === 'async') return turn()
-      })
-    })
+    commands.forEach((command, id) => enqueueTask(command, id, actual))
     await recorder.catch(error => actual.push(error.message))
     assert.deepEqual(actual, expected.trace)
     assert.equal(recorder.isRunning(), expected.running)
   },
 ]
 
+function runSessionCommand(command) {
+  const current = recorder.getCurrentSessionId()
+  switch (command) {
+    case 'reset':
+      return recorder.reset()
+    case 'restore':
+      if (current) recorder.session.restore(current)
+      return
+    case 'nest':
+      return recorder.session.start(current ?? 'a', { nested: true })
+    default:
+      return recorder.session.start(command)
+  }
+}
+
 export const sessions = [
   fc.array(fc.constantFrom(...sessionCommands), { minLength: 1, maxLength: 25 }),
   async commands => {
     let stack = []
     for (const command of commands) {
-      const current = recorder.getCurrentSessionId()
-      if (command === 'reset') recorder.reset()
-      else if (command === 'restore') {
-        if (current) recorder.session.restore(current)
-      } else if (command === 'nest') recorder.session.start(current ?? 'a', { nested: true })
-      else recorder.session.start(command)
-
+      runSessionCommand(command)
       stack = nextSessions(stack, command)
       assert.equal(recorder.getCurrentSessionId(), stack.at(-1) ?? null)
       assert.equal(recorder.session.running, stack.length > 0)

@@ -12,10 +12,16 @@ function action(kind, fail, error) {
   const step = () => {
     if (fail) throw error
   }
-  if (kind === 'throw') return step()
-  if (kind === 'reject') return turn().then(step)
-  const task = recorder.add('inner', step)
-  if (kind === 'awaited') return task
+  switch (kind) {
+    case 'throw':
+      return step()
+    case 'reject':
+      return turn().then(step)
+    case 'awaited':
+      return recorder.add('inner', step)
+    case 'queued':
+      recorder.add('inner', step)
+  }
 }
 
 export const effects = [
