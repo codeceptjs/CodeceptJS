@@ -13,6 +13,9 @@ import parseFeature from '../../lib/mocha/gherkin.js'
 import { cloneTest, serializeTest, testToFileName } from '../../lib/mocha/test.js'
 import { genTestId } from '../../lib/utils.js'
 import { secret } from '../../lib/secret.js'
+import container from '../../lib/container.js'
+import registerResults from '../../lib/listener/result.js'
+import sinon from 'sinon'
 import Result from '../../lib/result.js'
 import store from '../../lib/store.js'
 
@@ -195,5 +198,40 @@ export const rowSources = [
       calls,
       users.flatMap(user => [user, user]),
     )
+  },
+]
+
+export const retryReporting = [
+  fc.array(fc.record({ retries: fc.nat(4), failures: fc.nat(5) }), { minLength: 2, maxLength: 6 }),
+  async rows => {
+    const tests = discover(rows.map(() => ({})))
+    const result = new Result()
+    const previous = event.dispatcher
+    const stub = sinon.stub(container, 'result').returns(result)
+    event.dispatcher = new EventEmitter()
+    try {
+      enhanceRetries()
+      registerResults()
+      for (const [index, { retries, failures }] of rows.entries()) {
+        let test = tests[index]
+        for (let attempt = 0; attempt <= Math.min(retries, failures); attempt++) {
+          if (attempt) test = test.clone()
+          test.currentRetry(attempt)
+          event.emit(event.test.before, test)
+          test.state = attempt < failures ? 'failed' : 'passed'
+          event.emit(event.test[test.state], test)
+          assert.equal(result.tests.length, index + 1)
+          assert.equal(result.tests[index].uid, tests[index].uid)
+          assert.equal(result.tests[index].currentRetry(), attempt)
+        }
+      }
+      assert.deepEqual(
+        result.tests.map(t => t.state),
+        rows.map(row => (row.failures > row.retries ? 'failed' : 'passed')),
+      )
+    } finally {
+      stub.restore()
+      event.dispatcher = previous
+    }
   },
 ]

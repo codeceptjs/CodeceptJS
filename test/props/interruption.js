@@ -241,7 +241,11 @@ export const retryBoundary = [
       beforeRetry: async () => {
         retriesStarted++
         entered.resolve()
-        if (resetDuringRetry) await resume.promise
+        if (resetDuringRetry) {
+          await resume.promise
+          recorder.retry(99)
+          recorder.add('abandoned hook', () => attempts++, true)
+        }
       },
     })
     if (!resetDuringRetry) {
@@ -255,10 +259,13 @@ export const retryBoundary = [
     })
     await entered.promise
     recorder.start()
-    resume.resolve()
     await assert.rejects(abandoned, err => err === original)
+    resume.resolve()
+    await resume.promise
     assert.equal(attempts, 1)
     assert.equal(retriesStarted, 1)
+    assert.equal(recorder.retries.length, 1)
     assert.equal(await recorder.add('control', () => 42), 42)
+    assert.equal(attempts, 1)
   },
 ]
