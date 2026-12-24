@@ -270,7 +270,7 @@ The `with*` family filters elements positively; `without*` excludes; `and` / `an
 
 | Method | Purpose | Example |
 |--------|---------|---------|
-| `find(loc)` | Descendant lookup | `locate('table').find('td')` |
+| `find(loc)` | Descendant lookup | `locate('table').find('td')`, `locate('form').find('input, textarea')` |
 | `withAttr(obj)` | Match attributes | `locate('input').withAttr({ placeholder: 'Name' })` |
 | `withAttrContains(attr, str)` | Attr value contains substring | `locate('a').withAttrContains('href', 'google')` |
 | `withAttrStartsWith(attr, str)` | Attr value starts with | `locate('a').withAttrStartsWith('href', 'https://')` |

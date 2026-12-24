@@ -523,6 +523,39 @@ describe('Locator', () => {
       expect(nodes[0].getAttribute('id')).to.eql('submit')
     })
 
+    const ids = l => xpath.select(l.toXPath(), doc).map(node => node.getAttribute('id') || node.nodeName)
+
+    it('filters apply to each selector of a group', () => {
+      expect(ids(Locator.build('td, button').withText('Sign In'))).to.eql(['submit'])
+      expect(ids(Locator.build('td:nth-child(1), button').withText('Sign In'))).to.eql(['submit'])
+      expect(ids(Locator.build('//td | //button').withText('Sign In'))).to.eql(['submit'])
+      expect(ids(Locator.build('//td | //button').inside('#submit-element'))).to.eql(['submit'])
+    })
+
+    it('find: accepts a group of selectors', () => {
+      const wrapper = Locator.build('#submit-element, #remember-element')
+      expect(ids(wrapper.find('button, label'))).to.eql(['submit', 'label'])
+      expect(ids(wrapper.find('//button | //label'))).to.eql(['submit', 'label'])
+      expect(ids(wrapper.find(Locator.build('button').or('label')))).to.eql(['submit', 'label'])
+      expect(ids(wrapper.find('button, label').withText('Remember'))).to.eql(['label'])
+    })
+
+    it('withChild, withDescendant, inside, before and after: accept a group of selectors', () => {
+      const element = Locator.build('.form-element')
+      expect(ids(element.withChild('button, select'))).to.eql(['submit-element'])
+      expect(ids(element.withoutChild('button, select'))).to.eql(['remember-element'])
+      expect(ids(Locator.build('fieldset > div').withDescendant('button, label'))).to.eql(['submit-wrapper', 'remember-wrapper'])
+      expect(ids(Locator.build('fieldset > .form-wrapper').withoutDescendant('button:nth-child(1), select'))).to.eql(['remember-wrapper'])
+      expect(ids(Locator.build('button').inside('table, #submit-element'))).to.eql(['submit'])
+      expect(ids(Locator.build('.form-label').before('table, #submit-element'))).to.eql(['submit-label'])
+      expect(ids(element.after('table, #submit-label'))).to.eql(['submit-element'])
+    })
+
+    it('keeps `|` inside of a text or a predicate', () => {
+      expect(Locator.build('//a[text()="a | b"]').withText('b').toXPath()).to.eql(`//a[text()="a | b"][contains(., 'b')]`)
+      expect(Locator.build('//tr[td | th]').find('a').toXPath()).to.eql('//tr[td | th]//a')
+    })
+
     it('and: raw predicate combined with DSL filters', () => {
       const l = Locator.build('a').withClass('ps-menu-button').and('@title="Dashboard"')
       const nodes = xpath.select(l.toXPath(), doc)
@@ -612,6 +645,12 @@ describe('Locator', () => {
   it('should throw an error when xpath with round brackets is nested', () => {
     expect(() => {
       Locator.build('tr').find('(./td)[@id="id"]')
+    }).to.throw('round brackets')
+  })
+
+  it('should throw an error when a step follows the round brackets of a nested xpath', () => {
+    expect(() => {
+      Locator.build('tr').find('(//td | //th)/parent::node()')
     }).to.throw('round brackets')
   })
 
