@@ -1098,6 +1098,23 @@ I.installApp('/path/to/file.apk');
 
 Returns **[Promise][8]<void>** Appium: support only Android
 
+### longPress
+
+Performs a long press on an element.
+
+```js
+I.longPress('~contact');
+I.longPress('~contact', { duration: 3000 }); // hold for 3 seconds
+I.longPress('~contact', { x: 30, y: 10 }); // offset from the center of the element
+```
+
+#### Parameters
+
+*   `locator` **([string][5] | [object][6])**&#x20;
+*   `options` **[object][6]?** `duration` in ms (1500 by default), `x` and `y` offsets from the center of the element
+
+Returns **[Promise][8]<void>** Appium: support Android and iOS
+
 ### makeTouchAction
 
 The Touch Action API provides the basis of all gestures that can be
@@ -1141,6 +1158,21 @@ I.moveCursorTo('#submit', '.container');
 
 Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise through #recorder
 
+### openDeepLink
+
+Opens a deep link in the app.
+
+```js
+I.openDeepLink('myapp://profile/42', 'com.example.myapp');
+```
+
+#### Parameters
+
+*   `link` **[string][5]** deep link URL
+*   `appId` **[string][5]** package name (Android) or bundle id (iOS) of the app that opens the link
+
+Returns **[Promise][8]<void>** Appium: support Android and iOS
+
 ### openNotifications
 
 Open the notifications panel on the device.
@@ -1163,6 +1195,22 @@ I.performSwipe({ x: 300, y: 100 }, { x: 200, y: 100 });
 
 *   `from` **[object][6]**&#x20;
 *   `to` **[object][6]** Appium: support Android and iOS
+
+### pinch
+
+Performs a pinch gesture on an element to zoom out.
+
+```js
+I.pinch('~map');
+I.pinch('~map', { duration: 4000, scale: 0.9 });
+```
+
+#### Parameters
+
+*   `locator` **([string][5] | [object][6])**&#x20;
+*   `options` **[object][6]?** `duration` in ms from 500 to 10000 (1500 by default), `scale` from 0 to 1
+
+Returns **[Promise][8]<void>** Appium: support Android (UiAutomator2) and iOS (XCUITest)
 
 ### pullFile
 
@@ -2276,6 +2324,22 @@ I.waitForVisible('#popup');
 *   `sec` **[number][11]** (optional, `1` by default) time in seconds to wait 
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
+
+### zoom
+
+Performs a zoom gesture on an element to zoom in.
+
+```js
+I.zoom('~map');
+I.zoom('~map', { duration: 4000, scale: 0.9 });
+```
+
+#### Parameters
+
+*   `locator` **([string][5] | [object][6])**&#x20;
+*   `options` **[object][6]?** `duration` in ms from 500 to 10000 (1500 by default), `scale` from 0 to 1
+
+Returns **[Promise][8]<void>** Appium: support Android (UiAutomator2) and iOS (XCUITest)
 
 ### _isShadowLocator
 

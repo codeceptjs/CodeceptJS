@@ -204,6 +204,8 @@ However, mobile apps do not have URLs, Cookies, they have other features which m
 There are mobile-only methods like:
 
 * `swipeUp`, `swipeLeft`, ...
+* `longPress`, `pinch`, `zoom`
+* `openDeepLink` - opens a screen of the app by its URL
 * `hideDeviceKeyboard`,
 * `seeAppIsInstalled`, `installApp`, `removeApp`, `seeAppIsNotInstalled` - Android only
 
