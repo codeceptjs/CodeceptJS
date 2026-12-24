@@ -1,14 +1,50 @@
 import { expect } from 'chai'
+import fs from 'fs'
+import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { globSync } from 'glob'
 import { resolvePatterns } from '../../../lib/command/run-multiple.js'
+import { createChunks } from '../../../lib/command/run-multiple/chunk.js'
 import { createRuns } from '../../../lib/command/run-multiple/collection.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const testRoot = path.join(__dirname, '../../data/sandbox')
 
 describe('run-multiple command', () => {
+  describe('createChunks with grep', () => {
+    let dir
+
+    beforeEach(() => {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grep-'))
+    })
+
+    afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+    const grepped = (files, grep) => {
+      for (const file in files) fs.writeFileSync(path.join(dir, file), files[file])
+      const chunks = createChunks({ grep, chunks: list => [list] }, [`${dir.split(path.sep).join('/')}/*`])
+      return Object.keys(files).filter(file => JSON.stringify(chunks).includes(file))
+    }
+
+    it('should find the tags of feature files', () => {
+      const files = {
+        'cart.feature': 'Feature: Cart\n\n  @regression\n  Scenario: add\n    Given I shop\n',
+        'login.feature': 'Feature: Login\n\n  Scenario: log in\n    Given I shop\n',
+      }
+      expect(grepped(files, '@regression')).to.eql(['cart.feature'])
+    })
+
+    it('should find tags that are added with tag() and titles on their own line', () => {
+      const files = {
+        'cart_test.js': "Feature('Cart')\nScenario('add', () => {})\n  .tag('@regression')\n",
+        'pay_test.js': "Feature('Pay')\nScenario(\n  'pay @regression',\n  () => {},\n)\n",
+        'login_test.js': "Feature('Login')\nScenario('log in', () => {})\n",
+      }
+      expect(grepped(files, '@regression')).to.eql(['cart_test.js', 'pay_test.js'])
+    })
+  })
+
   describe('createRuns', () => {
     const select = (...selectedRuns) => {
       const config = {
