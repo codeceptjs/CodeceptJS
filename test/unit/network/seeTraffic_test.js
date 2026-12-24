@@ -27,6 +27,15 @@ describe('seeTraffic', () => {
       ['an encoded value', 'name=J%C3%BCrgen%20%26%20co', { name: 'Jürgen & co' }],
     ]
 
+    it('matches numbers and booleans', async () => {
+      await checkQuery('page=1&archived=false', { page: 1, archived: false })
+      await assert.rejects(checkQuery('page=1', { page: 2 }), /query parameters did not match/)
+    })
+
+    it('fails when the expected value is null', async () => {
+      await assert.rejects(checkQuery('page=1', { page: null }), /query parameters did not match/)
+    })
+
     for (const [name, query, parameters] of cases) {
       it(`matches ${name}`, () => checkQuery(query, parameters))
     }
