@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'url'
 import { mkdirp } from 'mkdirp'
 import inquirer from 'inquirer'
 import sinon from 'sinon'
-import { helper, pageObject, prompt } from '../../../lib/command/generate.js'
+import { heal, helper, pageObject, prompt } from '../../../lib/command/generate.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -137,4 +137,22 @@ describe('generate:pageobject and generate:helper commands', () => {
     await helper(dir)
     expect(fs.readFileSync(path.join(dir, 'helpers/mail/mail_helper.js'), 'utf8')).to.include('class Mail extends Helper')
   })
+})
+
+describe('generate:heal command', () => {
+  let dir
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(__dirname, '../../data/sandbox/heal-'))
+  })
+
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+  for (const extension of ['js', 'ts']) {
+    it(`should create recipes for a project with codecept.conf.${extension}`, async () => {
+      fs.writeFileSync(path.join(dir, `codecept.conf.${extension}`), '')
+      await heal(dir)
+      expect(fs.readdirSync(dir)).to.have.members([`codecept.conf.${extension}`, `heal.${extension}`])
+    })
+  }
 })

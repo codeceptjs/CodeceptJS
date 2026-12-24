@@ -2,6 +2,7 @@ import * as chai from 'chai';
 chai.should();
 import assert from 'assert';
 import { expect } from 'expect';
+import fs from 'fs';
 import path from 'path';
 import { exec } from 'child_process';
 import { fileURLToPath } from 'url';
@@ -115,6 +116,18 @@ describe('CodeceptJS Multiple Runner', function () {
       stdout.should.include('[1.default:chrome] print browser ')
       stdout.should.include('[2.default:firefox] print browser ')
       assert(!err)
+      done()
+    })
+  })
+
+  it('should pass reporter options to the runs', done => {
+    const report = path.join(codecept_dir, 'output', 'run-multiple-report.json')
+    fs.rmSync(report, { force: true })
+    exec(`${codecept_run}default:chrome --reporter json --reporter-options output=${report}`, err => {
+      assert(!err)
+      const { stats } = JSON.parse(fs.readFileSync(report, 'utf8'))
+      fs.rmSync(report)
+      expect(stats.passes).toBeGreaterThan(0)
       done()
     })
   })

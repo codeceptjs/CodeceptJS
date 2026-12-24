@@ -168,6 +168,24 @@ describe('JSONResponse', () => {
       expect(fn.toString()).to.include("assert('posts' in data)")
     })
 
+    it('should print a callback of one line and a callback used again', () => {
+      restHelper.options.onResponse({ data })
+      const oneLine = ({ assert, data }) => assert('posts' in data)
+      I.seeResponseValidByCallback(oneLine)
+      expect(oneLine.toString()).to.equal("({ assert, data }) => assert('posts' in data)")
+
+      const usedAgain = ({ assert, data }) => {
+        assert('posts' in data)
+      }
+      I.seeResponseValidByCallback(usedAgain)
+      I.seeResponseValidByCallback(usedAgain)
+      expect(usedAgain.toString()).to.include("assert('posts' in data)")
+
+      const schema = z => z.object({ user: z.object({ name: z.string() }) })
+      I.seeResponseMatchesJsonSchema(schema)
+      expect(schema.toString()).to.include('z.object')
+    })
+
     it('should check for json by zod schema', () => {
       restHelper.options.onResponse({ data })
       const schema = z.object({

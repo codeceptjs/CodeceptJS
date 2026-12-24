@@ -1121,7 +1121,8 @@ The Touch Action API provides the basis of all gestures that can be
 automated in Appium. At its core is the ability to chain together ad hoc
 individual actions, which will then be applied to an element in the
 application on the device.
-[See complete documentation][15]
+
+Supported actions: `tap`, `press`, `longPress`
 
 ```js
 I.makeTouchAction("~buttonStartWebviewCD", 'tap');
@@ -1280,7 +1281,7 @@ Perform a rotation gesture centered on the specified element.
 I.rotate(120, 120)
 ```
 
-See corresponding [webdriverio reference][16].
+See corresponding [webdriverio reference][15].
 
 #### Parameters
 
@@ -1420,7 +1421,7 @@ I.scrollIntoView('#submit', { behavior: "smooth", block: "center", inline: "cent
 #### Parameters
 
 *   `locator` **([string][5] | [object][6])** located by CSS|XPath|strict locator.
-*   `scrollIntoViewOptions` **(ScrollIntoViewOptions | [boolean][9])** either alignToTop=true|false or scrollIntoViewOptions. See [https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView][17].
+*   `scrollIntoViewOptions` **(ScrollIntoViewOptions | [boolean][9])** either alignToTop=true|false or scrollIntoViewOptions. See [https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView][16].
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorderSupported only for web testing
 
@@ -1821,7 +1822,7 @@ Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise thr
 ### sendDeviceKeyEvent
 
 Send a key event to the device.
-List of keys: [https://developer.android.com/reference/android/view/KeyEvent.html][18]
+List of keys: [https://developer.android.com/reference/android/view/KeyEvent.html][17]
 
 ```js
 I.sendDeviceKeyEvent(3);
@@ -1837,7 +1838,7 @@ Returns **[Promise][8]<void>** Appium: support only Android
 
 Set immediate value in app.
 
-See corresponding [webdriverio reference][19].
+See corresponding [webdriverio reference][18].
 
 #### Parameters
 
@@ -1862,7 +1863,7 @@ I.setNetworkConnection(4) // airplane mode off, wifi off, data on
 I.setNetworkConnection(6) // airplane mode off, wifi on, data on
 ```
 
-See corresponding [webdriverio reference][20].
+See corresponding [webdriverio reference][19].
 
 Appium: support only Android
 
@@ -1950,7 +1951,7 @@ let locator = "#io.selendroid.testapp:id/LinearLayout1";
 I.swipe(locator, 800, 1200, 1000);
 ```
 
-[See complete reference][21]
+[See complete reference][20]
 
 #### Parameters
 
@@ -2161,6 +2162,8 @@ Returns **[Promise][8]<void>**&#x20;
 Performs a specific touch action.
 The action object need to contain the action name, x/y coordinates
 
+Supported actions: `tap`, `press`, `longPress`, `moveTo`, `wait`, `release`
+
 ```js
 I.touchPerform([{
     action: 'press',
@@ -2173,7 +2176,7 @@ I.touchPerform([{
 I.touchPerform([{
    action: 'tap',
    options: {
-       element: '1', // json web element was queried before
+       element: '1', // id of an element queried before
        x: 10,   // x offset
        y: 20,   // y offset
        count: 1 // number of touches
@@ -2191,7 +2194,7 @@ Appium: support Android and iOS
 
 Types out the given text into an active field.
 To slow down typing use a second parameter, to set interval between key presses.
-*Note:* Should be used when [`fillField`][22] is not an option.
+*Note:* Should be used when [`fillField`][21] is not an option.
 
 ```js
 // passing in a string
@@ -2238,12 +2241,12 @@ Returns **CodeceptJS.ElementStepPromise** automatically synchronized promise thr
 
 ### useWebDriverTo
 
-Use [webdriverio][23] API inside a test.
+Use [webdriverio][22] API inside a test.
 
 First argument is a description of an action.
 Second argument is async function that gets this helper as parameter.
 
-{ [`browser`][23]) } object from WebDriver API is available.
+{ [`browser`][22]) } object from WebDriver API is available.
 
 ```js
 I.useWebDriverTo('open multiple windows', async ({ browser }) {
@@ -2255,7 +2258,7 @@ I.useWebDriverTo('open multiple windows', async ({ browser }) {
 #### Parameters
 
 *   `description` **[string][5]** used to show in logs.
-*   `fn` **[function][24]** async functuion that executed with WebDriver helper as argument
+*   `fn` **[function][23]** async functuion that executed with WebDriver helper as argument
 
 ### waitForElement
 
@@ -2453,22 +2456,20 @@ Smart Wait to locate an element
 
 [14]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array
 
-[15]: http://webdriver.io/api/mobile/touchAction.html
+[15]: http://webdriver.io/api/mobile/rotate.html
 
-[16]: http://webdriver.io/api/mobile/rotate.html
+[16]: https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView
 
-[17]: https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView
+[17]: https://developer.android.com/reference/android/view/KeyEvent.html
 
-[18]: https://developer.android.com/reference/android/view/KeyEvent.html
+[18]: http://webdriver.io/api/mobile/setImmediateValue.html
 
-[19]: http://webdriver.io/api/mobile/setImmediateValue.html
+[19]: https://webdriver.io/docs/api/chromium/#setnetworkconnection
 
-[20]: https://webdriver.io/docs/api/chromium/#setnetworkconnection
+[20]: http://webdriver.io/api/mobile/swipe.html
 
-[21]: http://webdriver.io/api/mobile/swipe.html
+[21]: #fillfield
 
-[22]: #fillfield
+[22]: https://webdriver.io/docs/api.html
 
-[23]: https://webdriver.io/docs/api.html
-
-[24]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Statements/function
+[23]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Statements/function
