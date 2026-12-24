@@ -105,6 +105,11 @@ describe('utils', () => {
     it('converts string to xpath literal', () => {
       expect(utils.xpathLocator.literal("can't find thing")).eql("concat('can',\"'\",'t find thing')")
     })
+
+    it('converts numbers and booleans to xpath literal', () => {
+      expect(utils.xpathLocator.literal(5)).eql("'5'")
+      expect(utils.xpathLocator.literal(false)).eql("'false'")
+    })
   })
 
   describe('#convertCssPropertiesToCamelCase', () => {
