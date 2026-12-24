@@ -27,7 +27,7 @@ Example:
        windowSize: "maximize",
        timeouts: {
          "script": 60000,
-         "page load": 10000
+         "pageLoad": 10000
        }
      }
    }
@@ -48,7 +48,7 @@ For example:
        windowSize: "maximize",
        timeouts: {
          "script": 60000,
-         "page load": 10000
+         "pageLoad": 10000
        }
      }
    }
@@ -564,6 +564,27 @@ I.useWebDriverTo('click all Save buttons', async (WebDriver) => {
 });
 ```
 
+### WebdriverIO 10
+
+CodeceptJS works with WebdriverIO 9 and 10. WebdriverIO 10 requires Node.js 22.23.4, 24.22.1, 26.12.1 or later.
+
+`I.*` commands behave the same on both versions, except `I.fillField()` on date and time inputs. WebdriverIO 9 types the value in the format of the browser locale, WebdriverIO 10 takes the format of the input:
+
+```js
+I.fillField('Birthday', '10/04/2026') // WebdriverIO 9, en-US browser
+I.fillField('Birthday', '2026-10-04') // WebdriverIO 10
+```
+
+Code which calls `browser` directly may need changes, because WebdriverIO 10 removed some of its commands. The most common ones:
+
+* `browser.switchFrame()` and `browser.switchWindow()` throw in WebDriver BiDi sessions, which are used by default. Use `I.switchTo()` and `I.switchToNextTab()`
+* `browser.executeAsync()`, `browser.uploadFile()` and `browser.isW3C` are removed
+* `browser.getCookies(['name'])` becomes `browser.getCookies({ name: 'name' })`
+
+See the [WebdriverIO migration guide](https://webdriver.io/docs/v10-migration) for the full list.
+
+`browser.$()` still returns the first match when several elements are found. Set `strictSelectors: true` in the helper config to make it throw, as WebdriverIO 10 does by default.
+
 ## Extending WebDriver
 
 CodeceptJS doesn't aim to embrace all possible functionality of WebDriver. At some points you may find that some actions do not exist, however it is easy to add one. You will need to use WebDriver API from [webdriver.io](https://webdriver.io) library.
@@ -590,8 +611,6 @@ export const config = {
 
 > ℹ  See [Custom Helper](/helpers) guide to see more examples.
 
-While implementing custom actions using WebDriver API please note that, there is two versions of protocol: WebDriver and JSON Wire. Depending on a browser version one of those protocols can be used. We can't know for sure which protocol is going to used, so we will need to implement an action using both APIs.
-
 ```js
 const Helper = codeceptjs.helper;
 
@@ -603,19 +622,16 @@ class Web extends Helper {
     const browser = this.helpers.WebDriver.browser;
     await this.helpers.WebDriver.moveCursorTo(el);
 
-    if (browser.isW3C) {
-      // we use WebDriver protocol
-      return browser.performActions([
-        {"type": "pointerDown", "button": 0},
-        {"type": "pointerMove", "origin": "pointer", "duration": 1000, x, y },
-        {"type": "pointerUp", "button": 0}
-      ]);
-    }
-
-    // we use JSON Wire protocol
-    await browser.buttonDown(0);
-    await browser.moveToElement(null, x, y);
-    await browser.buttonUp(0);
+    return browser.performActions([{
+      type: 'pointer',
+      id: 'mouse',
+      parameters: { pointerType: 'mouse' },
+      actions: [
+        { type: 'pointerDown', button: 0 },
+        { type: 'pointerMove', origin: 'pointer', duration: 1000, x, y },
+        { type: 'pointerUp', button: 0 },
+      ],
+    }]);
   }
 
   // method which restarts browser

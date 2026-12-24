@@ -103,8 +103,10 @@ To run mobile test you need either a device emulator (available with Android SDK
 CodeceptJS should be installed with webdriverio support:
 
 ```bash
-npm install codeceptjs webdriverio@8.6.3 --save
+npm install codeceptjs webdriverio --save
 ```
+
+> WebdriverIO 10 works only with Appium 3. Install `webdriverio@9` if you use Appium 2.
 
 ## Configuring
 

@@ -736,7 +736,7 @@ If your project depends on these directly, check for breakage:
 | `chokidar` | 4 | 5 |
 | `commander` | 11 | 14 |
 | `@faker-js/faker` | 9 | 10 |
-| `webdriverio` | 9.12 | 9.23 |
+| `webdriverio` | 9.12 | 9.23 or 10 |
 | `puppeteer` | 24.15 | 24.36 |
 | `electron` | 38 | 40 |
 | `typescript` | 5.8 | 5.9 |
