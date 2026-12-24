@@ -55,6 +55,7 @@ Options:
     *   **replay** — never send matching requests to the network
 *   `dir`: directory for cassettes, relative to the config file. Default: `./cassettes`.
 *   `liveAfter`: request after which the cassette is switched off for the rest of the test, see below.
+*   `on`: set to `fail` to record every test and keep only the cassettes of failed ones, see below.
 
 Without `match` in the config no test uses a cassette unless it sets its own.
 
@@ -91,6 +92,23 @@ showed (session, ids, records) has to exist there. `store.vcr.live` turns `true`
 
 A cassette is saved only when the test passes, so a failed run never leaves a partial cassette behind.
 
+#### Replay a failed run
+
+With `on=fail` every test runs against the network, and the traffic of a test is kept only when it fails:
+
+    npx codeceptjs run -p vcr:on=fail
+
+Recordings of failed tests are saved to `<output>/failed-cassettes`, apart from the cassettes in `dir`.
+Other runs and retries never read them. A recording is replayed only when both options are set on the command line:
+
+    npx codeceptjs run --grep "checkout" -p vcr:on=fail:mode=replay
+
+If the test fails again on replay but passes live, the recorded responses caused the failure.
+
+With `on=fail` the plugin ignores `dir`, `liveAfter`, and `mode` set in the config or in a scenario.
+Responses are replayed without their original delays, and a response that did not arrive before the test
+failed is not in the recording.
+
 #### Generated test data
 
 A replay must send the same requests as the recording. Tests that generate random names, emails or ids
@@ -115,6 +133,7 @@ CLI examples:
 
     npx codeceptjs run -p vcr:mode=record
     npx codeceptjs run -p vcr:mode=replay
+    npx codeceptjs run -p vcr:on=fail
 
 ### Parameters
 

@@ -169,6 +169,80 @@ describe('vcr plugin', () => {
     })
   })
 
+  describe('on=fail', () => {
+    const request = { method: 'GET', url: 'http://h/api/users' }
+    const recordUsers = () => helper.calls.at(-1).cassette.record(request, { status: 200, headers: {}, body: '[]' })
+    const failedFile = () => path.join(tmpDir, 'output', 'failed-cassettes', 'Users_API', 'loads_users.har')
+    const commonFile = () => path.join(tmpDir, 'cassettes', 'Users_API', 'loads_users.har')
+    const used = () => helper.calls.filter(call => call.cassette)
+    let outputDirOriginal
+
+    const run = async (config, args, test = aTest(), options = {}) => {
+      detachAll()
+      vcr({ match: '**/api/**', ...config, _args: args })
+      await runTest(test, { during: recordUsers, ...options })
+      return used().at(-1)
+    }
+
+    beforeEach(() => {
+      outputDirOriginal = store.outputDir
+      store.outputDir = path.join(tmpDir, 'output')
+    })
+
+    afterEach(() => {
+      store.outputDir = outputDirOriginal
+    })
+
+    it('keeps the cassette of a failed test in the output dir and adds it to artifacts', async () => {
+      const test = aTest()
+      await run({}, ['on=fail'], test, { fail: true })
+      expect(JSON.parse(fs.readFileSync(failedFile(), 'utf8')).log.entries).to.have.length(1)
+      expect(fs.existsSync(commonFile())).to.be.false
+      expect(test.artifacts.cassette).to.equal(failedFile())
+    })
+
+    it('saves nothing when the test passes', async () => {
+      await run({}, ['on=fail'])
+      expect(fs.existsSync(failedFile())).to.be.false
+      expect(fs.existsSync(commonFile())).to.be.false
+    })
+
+    it('is not replayed by retries and by runs without on=fail and mode=replay', async () => {
+      await run({}, ['on=fail'], aTest(), { fail: true })
+      expect((await run({}, ['on=fail'])).mode).to.equal('record')
+      const replay = await run({}, ['mode=replay'], aTest(), { during: undefined })
+      expect(replay.cassette.entries).to.be.empty
+      const auto = await run({}, [])
+      expect(auto.mode).to.equal('record')
+      expect(auto.cassette.file).to.equal(commonFile())
+    })
+
+    it('is replayed with on=fail and mode=replay from the command line', async () => {
+      await run({}, ['on=fail'], aTest(), { fail: true })
+      const { mode, cassette } = await run({}, ['on=fail', 'mode=replay'], aTest(), { during: undefined })
+      expect(mode).to.equal('replay')
+      expect(cassette.find(request)).to.exist
+      expect(cassette.hint).to.include('vcr:on=fail')
+    })
+
+    it('records the whole test whatever mode and liveAfter are configured', async () => {
+      await run({}, [])
+      const test = { ...aTest(), opts: { vcr: { mode: 'replay', liveAfter: 'mutation' } } }
+      const { mode, cassette } = await run({ mode: 'replay' }, ['on=fail'], test, { fail: true })
+      expect(mode).to.equal('record')
+      expect(cassette.trigger).to.be.null
+      expect(cassette.entries).to.have.length(1)
+    })
+
+    it('rejects an unknown trigger', () => {
+      const error = sinon.stub(output, 'error')
+      const listeners = event.dispatcher.listenerCount(event.test.before)
+      vcr({ match: '**', on: 'step' })
+      expect(error.firstCall.args[0]).to.include('on="step"')
+      expect(event.dispatcher.listenerCount(event.test.before)).to.equal(listeners)
+    })
+  })
+
   describe('per-test options', () => {
     const withOpts = opts => ({ ...aTest(), opts })
 
