@@ -51,6 +51,17 @@ export const pauseDriver = [
   },
 ]
 
+function runPauseCommand(command, input, pending) {
+  switch (command) {
+    case 'interrupt':
+      return input.write('\x03')
+    case 'reject':
+      return pending.reject(new Error('command'))
+    case 'resolve':
+      return pending.resolve()
+  }
+}
+
 export const interrupt = [
   fc.record({
     commands: fc.array(fc.constantFrom('resolve', 'reject', 'interrupt'), { minLength: 1, maxLength: 6 }),
@@ -77,9 +88,7 @@ export const interrupt = [
         input.write('=> work()\n')
         await turn()
         assert.equal(started, i + 1)
-        if (command === 'interrupt') input.write('\x03')
-        if (command === 'reject') deferred[i].reject(new Error('command'))
-        if (command === 'resolve') deferred[i].resolve()
+        runPauseCommand(command, input, deferred[i])
         await turn()
         assert.equal(store.onPause, true)
       }

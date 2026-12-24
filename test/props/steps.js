@@ -11,6 +11,7 @@ import registerSteps from '../../lib/listener/steps.js'
 import registerStore from '../../lib/listener/store.js'
 import FuncStep from '../../lib/step/func.js'
 import StepConfig from '../../lib/step/config.js'
+import { runTask } from './task.js'
 
 // Keep process-wide plugin subscriptions intact while testing dispatcher cleanup.
 function isolated(check) {
@@ -92,9 +93,7 @@ export const stepTrace = [
       }
       enqueue(name, () => {
         calls.push([store.currentStep.title, store.stepOptions?.elementIndex])
-        if (kind === 'throw') throw error
-        if (kind === 'reject') return Promise.reject(error)
-        return kind === 'async' ? turn(i) : i
+        return runTask(kind, error, i)
       }, i + 1)
     })
     if (failed >= 0) await assert.rejects(recorder.promise(), err => err === error)

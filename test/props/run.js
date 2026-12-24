@@ -13,6 +13,10 @@ import * as steps from './steps.js'
 import * as interruption from './interruption.js'
 import * as data from './data.js'
 import * as retryModels from './retries.js'
+import * as timeouts from './timeouts.js'
+import * as gherkin from './gherkin.js'
+import * as assertions from './assertions.js'
+import * as locator from './locator.js'
 
 // Run serially in a dedicated process so Mocha can't consume rejection events.
 const { PBT_SEED, PBT_PATH, PBT_RUNS = '100' } = process.env
@@ -47,6 +51,15 @@ async function checked(run) {
 // Always replay the minimized failures, including in short smoke runs.
 const fastWorker = { delay: 0, crash: false, messages: 0 }
 const examples = {
+  sessions: [[['a', 'nest', 'restore', 'reset']]],
+  timeoutLifecycle: [[{ spent: 1, left: 2, limit: 0, disabled: false, offset: 0, action: 'resolve', retry: false, lateReject: true }]],
+  outlineExecution: [[['<role>', '$&', '東京']]],
+  stepLoading: [[['Given', 'fail', 'clear', 'When']]],
+  bddPause: [[{ reject: true, failAfter: false }], [{ reject: false, failAfter: true }]],
+  pageScopes: [[{ depth: 2, failure: 'step', outer: true }]],
+  sessionLifecycle: [[{ names: ['constructor', '__proto__', 'constructor'], failure: 'stop' }]],
+  assertionReuse: [[{ a: '', b: '', same: true, list: [], v: null }]],
+  locatorChain: [[{ items: ["a'b"], commands: [{ name: 'withClass', value: "a'b" }] }]],
   timeoutPrecedence: [[{ values: { stepTimeoutHard: 100, codeLimitTime: 500, stepTimeoutSoft: 900 }, order: ['stepTimeoutHard', 'codeLimitTime', 'stepTimeoutSoft'] }]],
   retryBudget: [[{ budget: 5, perAttempt: 2, delay: 1, retries: 1 }], [{ budget: 6, perAttempt: 4, delay: 5, retries: 2 }]],
   retryLifecycle: [[{ limit: 2, actions: [{ name: 'advance', value: 13 }, { name: 'release', value: true }, { name: 'reject' }, { name: 'reset' }] }]],
@@ -90,7 +103,7 @@ const examples = {
   hooks: [[{ name: 'before', retries: 1, failures: 1, queued: true }]],
 }
 
-const properties = { ...queue, ...lifecycle, ...pool, ...shell, ...effects, ...steps, ...interruption, ...data, ...retryModels }
+const properties = { ...queue, ...lifecycle, ...pool, ...shell, ...effects, ...steps, ...interruption, ...data, ...retryModels, ...timeouts, ...gherkin, ...assertions, ...locator }
 const selected = process.argv[2]
 if (selected) assert(Object.hasOwn(properties, selected), 'Unknown property')
 for (const [name, [inputs, run]] of Object.entries(properties)) {
