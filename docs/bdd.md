@@ -538,9 +538,9 @@ To run only tests without features use `--tests` option:
 npx codeceptjs run --tests
 ```
 
-## Visual Regression Snapshots (Playwright)
+## Visual Regression Snapshots
 
-When using the [Playwright](/playwright#visual-regression-snapshots) helper, you can call Playwright's native visual snapshot assertions (`I.matchScreenshot`, `I.matchElementScreenshot`, `I.matchSnapshot`) directly from your Gherkin step definitions:
+Enable the built-in [`snapshots`](/plugins/snapshots) plugin in `codecept.conf.js` (`plugins: { snapshots: { enabled: true } }`) to call `I.matchScreenshot`, `I.matchElementScreenshot`, and `I.matchSnapshot` directly from your Gherkin step definitions. It uses Playwright's native visual snapshot engine when Playwright is configured and CodeceptJS's built-in PNG comparator for Puppeteer, WebDriver, Appium, and CDPBrowser helpers:
 
 ```gherkin
 Feature: Storefront Visuals
@@ -581,11 +581,11 @@ Then('the {string} element should match snapshot {string}', (locator, name) => {
 })
 ```
 
-Baselines are saved next to each feature file in `<name>.feature-snapshots/` (with distinct `example-1`, `example-2`, … suffixes for `Scenario Outline` rows). Generate or update baselines with `-u` / `--update-snapshots`:
+Baselines are saved next to each feature file in `<name>.feature-snapshots/` (with distinct `example-1`, `example-2`, … suffixes for `Scenario Outline` rows). Generate or update baselines with `-p snapshots:update`:
 
 ```sh
-npx codeceptjs run --features -u
-npx codeceptjs run-workers 2 --features -u
+npx codeceptjs run --features -p snapshots:update
+npx codeceptjs run-workers 2 --features -p snapshots:update
 ```
 
-See [Visual Regression Snapshots](/playwright#visual-regression-snapshots) for full configuration options (`threshold`, `maxDiffPixels`, `mask`, `stylePath`, `.webp`, `pathTemplate`, and update modes).
+See the [`snapshots` plugin reference](/plugins/snapshots) for full configuration options (`threshold`, `maxDiffPixels`, `mask`, `stylePath`, `.webp`, `pathTemplate`, and update modes).

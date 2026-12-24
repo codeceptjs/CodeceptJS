@@ -97,7 +97,7 @@ function startFixtureServer() {
   })
 }
 
-describe('Playwright Native Visual Snapshots (BDD + Gherkin + Workers)', function () {
+describe('Snapshots Plugin with Playwright (BDD + Gherkin + Workers)', function () {
   this.timeout(90000)
 
   let executablePath
@@ -139,9 +139,12 @@ describe('Playwright Native Visual Snapshots (BDD + Gherkin + Workers)', functio
           show: false,
           windowSize: '400x300',
           chromium: chromiumOpts,
-          snapshots: {
-            timeout: 3000,
-          },
+        },
+      },
+      plugins: {
+        snapshots: {
+          enabled: true,
+          timeout: 3000,
         },
       },
       ...extra,
@@ -149,7 +152,7 @@ describe('Playwright Native Visual Snapshots (BDD + Gherkin + Workers)', functio
     fs.writeFileSync(path.join(dir, 'codecept.conf.js'), `export const config = ${JSON.stringify(configObj, null, 2)}\n`)
   }
 
-  it('supports non-Gherkin BDD visual snapshots, masking, stylePath, webp, text snapshots, diffs, and --update-snapshots', async () => {
+  it('supports non-Gherkin BDD visual snapshots, masking, stylePath, webp, text snapshots, diffs, and -p snapshots:update', async () => {
     fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true })
     fs.writeFileSync(path.join(tmpDir, 'hide-banner.css'), '.banner { visibility: hidden !important; }\n')
     writeConfig(tmpDir)
@@ -177,14 +180,14 @@ Scenario('captures page, element, masked, styled, webp, and text snapshots', asy
     const snapDir = path.join(tmpDir, 'tests', 'visual_test.js-snapshots')
     expect(fs.existsSync(snapDir)).to.equal(false)
 
-    // 1. First local run without --update-snapshots creates baseline and fails (Playwright default behavior)
+    // 1. First local run without -p snapshots:update creates baseline and fails (Playwright default behavior)
     const first = await runCodecept(['run', '--config', 'codecept.conf.js'], tmpDir)
     expect(first.code).to.equal(1)
     expect(first.stdout).to.include("A snapshot doesn't exist")
     expect(fs.existsSync(snapDir)).to.equal(true)
 
-    // 2. Run with --update-snapshots (-u) generates all remaining baselines and passes
-    const generate = await runCodecept(['run', '--config', 'codecept.conf.js', '-u'], tmpDir)
+    // 2. Run with -p snapshots:update generates all remaining baselines and passes
+    const generate = await runCodecept(['run', '--config', 'codecept.conf.js', '-p', 'snapshots:update'], tmpDir)
     expect(generate.code, generate.stdout + generate.stderr).to.equal(0)
 
     const generatedFiles = fs.readdirSync(snapDir).sort()
@@ -198,7 +201,7 @@ Scenario('captures page, element, masked, styled, webp, and text snapshots', asy
     const second = await runCodecept(['run', '--config', 'codecept.conf.js'], tmpDir)
     expect(second.code, second.stdout + second.stderr).to.equal(0)
 
-    // 4. Changing masked .clock text still passes on masked snapshots (check dedicated masked test)
+    // 4. Changing masked .clock text still passes on masked snapshots
     fs.writeFileSync(
       path.join(tmpDir, 'tests', 'visual_test.js'),
       `Feature('Visual Homepage')
@@ -213,7 +216,7 @@ Scenario('masked clock ignores dynamic text changes', ({ I }) => {
     const maskedRun = await runCodecept(['run', '--config', 'codecept.conf.js'], tmpDir)
     expect(maskedRun.code, maskedRun.stdout + maskedRun.stderr).to.equal(0)
 
-    // 5. Real visual regression fails with pixel diff count and writes -diff.png artifact
+    // 5. Real visual regression fails with pixel diff count and writes -diff/-actual/-expected artifacts
     fixtureServer.setState({ bg: '#ea4335' })
     const diffRun = await runCodecept(['run', '--config', 'codecept.conf.js'], tmpDir)
     expect(diffRun.code).to.equal(1)
@@ -225,8 +228,8 @@ Scenario('masked clock ignores dynamic text changes', ({ I }) => {
     expect(fs.existsSync(path.join(diffDir, `landing-chromium-${process.platform}-actual.png`))).to.equal(true)
     expect(fs.existsSync(path.join(diffDir, `landing-chromium-${process.platform}-expected.png`))).to.equal(true)
 
-    // 6. Updating with --update-snapshots overwrites baseline so next regular run passes
-    const updateRun = await runCodecept(['run', '--config', 'codecept.conf.js', '--update-snapshots'], tmpDir)
+    // 6. Updating with -p snapshots:update=changed overwrites baseline so next regular run passes
+    const updateRun = await runCodecept(['run', '--config', 'codecept.conf.js', '-p', 'snapshots:update=changed'], tmpDir)
     expect(updateRun.code, updateRun.stdout + updateRun.stderr).to.equal(0)
 
     const afterUpdate = await runCodecept(['run', '--config', 'codecept.conf.js'], tmpDir)
@@ -293,8 +296,8 @@ Then('the {string} text should match snapshot {string}', async (locator, name) =
 `,
     )
 
-    // 1. Generate all Gherkin baselines with -u
-    const gen = await runCodecept(['run', '--config', 'codecept.conf.js', '--features', '-u'], tmpDir)
+    // 1. Generate all Gherkin baselines with -p snapshots:update
+    const gen = await runCodecept(['run', '--config', 'codecept.conf.js', '--features', '-p', 'snapshots:update'], tmpDir)
     expect(gen.code, gen.stdout + gen.stderr).to.equal(0)
     expect(gen.stdout).to.include('3 passed')
 
@@ -303,7 +306,6 @@ Then('the {string} text should match snapshot {string}', async (locator, name) =
     expect(files).to.include(`gherkin-home-chromium-${process.platform}.png`)
     expect(files).to.include(`gherkin-hero-chromium-${process.platform}.png`)
     expect(files).to.include(`gherkin-title-chromium-${process.platform}.txt`)
-    // Two distinct baselines created for the two Scenario Outline examples
     expect(files.filter(f => f.includes('example-1-1-chromium-'))).to.have.lengthOf(1)
     expect(files.filter(f => f.includes('example-2-1-chromium-'))).to.have.lengthOf(1)
 
@@ -320,9 +322,10 @@ Then('the {string} text should match snapshot {string}', async (locator, name) =
     expect(fail.stdout).to.include('Screenshot comparison failed')
   })
 
-  it('propagates --update-snapshots to run-workers and verifies baselines in parallel', async () => {
+  it('propagates -p snapshots:update to run-workers and supports zero-config CLI activation', async () => {
     fs.mkdirSync(path.join(tmpDir, 'tests'), { recursive: true })
-    writeConfig(tmpDir)
+    // Omit plugins.snapshots from config to verify zero-config activation via -p snapshots:update
+    writeConfig(tmpDir, { plugins: {} })
 
     fs.writeFileSync(
       path.join(tmpDir, 'tests', 'home_test.js'),
@@ -343,11 +346,11 @@ Scenario('matches pricing snapshot', ({ I }) => {
 `,
     )
 
-    const gen = await runCodecept(['run-workers', '2', '--config', 'codecept.conf.js', '-u'], tmpDir)
+    const gen = await runCodecept(['run-workers', '2', '--config', 'codecept.conf.js', '-p', 'snapshots:update'], tmpDir)
     expect(gen.code, gen.stdout + gen.stderr).to.equal(0)
     expect(gen.stdout).to.include('2 passed')
 
-    const verify = await runCodecept(['run-workers', '2', '--config', 'codecept.conf.js'], tmpDir)
+    const verify = await runCodecept(['run-workers', '2', '--config', 'codecept.conf.js', '-p', 'snapshots'], tmpDir)
     expect(verify.code, verify.stdout + verify.stderr).to.equal(0)
     expect(verify.stdout).to.include('2 passed')
   })

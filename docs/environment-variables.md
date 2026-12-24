@@ -16,7 +16,7 @@ This page is a reference for every `process.env.*` switch CodeceptJS reads or se
 | `profile` | Test execution | _unset_ | Profile name forwarded from `--profile`; readable from config and helpers. |
 | `CI` | Test execution | _unset_ | Auto-set by every CI provider; enables CI-aware behavior. |
 | `DONT_FAIL_ON_EMPTY_RUN` | Test execution | _unset_ | When set, do not fail CI if zero tests were executed. |
-| `CODECEPT_UPDATE_SNAPSHOTS` | Test execution | _unset_ | Playwright visual/data snapshot update mode: `all`, `changed`, `missing`, `none`, or `default`. |
+| `CODECEPT_UPDATE_SNAPSHOTS` | Test execution | _unset_ | Visual/data snapshot update mode for the `snapshots` plugin: `all`, `changed`, `missing`, `none`, or `default`. |
 | `RUNS_WITH_WORKERS` | Workers | _unset_ | Set to `true` while running in workers; read by helpers/plugins to branch behavior. |
 | `CODECEPT_WORKER_TIMEOUT` | Workers | `5m` | Hung-worker watchdog timeout. Accepts [ms](https://github.com/vercel/ms) strings (`30s`, `2m`, `1h`). |
 | `CODECEPT_AUTO_EXIT_TIMEOUT` | Workers | `2000` | Time in ms allowed for helper cleanup before forced `process.exit`. Set to `0` to disable. |
@@ -46,7 +46,7 @@ A de-facto standard variable exported by every major CI provider (GitHub Actions
 
 - Extends the polling timeout for `submittedData()` to 60s (vs 2s locally).
 - Fails the run with exit code `1` if no tests were executed (see `DONT_FAIL_ON_EMPTY_RUN`).
-- Defaults Playwright visual/data snapshot updates to `none` (fails without writing missing baselines unless overridden by `--update-snapshots`, `CODECEPT_UPDATE_SNAPSHOTS`, or config).
+- Defaults `snapshots` plugin updates to `none` (fails without writing missing baselines unless overridden by `-p snapshots:update`, `CODECEPT_UPDATE_SNAPSHOTS`, or plugin config).
 
 You should not need to set this manually.
 
@@ -62,7 +62,7 @@ env:
 
 ### `CODECEPT_UPDATE_SNAPSHOTS`
 
-Controls how Playwright native snapshot assertions (`I.matchScreenshot`, `I.matchElementScreenshot`, `I.matchSnapshot`) handle missing or differing baselines. Accepts `all` (or `true`), `changed`, `missing`, `none` (or `false`), or `default`. Overridden by the CLI `-u` / `--update-snapshots` flag or per-step `updateSnapshots` option.
+Controls how the [`snapshots`](/plugins/snapshots) plugin assertions (`I.matchScreenshot`, `I.matchElementScreenshot`, `I.matchSnapshot`) handle missing or differing baselines. Accepts `all` (or `true`), `changed`, `missing`, `none` (or `false`), or `default`. Overridden by the CLI `-p snapshots:update[=mode]` plugin flag or per-step `updateSnapshots` option.
 
 ```sh
 CODECEPT_UPDATE_SNAPSHOTS=changed npx codeceptjs run

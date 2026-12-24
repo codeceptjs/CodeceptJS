@@ -777,9 +777,22 @@ fs.writeFileSync('authState-with-idb.json', JSON.stringify(stateWithIDB))
 
 ## Visual Regression Snapshots
 
-Playwright's native visual comparison engine (`pixelmatch` and `ssim-cie94`, automatic frame stability checks, animation disabling, caret hiding, element masking, custom CSS injection, lossless `.webp`, and non-image text/binary snapshots) is built directly into the `Playwright` helper — no third-party visual plugin is required.
+Enable the built-in [`snapshots`](/plugins/snapshots) plugin to use Playwright's native visual comparison engine (`pixelmatch` and `ssim-cie94`, automatic frame stability checks, animation disabling, caret hiding, element masking, custom CSS injection, lossless `.webp`, and non-image text/binary snapshots) with zero third-party visual plugins required.
 
-It works identically across **standard BDD (`Feature` / `Scenario`)**, **Gherkin BDD (`*.feature` with `Scenario` and `Scenario Outline`)**, and **parallel `run-workers`**.
+```js
+// codecept.conf.js
+plugins: {
+  snapshots: {
+    enabled: true,
+    // Optional defaults:
+    threshold: 0.2,
+    maxDiffPixels: 0,
+    animations: 'disabled',
+  },
+}
+```
+
+It works identically across **standard BDD (`Feature` / `Scenario`)**, **Gherkin BDD (`*.feature` with `Scenario` and `Scenario Outline`)**, and **parallel `run-workers`**. When used with other browser helpers (`Puppeteer`, `WebDriver`, `Appium`, `CDPBrowser`), the same plugin falls back automatically to CodeceptJS's built-in stability and PNG comparator.
 
 ### Page & Element Visual Snapshots
 
@@ -829,23 +842,26 @@ Scenario('matches text and ARIA snapshots', async ({ I }) => {
 
 On the first local run when a baseline does not exist yet, Playwright captures a stable screenshot, writes the baseline into `<testFile>-snapshots/`, and fails the run with `A snapshot doesn't exist at ..., writing actual.` so you can review and commit the baseline. Subsequent runs compare against it and pass.
 
-To generate or update baselines in a single pass, pass `-u` / `--update-snapshots` (or set `CODECEPT_UPDATE_SNAPSHOTS`):
+To generate or update baselines in a single pass, pass `-p snapshots:update` (or set `CODECEPT_UPDATE_SNAPSHOTS`):
 
 ```sh
 # Generate or overwrite all baselines
-npx codeceptjs run -u
-npx codeceptjs run --update-snapshots
+npx codeceptjs run -p snapshots:update
+npx codeceptjs run -p snapshots:update=all
+
+# Granular update modes
+npx codeceptjs run -p snapshots:update=changed
+npx codeceptjs run -p snapshots:update=missing
 
 # Works with Gherkin features and parallel workers
-npx codeceptjs run --features -u
-npx codeceptjs run-workers 4 -u
+npx codeceptjs run --features -p snapshots:update
+npx codeceptjs run-workers 4 -p snapshots:update
 
-# Granular update modes via environment variable
+# Or via environment variable
 CODECEPT_UPDATE_SNAPSHOTS=changed npx codeceptjs run
-CODECEPT_UPDATE_SNAPSHOTS=missing npx codeceptjs run
 ```
 
-Supported `updateSnapshots` modes (precedence: per-call option → `-u`/`--update-snapshots` → `CODECEPT_UPDATE_SNAPSHOTS` → `snapshots.updateSnapshots` config → default):
+Supported `updateSnapshots` modes (precedence: per-call option → `-p snapshots:update[=mode]` → `CODECEPT_UPDATE_SNAPSHOTS` → `plugins.snapshots.updateSnapshots` config → default):
 
 | Mode | Behavior |
 | :--- | :--- |
@@ -902,56 +918,14 @@ Then('the {string} element should match snapshot {string}', (locator, name) => {
 Run with:
 
 ```sh
-npx codeceptjs run --features -u   # generate baselines
-npx codeceptjs run --features      # verify baselines
+npx codeceptjs run --features -p snapshots:update   # generate baselines
+npx codeceptjs run --features                       # verify baselines
 ```
 
-### Configuration Options
+### Configuration & Failure Artifacts
 
-Configure global defaults under `helpers.Playwright.snapshots` in `codecept.conf.js`. Any option can be overridden per call.
+See the [`snapshots` plugin reference](/plugins/snapshots) for all configuration options (`dir`, `pathTemplate`, `projectName`, `type`, `threshold`, `maxDiffPixels`, `maxDiffPixelRatio`, `comparator`, `stylePath`, `mask`, `maskColor`, `fullPage`, `timeout`, `helper`).
 
-```js
-helpers: {
-  Playwright: {
-    url: 'http://localhost:3000',
-    browser: 'chromium',
-    snapshots: {
-      // Optional: store all baselines in a central directory instead of colocated *-snapshots folders
-      dir: './snapshots',
-      // Optional: customize baseline file paths (Playwright snapshotPathTemplate tokens)
-      // pathTemplate: '{snapshotDir}/{testFileDir}/{testFileName}/{arg}{-projectName}{-platform}{ext}',
-      // Optional: override the browser segment in snapshot filenames
-      // projectName: 'desktop-chrome',
-      type: 'png',               // 'png' | 'webp'
-      animations: 'disabled',    // 'disabled' | 'allow'
-      caret: 'hide',             // 'hide' | 'initial'
-      scale: 'css',              // 'css' | 'device'
-      threshold: 0.2,            // 0..1 perceived color difference per pixel
-      maxDiffPixels: 0,          // acceptable differing pixel count
-      maxDiffPixelRatio: 0,      // acceptable differing pixel ratio (0..1)
-      comparator: 'pixelmatch',  // 'pixelmatch' | 'ssim-cie94'
-      stylePath: './screenshot.css', // string | string[] CSS file(s) applied during capture
-      mask: ['.live-clock'],     // CodeceptJS or Playwright locators masked on every capture
-      maskColor: '#FF00FF',
-      fullPage: false,
-      omitBackground: false,
-      timeout: 5000,
-    },
-  },
-}
-```
-
-Supported `pathTemplate` placeholders: `{snapshotDir}`, `{testDir}`, `{testFileDir}`, `{testFileName}`, `{testFilePath}`, `{testName}`, `{arg}`, `{projectName}`, `{-projectName}`, `{platform}`, `{-platform}`, `{snapshotSuffix}`, `{-snapshotSuffix}`, `{ext}`.
-
-### Failure Artifacts
-
-When a snapshot comparison fails, CodeceptJS saves diagnostic files under `<output>/snapshots/<testFile>/`:
-
-- `*-expected.<ext>` — baseline image/text
-- `*-actual.<ext>` — captured screenshot/value
-- `*-diff.<ext>` — visual pixel diff highlighting changed pixels
-- `*-previous.<ext>` — previous unstable frame (when the page never stabilized before timeout)
-
-All paths are attached to `test.artifacts` and printed in the failure summary.
+When a snapshot comparison fails, diagnostic files (`*-expected.<ext>`, `*-actual.<ext>`, `*-diff.<ext>`, and `*-previous.<ext>` when unstable) are saved under `<output>/snapshots/<testFile>/`, attached to `test.artifacts`, and printed in the failure summary.
 
 > **Tip**: Browser rendering differs across operating systems, fonts, and hardware. Generate and verify baselines in the same environment (for example, inside Docker or your CI container).

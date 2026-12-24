@@ -89,6 +89,10 @@ Saves a screenshot when a test fails.
 
 Collects all pages visited while tests are running and saves them as a [sitemap][1] XML file.
 
+## [snapshots](/plugins/snapshots)
+
+Visual regression and data snapshot testing (`I.matchScreenshot`, `I.matchElementScreenshot`, `I.matchSnapshot`). Uses Playwright's native visual snapshot engine when Playwright is active and a built-in zero-dependency stability and PNG comparator for Puppeteer, WebDriver, Appium, and CDPBrowser helpers.
+
 ## [stepTimeout](/plugins/step-timeout)
 
 Set timeout for test steps globally.

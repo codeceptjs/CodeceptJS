@@ -61,15 +61,6 @@ npx codeceptjs run --last-failed
 
 See [Last Failed](#last-failed) for details.
 
-Generate or update Playwright visual/data snapshot baselines
-
-```sh
-npx codeceptjs run -u
-npx codeceptjs run --update-snapshots
-```
-
-See [Update Snapshots](#update-snapshots) for details.
-
 Run single test in debug mode (see more in [debugging](#Debugging) section)
 
 ```sh
@@ -136,6 +127,8 @@ npx codeceptjs run -p pause                              # pause on first failur
 npx codeceptjs run -p pause:on=step                      # pause before every step
 npx codeceptjs run -p pause:on=url:pattern=/checkout/*   # pause on URL match
 npx codeceptjs run -p "screenshot:on=step;slides=true"   # produce a step-by-step HTML report
+npx codeceptjs run -p snapshots:update                   # generate or update visual/data snapshot baselines
+npx codeceptjs run -p snapshots:update=changed           # update only snapshots whose diff exceeds tolerance
 ```
 
 ### Browser Control
@@ -178,8 +171,8 @@ npx codeceptjs run-workers 4 --by pool --grep "@smoke"
 # Rerun only tests that failed in the previous run
 npx codeceptjs run-workers 3 --last-failed
 
-# Update Playwright visual/data snapshot baselines across parallel workers
-npx codeceptjs run-workers 3 -u
+# Update visual/data snapshot baselines across parallel workers
+npx codeceptjs run-workers 3 -p snapshots:update
 
 # Run tests tagged @serial one by one after parallel workers finish
 npx codeceptjs run-workers 3 --serial "@serial"
@@ -218,16 +211,16 @@ Every `run` and `run-workers` writes a report to `result.json` in the output dir
 
 ## Update Snapshots
 
-Generates missing baselines and overwrites changed baselines for Playwright native snapshot assertions (`I.matchScreenshot`, `I.matchElementScreenshot`, `I.matchSnapshot`). Works with both `run` and `run-workers`, including Gherkin `--features` runs:
+Use the [`snapshots`](/plugins/snapshots) plugin with `-p snapshots:update` to generate missing baselines and overwrite changed baselines for `I.matchScreenshot`, `I.matchElementScreenshot`, and `I.matchSnapshot`. Works with both `run` and `run-workers`, including Gherkin `--features` runs:
 
 ```sh
-npx codeceptjs run -u
-npx codeceptjs run --update-snapshots
-npx codeceptjs run --features -u
-npx codeceptjs run-workers 3 -u
+npx codeceptjs run -p snapshots:update
+npx codeceptjs run -p snapshots:update=changed
+npx codeceptjs run --features -p snapshots:update
+npx codeceptjs run-workers 3 -p snapshots:update
 ```
 
-For finer-grained update modes (`changed`, `missing`, `none`, `all`), set `CODECEPT_UPDATE_SNAPSHOTS` or `helpers.Playwright.snapshots.updateSnapshots`. See [Visual Regression Snapshots](/playwright#visual-regression-snapshots).
+For environment-driven control, set `CODECEPT_UPDATE_SNAPSHOTS` (`all`, `changed`, `missing`, `none`, `default`). See the [`snapshots` plugin reference](/plugins/snapshots).
 
 ## Run Rerun <Badge text="Since 3.3.6" type="warning"/>
 
