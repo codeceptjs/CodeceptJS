@@ -51,6 +51,22 @@ describe('parser', () => {
       expect(getParams(({ locator, sec }, { first, second }) => {})).to.eql(['locator', 'sec', 'first', 'second'])
     })
 
+    // prettier-ignore
+    const fixturesDestructuredForms = [
+      ['a renamed arg', ({ locator, sec: seconds }) => {}],
+      ['a default value', ({ locator, sec = 1 }) => {}],
+      ['a renamed arg with a default value', ({ locator, sec: seconds = 1 }) => {}],
+      ['a nested pattern', ({ locator, sec: { value } }) => {}],
+      ['a quoted name', ({ locator, 'sec': seconds }) => {}],
+      ['a rest element', ({ locator, sec, ...rest }) => {}],
+    ]
+
+    fixturesDestructuredForms.forEach(([title, fn]) => {
+      it(`should get property names for destructured args with ${title}`, () => {
+        expect(getParams(fn)).to.eql(['locator', 'sec'])
+      })
+    })
+
     it('should get params for class method with destructured args', () => {
       expect(getParams(obj.method5)).to.eql(['locator', 'sec'])
     })
