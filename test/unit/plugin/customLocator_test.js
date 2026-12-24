@@ -54,6 +54,18 @@ describe('customLocator', () => {
     expect(l.simplify()).to.eql('[data-test=user]')
   })
 
+  it('quotes a value that is not a CSS identifier', () => {
+    customLocatorPlugin({
+      prefix: '$',
+      attribute: 'data-test',
+      strategy: 'css',
+    })
+    expect(new Locator('$123').simplify()).to.eql('[data-test="123"]')
+    expect(new Locator('$user.name').simplify()).to.eql('[data-test="user.name"]')
+    expect(new Locator('$user/1 > a').simplify()).to.eql('[data-test="user/1"] > a')
+    expect(new Locator('$user-1 > a').simplify()).to.eql('[data-test=user-1] > a')
+  })
+
   it('add a custom locator with array $ -> data-qa, data-qa-id', () => {
     customLocatorPlugin({
       prefix: '$',
