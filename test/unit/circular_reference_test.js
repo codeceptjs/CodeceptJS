@@ -31,6 +31,22 @@ describe('Circular Reference Handling', function () {
       expect(result).to.contain('Circular Reference')
     })
 
+    it('should keep an object that is used more than once', function () {
+      const address = { city: 'Kyiv' }
+      const order = { billing: address, shipping: address, history: [address, { address }] }
+
+      expect(JSON.parse(safeStringify(order))).to.deep.equal(order)
+    })
+
+    it('should find a circular reference below an object that is used more than once', function () {
+      const node = { name: 'node' }
+      node.child = { node }
+
+      const parsed = JSON.parse(safeStringify({ first: node, second: node }))
+      const expected = { name: 'node', child: { node: '[Circular Reference to Object]' } }
+      expect(parsed).to.deep.equal({ first: expected, second: expected })
+    })
+
     it('should skip default problematic keys', function () {
       const obj = {
         name: 'test',
