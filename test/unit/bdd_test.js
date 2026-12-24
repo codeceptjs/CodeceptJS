@@ -90,6 +90,51 @@ describe('BDD', () => {
     expect(4).is.equal(matchStep('I see world')())
   })
 
+  it('should run the scenarios of a rule with its background', async () => {
+    const text = `
+      @shop
+      Feature: checkout
+
+      Scenario: outside of a rule
+        Given the shop is open
+
+      @discount
+      Rule: big orders get a discount
+        Background:
+          Given a discount of 10 percent
+
+        @fast
+        Scenario: order of 100
+          When I pay 90
+
+        Scenario Outline: order of <price>
+          When I pay <paid>
+
+          Examples:
+            | price | paid |
+            | 200   | 180  |
+
+      Rule: small orders
+        Scenario: order of 100
+          When I pay 100
+    `
+    const steps = []
+    await Given('the shop is open', () => steps.push('open'))
+    await Given('a discount of {int} percent', percent => steps.push(`discount ${percent}`))
+    await When('I pay {int}', price => steps.push(`pay ${price}`))
+    const suite = await run(text)
+
+    expect(suite.tests.map(test => test.title.trim())).to.eql([
+      'outside of a rule',
+      'big orders get a discount: order of 100 @discount @fast',
+      'big orders get a discount: order of 200  @discount',
+      'small orders: order of 100',
+    ])
+    expect(suite.tests.map(test => test.tags)).to.eql([['@shop'], ['@shop', '@discount', '@fast'], ['@shop', '@discount'], ['@shop']])
+    for (const test of suite.tests) await checkTestForErrors(test)
+    expect(steps).to.eql(['open', 'discount 10', 'pay 90', 'discount 10', 'pay 180', 'pay 100'])
+  })
+
   it('should fail on duplicate step definitions with option', async () => {
     Config.append({
       gherkin: {
