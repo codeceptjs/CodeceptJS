@@ -63,8 +63,10 @@ Puppeteer downloads a matching Chromium when it installs — nothing else to set
 W3C WebDriver — runs Chrome, Firefox, Edge, Safari, and remote or cloud grids.
 
 ```sh
-npm i webdriverio --save-dev
+npm i webdriverio@9 --save-dev
 ```
+
+WebdriverIO 10 is not supported yet: it removed commands that the helper uses to switch frames and tabs and to run async scripts.
 
 WebdriverIO 9 downloads and starts the matching driver automatically — no Selenium server, ChromeDriver, or GeckoDriver to install or run. Just set `browser` (`chrome`, `firefox`, `MicrosoftEdge`, `safari`) in `codecept.conf.js` — see the [WebDriver helper](/webdriver).
 
@@ -136,7 +138,7 @@ See [Alternative Browser Engines](/alternative-browsers) for running an existing
 Native iOS and Android testing. Appium speaks the WebDriver protocol, so CodeceptJS drives it through `webdriverio`:
 
 ```sh
-npm i webdriverio --save-dev
+npm i webdriverio@9 --save-dev
 npm i -g appium
 ```
 
