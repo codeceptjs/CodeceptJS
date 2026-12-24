@@ -51,6 +51,7 @@ Type: [object][19]
 *   `manualStart` **[boolean][32]?** do not start browser before a test, start it manually inside a helper with `this.helpers["WebDriver"]._startBrowser()`.
 *   `timeouts` **[object][19]?** [WebDriver timeouts][38] defined as hash.
 *   `highlightElement` **[boolean][32]?** highlight the interacting elements. Default: false. Note: only activate under verbose mode (--verbose).
+*   `strictSelectors` **[boolean][32]?** make `browser.$()` throw when it matches several elements. WebdriverIO 10 only.
 *   `logLevel` **[string][18]?** level of logging verbosity. Default: silent. Options: trace | debug | info | warn | error | silent. More info: [https://webdriver.io/docs/configuration/#loglevel][39]
 
 ## wrapError
@@ -76,7 +77,7 @@ Example:
        windowSize: "maximize",
        timeouts: {
          "script": 60000,
-         "page load": 10000
+         "pageLoad": 10000
        }
      }
    }

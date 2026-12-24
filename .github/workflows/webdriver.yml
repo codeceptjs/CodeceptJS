@@ -22,6 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
+    strategy:
+      fail-fast: false
+      matrix:
+        webdriverio: [9, 10]
+
     steps:
       - run: docker run -d --net=host --shm-size=2g selenium/standalone-chrome:4.35
       - name: Wait for Selenium to be ready
@@ -46,6 +51,7 @@ jobs:
       - name: npm install
         run: |
           npm i
+          npm i --no-save webdriverio@${{ matrix.webdriverio }}
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: true
           PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: true
