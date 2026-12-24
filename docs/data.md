@@ -484,6 +484,26 @@ npx codeceptjs run -p vcr:mode=replay
 Cassettes contain requests exactly as sent, including tokens and cookies. Record with a test account, and keep cassettes out of git unless you scrub them.
 :::
 
+### Replay a Failed Run
+
+A test that fails once in ten runs often got different data that one time. Record every test and keep the traffic of the failed ones:
+
+```
+npx codeceptjs run -p vcr:on=fail
+```
+
+Then run the failed test against the responses it received:
+
+```
+npx codeceptjs run --grep "checkout" -p vcr:on=fail:mode=replay
+```
+
+If it fails again on replay but passes live, the recorded responses caused the failure. If it passes on replay, look at timing or at the backend.
+
+- Recordings are saved to `<output>/failed-cassettes`, apart from `./cassettes`. Other runs and retries never read them: a failed run is replayed only with both `on=fail` and `mode=replay` on the command line.
+- Responses are replayed without their original delays. A response that did not arrive before the test failed is not in the recording.
+- On CI, recordings are uploaded together with the output directory. They contain tokens and cookies, see the warning above.
+
 ### Generated Data
 
 A replay has to send the same requests as the recording. A test that makes up a random name on each run sends a different request body, and then looks on the page for a name the recording does not contain.
