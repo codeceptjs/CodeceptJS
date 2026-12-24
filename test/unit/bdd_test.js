@@ -133,6 +133,29 @@ describe('BDD', () => {
     })
   })
 
+  for (const keyword of ['Scenario Outline', 'Scenario Template', 'Scenario', 'Example']) {
+    it(`should run a ${keyword} for each of its examples`, async () => {
+      const text = `
+        Feature: checkout
+
+        ${keyword}: order for <price>
+          When I pay <price>
+
+          Examples:
+            | price |
+            | 10    |
+            | 20    |
+      `
+      const prices = []
+      await When('I pay {int}', price => prices.push(price))
+      const suite = await run(text)
+
+      expect(suite.tests.map(test => test.title.trim())).to.eql(['order for 10', 'order for 20'])
+      for (const test of suite.tests) await checkTestForErrors(test)
+      expect(prices).to.eql([10, 20])
+    })
+  }
+
   it('should allow failed steps', async () => {
     let sum = 0
     Given(/I have product with (\d+) price/, param => (sum += parseInt(param, 10)))
