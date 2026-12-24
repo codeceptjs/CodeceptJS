@@ -685,6 +685,37 @@ describe('Locator', () => {
     expect(nodes[0].firstChild.nextSibling.firstChild.data).to.eql('Authoring', l.toXPath())
   })
 
+  describe('nth-child formulas', () => {
+    const list = new DOMParser().parseFromString(`<ul>${[1, 2, 3, 4, 5, 6, 7].map(i => `<li class="item">${i}</li>`).join('')}</ul>`, 'text/xml')
+
+    const formulas = {
+      'li:nth-child(odd)': '1357',
+      'li:nth-child(even)': '246',
+      'li:nth-child(2n)': '246',
+      'li:nth-child(2n+1)': '1357',
+      'li:nth-child( 3n + 2 )': '25',
+      'li:nth-child(3n-1)': '25',
+      'li:nth-child(n)': '1234567',
+      'li:nth-child(n+5)': '567',
+      'li:nth-child(-n+3)': '123',
+      'li:nth-child(-2n+5)': '135',
+      'li:nth-child(0n+4)': '4',
+      'li:nth-child(4)': '4',
+      'li:nth-last-child(odd)': '1357',
+      'li:nth-last-child(-n+2)': '67',
+      'li:not(:nth-child(odd))': '246',
+      '.item:nth-child(odd):nth-child(n+4)': '57',
+    }
+
+    for (const [css, expected] of Object.entries(formulas)) {
+      it(`should convert ${css}`, () => {
+        const l = Locator.build('ul').find(css)
+        const nodes = xpath.select(l.toXPath(), list)
+        expect(nodes.map(node => node.textContent).join('')).to.eql(expected, l.toXPath())
+      })
+    }
+  })
+
   it('should find element with last of type with text', () => {
     const l = Locator.build('.p-confirm-popup:last-of-type button').withText('delete')
     const nodes = xpath.select(l.toXPath(), doc)
