@@ -46,7 +46,7 @@ describe('factory files of data factories', () => {
 
   for (const [helper, create] of Object.entries({ ApiDataFactory: createWithApi, GraphQLDataFactory: createWithGraphQL })) {
     describe(helper, () => {
-      for (const file of ['./factories/user', './factories/user.js', 'factories/user', './factories/module', './factories/common.cjs', 'shared-factory']) {
+      for (const file of ['./factories/user', './factories/user.js', 'factories/user', './factories/module', './factories/common', './factories/common.cjs', 'shared-factory']) {
         it(`should load ${file}`, async () => {
           expect(await create(file)).to.eql({ name: 'john', age: 30 })
         })
