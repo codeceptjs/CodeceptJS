@@ -3,7 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { mkdirp } from 'mkdirp'
-import { prompt } from '../../../lib/command/generate.js'
+import { heal, prompt } from '../../../lib/command/generate.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -92,4 +92,22 @@ describe('generate:prompt command', () => {
     const content = fs.readFileSync(promptFile, 'utf8')
     expect(content).to.equal(customContent)
   })
+})
+
+describe('generate:heal command', () => {
+  let dir
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(__dirname, '../../data/sandbox/heal-'))
+  })
+
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+  for (const extension of ['js', 'ts']) {
+    it(`should create recipes for a project with codecept.conf.${extension}`, async () => {
+      fs.writeFileSync(path.join(dir, `codecept.conf.${extension}`), '')
+      await heal(dir)
+      expect(fs.readdirSync(dir)).to.have.members([`codecept.conf.${extension}`, `heal.${extension}`])
+    })
+  }
 })
