@@ -35,6 +35,13 @@ describe('HTML module', () => {
     })
   })
 
+  describe('#scanForErrorMessages', () => {
+    it('should leave out elements without text', () => {
+      const html = '<div class="alert"></div><p class="field\nerror"> Email is <b>required</b></p><span class="error"> </span>'
+      expect(scanForErrorMessages(html, ['error', 'alert'])).to.have.lengthOf(1)
+    })
+  })
+
   describe('#removeNonInteractiveElements', () => {
     it('should cut out all non-interactive elements from GitHub HTML', async () => {
       html = fs.readFileSync(path.join(__dirname, '../data/github.html'), 'utf8')

@@ -61,6 +61,14 @@ describe('Config', () => {
     expect(cfg.additionalValue).to.eql(true)
   })
 
+  for (const configPath of ['./test/data/mjs-config', './test/data/mjs-config/codecept.conf.mjs', './test/data/mjs-config/codecept.conf.js']) {
+    it(`should load a .mjs config from ${configPath}`, async () => {
+      const cfg = await config.load(configPath)
+
+      expect(cfg.name).to.equal('mjs-config-test')
+    })
+  }
+
   it('should load TypeScript config that imports other TypeScript files', async () => {
     const configPath = './test/data/typescript-config-imports/tests/api/codecept.conf.ts'
     const cfg = await config.load(configPath)

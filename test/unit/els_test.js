@@ -127,6 +127,28 @@ describe('els', function () {
     })
   })
 
+  describe('when no elements are found', () => {
+    for (const name of ['element', 'expectElement']) {
+      it(`${name} should fail with the locator and not call the function`, async () => {
+        helper.elements = []
+        let called = false
+        let error
+
+        await recorder.add(() => {})
+        await Promise.resolve(
+          els[name]('.missing', () => {
+            called = true
+            return true
+          }),
+        ).catch(err => (error = err))
+        await recorder.promise().catch(err => (error = error || err))
+
+        expect(called).to.equal(false)
+        expect(error.message).to.include('".missing" was not found')
+      })
+    }
+  })
+
   describe('#eachElement', () => {
     it('should execute function on each element', async () => {
       helper.elements = [{ id: 'el1' }, { id: 'el2' }, { id: 'el3' }]

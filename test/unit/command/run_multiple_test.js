@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url'
 import { globSync } from 'glob'
 import { resolvePatterns } from '../../../lib/command/run-multiple.js'
 import { createChunks } from '../../../lib/command/run-multiple/chunk.js'
+import { createRuns } from '../../../lib/command/run-multiple/collection.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const testRoot = path.join(__dirname, '../../data/sandbox')
@@ -28,6 +29,29 @@ describe('run-multiple command', () => {
 
       expect(names(chunk.tests)).to.eql(['cart_test.js', 'login.test.ts'])
       expect(names(chunk.gherkin.features)).to.eql(['pay.test.feature', 'search.feature'])
+    })
+  })
+
+  describe('createRuns', () => {
+    const select = (...selectedRuns) => {
+      const config = {
+        helpers: { FakeDriver: { browser: 'dummy' } },
+        multiple: {
+          default: { browsers: ['chrome', { browser: 'firefox' }, 'safari'] },
+          mobile: { browsers: ['android', 'chrome'] },
+        },
+      }
+      return createRuns(selectedRuns, config).map(run => `${run.getOriginalName()}:${run.getConfig().browser.browser}`)
+    }
+
+    it('should run each selected browser of a run', () => {
+      expect(select('default:chrome', 'default:safari')).to.eql(['default:chrome', 'default:safari'])
+      expect(select('default:firefox', 'mobile:chrome', 'default:chrome')).to.have.members(['default:chrome', 'default:firefox', 'mobile:chrome'])
+    })
+
+    it('should run all browsers of a run without a selected browser', () => {
+      expect(select('default', 'mobile:android')).to.eql(['default:chrome', 'default:firefox', 'default:safari', 'mobile:android'])
+      expect(select('all')).to.have.lengthOf(5)
     })
   })
 
