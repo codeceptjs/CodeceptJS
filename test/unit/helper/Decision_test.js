@@ -286,8 +286,19 @@ describe('Decision helper', () => {
       fetchImpl = answer([{ name: 'Blue shirt', qty: 'two' }])
       const err = await createExtractor().extract('items in the cart', cart).catch(e => e)
       expect(err).to.be.instanceOf(Error)
-      expect(err.message).to.include('did not match schema')
+      expect(err.message).to.include('does not match the schema')
+      expect(err.message).to.include('data.0.qty')
+      expect(err.message).to.include('"qty":"two"')
       expect(err.isTerminal).to.equal(true)
+    })
+
+    it('reports a failed connection as a retryable error', async () => {
+      fetchImpl = async () => {
+        throw new TypeError('fetch failed')
+      }
+      const err = await createExtractor().extract('items in the cart', cart).catch(e => e)
+      expect(err.message).to.include('request failed')
+      expect(err.isTerminal).to.be.undefined
     })
 
     it('extracts data in skip mode', async () => {

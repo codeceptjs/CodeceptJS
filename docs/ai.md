@@ -428,7 +428,7 @@ export default {
 ```
 
 - The model is called on every run, with or without the `--ai` flag. The answer is never cached.
-- The step fails when the answer does not match the schema. It is not retried by the [retryFailedStep](/plugins/retry-failed-step) plugin.
+- The step fails when the answer does not match the schema; the error lists the mismatching fields and the model response. Such a failure is not retried by the [retryFailedStep](/plugins/retry-failed-step) plugin, while a failed connection to the model is, as with decisions.
 - `ai.maxTokens` limits it together with other AI features.
 - A model can misread a page. Check exact values with `I.see` or `grab*` methods when a locator is available.
 
