@@ -167,6 +167,15 @@ describe('CodeceptJS Multiple Runner', function () {
     })
   })
 
+  it('should run each feature once when a chunk has no feature files', done => {
+    process.chdir(codecept_dir)
+    exec(`node ${runner} run-multiple --config codecept.multiple.features.js chunks --grep 'Checkout string' --override '{"multiple":{"chunks":{"chunks":6}}}'`, (err, stdout) => {
+      expect(stdout.match(/✔ Checkout string/g)).toHaveLength(1)
+      assert(!err)
+      done()
+    })
+  })
+
   it('should run only tests in parallel', done => {
     process.chdir(codecept_dir)
     exec(`node ${runner} run-multiple --config codecept.multiple.features.js chunks --tests`, (err, stdout) => {
