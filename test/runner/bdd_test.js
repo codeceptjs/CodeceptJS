@@ -341,6 +341,27 @@ When(/^I define a step with a \\( paren and a "(.*?)" string$/, () => {
     })
   })
 
+  it('should generate snippets for a background, every keyword and steps with quotes', done => {
+    exec(`node ${runner} gherkin:snippets --dry-run --config ${codecept_dir}/codecept.snippets.bdd.js`, (err, stdout, stderr) => {
+      assert(!err, stdout)
+      const snippets = stdout.match(/^.*, \(\) => \{$/gm)
+      assert.deepEqual(snippets.sort(), [
+        "Given('I am signed in as a customer', () => {",
+        "Given('I have a coupon', () => {",
+        "Given('un client', () => {",
+        "Given('une étape sans mot-clé', () => {",
+        "Then('I don\\'t see {string} discount', () => {",
+        "Then('I see the total', () => {",
+        "Then('I see {int} coupons in the cart', () => {",
+        "Then('il ne voit pas de remise', () => {",
+        "Then('il voit le total', () => {",
+        "When('I open the cart', () => {",
+        "When('il ouvre le panier', () => {",
+      ])
+      done()
+    })
+  })
+
   it('should not generate duplicated steps', done => {
     exec(`node ${runner} gherkin:snippets --dry-run --config ${codecept_dir}/codecept.duplicate.bdd.js`, (err, stdout, stderr) => {
       assert.equal(stdout.match(/I open a browser on a site/g).length, 1)
