@@ -40,6 +40,19 @@ describe('dry-run command', () => {
     })
   })
 
+  it('should list tests with the same title in different features', done => {
+    exec(`${codecept_run_config('configs/dry-run-same-titles')}`, (err, stdout) => {
+      const lines = stdout.split('\n').map(line => line.replace(/ -- .*/, '').trim())
+      for (const feature of ['Orders', 'Products']) {
+        const start = lines.indexOf(feature)
+        expect(lines.slice(start, start + 3)).toEqual([feature, `${char} opens the list`, `${char} deletes an item`])
+      }
+      expect(stdout).toContain('Total: 2 suites | 4 tests')
+      expect(err).toBeFalsy()
+      done()
+    })
+  })
+
   it('should not run actual steps', done => {
     exec(`${codecept_run_config('codecept.flaky.js')}`, (err, stdout) => {
       expect(stdout).toContain('Flaky') // feature
