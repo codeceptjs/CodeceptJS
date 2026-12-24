@@ -3,7 +3,9 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { mkdirp } from 'mkdirp'
-import { heal, prompt } from '../../../lib/command/generate.js'
+import inquirer from 'inquirer'
+import sinon from 'sinon'
+import { heal, prompt, test } from '../../../lib/command/generate.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -91,6 +93,42 @@ describe('generate:prompt command', () => {
 
     const content = fs.readFileSync(promptFile, 'utf8')
     expect(content).to.equal(customContent)
+  })
+})
+
+describe('generate:test command', () => {
+  let dir
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(__dirname, '../../data/sandbox/test-'))
+  })
+
+  afterEach(() => {
+    sinon.restore()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  const createTest = async (tests, feature) => {
+    fs.writeFileSync(path.join(dir, 'codecept.conf.js'), `export const config = ${JSON.stringify({ tests })}\n`)
+    sinon.stub(inquirer, 'prompt').callsFake(async ([, { default: filename }]) => ({ feature, filename: filename({ feature }) }))
+    await test(dir)
+    return fs.readdirSync(dir, { recursive: true }).map(file => file.replaceAll('\\', '/')).filter(file => /test/.test(file))
+  }
+
+  it('should replace all spaces in the default file name', async () => {
+    expect(await createTest('./*_test.js', 'my user account')).to.eql(['my_user_account_test.js'])
+  })
+
+  it('should use the first pattern of several', async () => {
+    expect(await createTest(['./api/**/*.test.js', './ui/**/*_test.js'], 'login')).to.eql(['api/login.test.js'])
+  })
+
+  it('should use the first item of a group in a pattern', async () => {
+    expect(await createTest('./e2e/**/*_test.{ts,js}', 'login')).to.eql(['e2e/login_test.ts'])
+  })
+
+  it('should create a test for a config without tests', async () => {
+    expect(await createTest(undefined, 'login')).to.eql(['login_test.js'])
   })
 })
 
