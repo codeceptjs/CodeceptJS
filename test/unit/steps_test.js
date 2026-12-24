@@ -4,6 +4,7 @@ import event from '../../lib/event.js'
 import { secret } from '../../lib/secret.js'
 import { expect } from 'chai'
 import chaiAsPromised from 'chai-as-promised'
+import { z } from 'zod'
 
 import('chai').then(chai => {
   chai.use(chaiAsPromised)
@@ -34,6 +35,11 @@ describe('Steps', () => {
       expect(step.name).eql('doSomething')
       step.name = 'doOther'
       expect(step.title).eql('doOther')
+    })
+
+    it('should print a schema argument by its vendor', () => {
+      step.setArguments(['items in the cart', z.array(z.object({ name: z.string() }))])
+      expect(step.toString()).eql('I do something "items in the cart", zod schema')
     })
 
     it('should convert method names for output', () => {

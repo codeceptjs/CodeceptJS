@@ -5,7 +5,9 @@ import path from 'path'
 import Decision from '../../../lib/helper/Decision.js'
 import store from '../../../lib/store.js'
 import Config from '../../../lib/config.js'
+import ai from '../../../lib/ai.js'
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
+import { z } from 'zod'
 
 let fetchImpl
 const openrouter = createOpenRouter({ apiKey: 'secret', fetch: (...args) => fetchImpl(...args) })
@@ -226,6 +228,98 @@ describe('Decision helper', () => {
     fs.rmSync(store.outputDir, { recursive: true, force: true })
     store.outputDir = outputDir
     expect(err.message).to.include('No decision model is set in ai.decisionModel.visualModel')
+  })
+
+  describe('extract', () => {
+    const cart = z.array(z.object({ name: z.string(), qty: z.number() }))
+
+    function answer(data, status = 200) {
+      return async (url, options) => {
+        calls.push({ url, body: JSON.parse(options.body) })
+        if (status !== 200) return new Response('boom', { status })
+        return Response.json({
+          id: 'gen-1',
+          model: 'openai/gpt-5',
+          choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify({ data }) }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 40, completion_tokens: 10, total_tokens: 50 },
+        })
+      }
+    }
+
+    function createExtractor(aiConfig = {}, config = {}) {
+      Config.create({ ai: { model: openrouter.chat('openai/gpt-5'), ...aiConfig } })
+      const helper = new Decision(config)
+      helper._actingHelper = () => browser
+      return helper
+    }
+
+    beforeEach(() => ai.reset())
+    afterEach(() => ai.reset())
+
+    it('returns data in the shape of the schema', async () => {
+      fetchImpl = answer([{ name: 'Blue shirt', qty: 2 }])
+      const items = await createExtractor().extract('items in the cart', cart)
+
+      expect(items).to.eql([{ name: 'Blue shirt', qty: 2 }])
+      const { messages, response_format } = calls[0].body
+      expect(JSON.stringify(messages)).to.include('items in the cart').and.include('http://localhost/checkout')
+      expect(response_format.type).to.equal('json_schema')
+      expect(response_format.json_schema.schema.properties.data.items.required).to.eql(['name', 'qty'])
+      expect(ai.numTokens).to.equal(50)
+    })
+
+    it('extracts primitive values', async () => {
+      fetchImpl = answer(42.5)
+      expect(await createExtractor().extract('order total', z.number())).to.equal(42.5)
+    })
+
+    it('sends long lists in full', async () => {
+      const helper = createExtractor()
+      const rows = Array.from({ length: 120 }, (_, i) => `- listitem: Product ${i}`).join('\n')
+      helper._actingHelper = () => ({ ...browser, grabAriaSnapshot: async () => rows })
+      fetchImpl = answer([])
+      await helper.extract('items in the cart', cart)
+      expect(JSON.stringify(calls[0].body.messages)).to.include('Product 60').and.include('Product 119')
+    })
+
+    it('fails when the answer does not match the schema', async () => {
+      fetchImpl = answer([{ name: 'Blue shirt', qty: 'two' }])
+      const err = await createExtractor().extract('items in the cart', cart).catch(e => e)
+      expect(err).to.be.instanceOf(Error)
+      expect(err.message).to.include('does not match the schema')
+      expect(err.message).to.include('data.0.qty')
+      expect(err.message).to.include('"qty":"two"')
+      expect(err.isTerminal).to.equal(true)
+    })
+
+    it('reports a failed connection as a retryable error', async () => {
+      fetchImpl = async () => {
+        throw new TypeError('fetch failed')
+      }
+      const err = await createExtractor().extract('items in the cart', cart).catch(e => e)
+      expect(err.message).to.include('request failed')
+      expect(err.isTerminal).to.be.undefined
+    })
+
+    it('extracts data in skip mode', async () => {
+      fetchImpl = answer('Checkout')
+      expect(await createExtractor({}, { mode: 'skip' }).extract('page heading', z.string())).to.equal('Checkout')
+    })
+
+    it('requires ai.model', async () => {
+      const err = await createExtractor({ model: undefined }).extract('page heading', z.string()).catch(e => e)
+      expect(err.message).to.include('Set ai.model in config')
+      expect(calls).to.be.empty
+    })
+
+    it('stops at the tokens limit', async () => {
+      const helper = createExtractor({ maxTokens: 50 })
+      fetchImpl = answer('Checkout')
+      await helper.extract('page heading', z.string())
+      const err = await helper.extract('page heading', z.string()).catch(e => e)
+      expect(err.message).to.include('limit of 50 tokens')
+      expect(calls).to.have.length(1)
+    })
   })
 
   describe('mode', () => {

@@ -395,6 +395,43 @@ decisionModel: {
 
 See [Decision Assertions](/assertions#decision-assertions) for all options and usage.
 
+## Extract Data
+
+`I.extract` reads data from the page and returns it in the shape of a [Zod](https://zod.dev) schema. Use it when the data has no stable locators, or is spread over many elements:
+
+```js
+import { z } from 'zod'
+
+Scenario('add a shirt to the cart', async ({ I }) => {
+  I.amOnPage('/cart')
+  const items = await I.extract('items in the cart', z.array(z.object({
+    name: z.string(),
+    size: z.string(),
+    qty: z.number(),
+  })))
+  assert.deepEqual(items, [{ name: 'Blue shirt', size: 'M', qty: 1 }])
+})
+```
+
+The method belongs to the [Decision helper](/helpers/decision), but it uses the regular model from `ai.model`, not a decision model:
+
+```js
+export default {
+  ai: {
+    model: openai('gpt-5'),
+  },
+  helpers: {
+    Playwright: { url: 'http://localhost' },
+    Decision: {},
+  },
+}
+```
+
+- The model is called on every run, with or without the `--ai` flag. The answer is never cached.
+- The step fails when the answer does not match the schema; the error lists the mismatching fields and the model response. Such a failure is not retried by the [retryFailedStep](/plugins/retry-failed-step) plugin, while a failed connection to the model is, as with decisions.
+- `ai.maxTokens` limits it together with other AI features.
+- A model can misread a page. Check exact values with `I.see` or `grab*` methods when a locator is available.
+
 ## Advanced Configuration
 
 AI prompts and HTML compression can be configured inside `ai` section of `codecept.conf` file:

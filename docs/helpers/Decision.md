@@ -28,6 +28,8 @@ I.decide([
 I.decideVisually('sidebar is shown');
 ```
 
+It can also [extract][3] typed data from the page with a regular language model.
+
 The model receives the page URL, title and ARIA snapshot.
 Helpers without ARIA snapshots (anything but Playwright) send minified HTML instead.
 `decideVisually` also sends a screenshot, so it requires a model with image input.
@@ -85,8 +87,8 @@ The helper has one option:
 Decision: { mode: process.env.CI ? 'assert' : 'skip' }
 ```
 
-Decisions work without the `--ai` flag.
-Browse all decision models at [OpenRouter][3].
+Decisions and `extract` work without the `--ai` flag.
+Browse all decision models at [OpenRouter][4].
 
 ## Methods
 
@@ -108,9 +110,9 @@ const probability = await I.decide('cart is empty');
 
 #### Parameters
 
-*   `statements` **([string][4] | [Array][5]<[string][4]>)** statement or list of statements to verify.
+*   `statements` **([string][5] | [Array][6]<[string][5]>)** statement or list of statements to verify.
 
-Returns **[Promise][6]<([number][7] | [Array][5]<[number][7]> | [undefined][8])>** probability of each statement, `undefined` in `skip` mode.
+Returns **[Promise][7]<([number][8] | [Array][6]<[number][8]> | [undefined][9])>** probability of each statement, `undefined` in `skip` mode.
 
 ### decideVisually
 
@@ -125,22 +127,56 @@ I.decideVisually(['logo is in the header', 'page uses dark theme']);
 
 #### Parameters
 
-*   `statements` **([string][4] | [Array][5]<[string][4]>)** statement or list of statements to verify.
+*   `statements` **([string][5] | [Array][6]<[string][5]>)** statement or list of statements to verify.
 
-Returns **[Promise][6]<([number][7] | [Array][5]<[number][7]> | [undefined][8])>** probability of each statement, `undefined` in `skip` mode.
+Returns **[Promise][7]<([number][8] | [Array][6]<[number][8]> | [undefined][9])>** probability of each statement, `undefined` in `skip` mode.
+
+### extract
+
+Extracts data from the current page with a language model and returns it in the shape of a [Zod][10] schema.
+The model receives page URL, title and the full ARIA snapshot, or minified HTML when the web helper has no ARIA snapshots.
+
+```js
+import { z } from 'zod'
+
+const items = await I.extract('items in the cart', z.array(z.object({
+  name: z.string(),
+  qty: z.number(),
+})));
+const total = await I.extract('order total', z.number());
+```
+
+Uses the model from `ai.model` and calls it on every run, `decisionModel` and `mode` are not used.
+Fails when the answer does not match the schema, when there is no answer in 60 seconds,
+or when the session has used `ai.maxTokens`.
+
+Only the first 50000 characters of the page state are sent.
+
+#### Parameters
+
+*   `what` **[string][5]** description of the data to extract.
+*   `schema` **[object][11]** Zod 4 schema of the result.
+
+Returns **[Promise][7]<any>** data that matches the schema.
 
 [1]: https://openrouter.ai/typesafe/jev-1.13
 
 [2]: https://openrouter.ai/cloudflare/clef
 
-[3]: https://openrouter.ai/models?output_modalities=decisions
+[3]: #extract
 
-[4]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/String
+[4]: https://openrouter.ai/models?output_modalities=decisions
 
-[5]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array
+[5]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/String
 
-[6]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise
+[6]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Array
 
-[7]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Number
+[7]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise
 
-[8]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/undefined
+[8]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Number
+
+[9]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/undefined
+
+[10]: https://zod.dev
+
+[11]: https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Object
