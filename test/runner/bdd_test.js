@@ -416,12 +416,11 @@ When(/^I define a step with a \\( paren and a "(.*?)" string$/, () => {
       })
     }
 
-    it('keeps failed and skipped events for selected scenarios', done => {
+    it('runs and fails every selected scenario without skipping later ones', done => {
       runBackground('fail', '--grep "pick"', (error, result) => {
         if (error) return done(error)
-        result.failed.should.include('pick A')
-        result.failed.should.include('pick B')
-        result.skipped.should.eql(['pick B'])
+        result.failed.should.eql(['pick A', 'pick B'])
+        result.skipped.should.eql([])
         done()
       })
     })
@@ -438,9 +437,8 @@ When(/^I define a step with a \\( paren and a "(.*?)" string$/, () => {
     it('does not fail or skip a scenario excluded by --grep --invert', done => {
       runBackground('fail', '--grep "other" --invert', (error, result) => {
         if (error) return done(error)
-        result.failed.should.not.include('other C')
-        result.skipped.should.not.include('other C')
-        result.skipped.should.eql(['pick B'])
+        result.failed.should.eql(['pick A', 'pick B'])
+        result.skipped.should.eql([])
         done()
       })
     })
@@ -455,12 +453,11 @@ When(/^I define a step with a \\( paren and a "(.*?)" string$/, () => {
       })
     })
 
-    it('matches --grep against the full title when reporting skipped scenarios', done => {
+    it('matches --grep against the full title when Background fails', done => {
       runBackground('fail', '--grep "Background failure.*pick"', (error, result) => {
         if (error) return done(error)
-        result.failed.should.include('pick A')
-        result.failed.should.not.include('other C')
-        result.skipped.should.eql(['pick B'])
+        result.failed.should.eql(['pick A', 'pick B'])
+        result.skipped.should.eql([])
         done()
       })
     })

@@ -595,5 +595,94 @@ describe('BDD', () => {
         removeListeners([event.test.finished])
       }
     })
+
+    it('runs later scenarios and Before hooks around Background independently', async () => {
+      const text = `
+        Feature: background isolation
+
+          Background:
+            Given setup runs
+
+          Scenario: first
+            Then body runs for "first"
+
+          Scenario: second
+            Then body runs for "second"
+      `
+      const log = []
+      const backgroundEvents = []
+      let setupCalls = 0
+      Before(() => log.push('before'))
+      Given('setup runs', () => {
+        setupCalls++
+        log.push(`background:${setupCalls}`)
+        if (setupCalls === 1) throw new Error('transient background failure')
+      })
+      Then('body runs for {string}', name => log.push(`body:${name}`))
+      event.dispatcher.on(event.bddStep.after, step => {
+        if (step.text === 'setup runs') backgroundEvents.push({ status: step.status, err: step.err })
+      })
+
+      try {
+        const suite = await run(text)
+        expect(suite._beforeEach.some(hook => hook.title === 'Before')).to.equal(false)
+
+        let firstErr
+        try {
+          await checkTestForErrors(suite.tests[0])
+        } catch (err) {
+          firstErr = err
+        }
+        expect(firstErr).to.be.an('error')
+        expect(firstErr.message).to.equal('transient background failure')
+
+        await checkTestForErrors(suite.tests[1])
+
+        expect(log).to.deep.equal(['before', 'background:1', 'before', 'background:2', 'body:second'])
+        expect(backgroundEvents[0].status).to.equal('failed')
+        expect(backgroundEvents[0].err).to.equal(firstErr)
+        expect(backgroundEvents[1].status).to.equal('passed')
+        expect(backgroundEvents[1].err).to.equal(undefined)
+      } finally {
+        removeListeners([event.test.started, event.bddStep.after])
+      }
+    })
+
+    it('keeps Scenario Outline Background isolated across examples without substituting placeholders', async () => {
+      const text = `
+        Feature: outline background isolation
+
+          Background:
+            Given background sees "<item>"
+
+          Scenario Outline: run <item>
+            Then outline sees "<item>"
+
+            Examples:
+              | item  |
+              | first |
+              | second |
+      `
+      const log = []
+      let calls = 0
+      Given('background sees {string}', value => {
+        calls++
+        log.push(`bg:${value}`)
+        if (calls === 1) throw new Error('first example background failed')
+      })
+      Then('outline sees {string}', value => log.push(`body:${value}`))
+
+      const suite = await run(text)
+      let firstErr
+      try {
+        await checkTestForErrors(suite.tests[0])
+      } catch (err) {
+        firstErr = err
+      }
+      expect(firstErr).to.be.an('error')
+      await checkTestForErrors(suite.tests[1])
+
+      expect(log).to.deep.equal(['bg:<item>', 'bg:<item>', 'body:second'])
+    })
   })
 })
