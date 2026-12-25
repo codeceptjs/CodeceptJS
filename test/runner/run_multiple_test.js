@@ -169,7 +169,8 @@ describe('CodeceptJS Multiple Runner', function () {
 
   it('should run each feature once when a chunk has no feature files', done => {
     process.chdir(codecept_dir)
-    exec(`node ${runner} run-multiple --config codecept.multiple.features.js chunks --grep 'Checkout string' --override '{"multiple":{"chunks":{"chunks":6}}}'`, (err, stdout) => {
+    // the grep leaves chunks without tests, and an empty run fails when CI is set
+    exec(`node ${runner} run-multiple --config codecept.multiple.features.js chunks --grep 'Checkout string' --override '{"multiple":{"chunks":{"chunks":6}}}'`, { env: { ...process.env, DONT_FAIL_ON_EMPTY_RUN: 'true' } }, (err, stdout) => {
       expect(stdout.match(/✔ Checkout string/g)).toHaveLength(1)
       assert(!err)
       done()
