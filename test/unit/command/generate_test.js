@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'url'
 import { mkdirp } from 'mkdirp'
 import inquirer from 'inquirer'
 import sinon from 'sinon'
+import store from '../../../lib/store.js'
 import { heal, helper, pageObject, prompt } from '../../../lib/command/generate.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -98,13 +99,20 @@ describe('generate:prompt command', () => {
 
 describe('generate:pageobject and generate:helper commands', () => {
   let dir
+  let codeceptDir
+  let globalCodeceptDir
 
   beforeEach(() => {
+    codeceptDir = store._codeceptDir
+    globalCodeceptDir = global.codecept_dir
     dir = fs.mkdtempSync(path.join(__dirname, '../../data/sandbox/generate-'))
   })
 
   afterEach(() => {
     sinon.restore()
+    // The commands change these, and other tests use them
+    store.codeceptDir = codeceptDir
+    global.codecept_dir = globalCodeceptDir
     fs.rmSync(dir, { recursive: true, force: true })
   })
 
