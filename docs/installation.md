@@ -131,6 +131,22 @@ export const config = {
 
 See [Alternative Browser Engines](/alternative-browsers) for running an existing Playwright suite on Moli.
 
+## Blood Browser (experimental)
+
+Blood Browser is a headless browser written from scratch, with its own layout, painting and JavaScript engine in a single binary. Install it following the [official instructions](https://github.com/context-dot-dev/blood-browser#quickstart), then enable the helper:
+
+```js
+export const config = {
+  helpers: {
+    BloodBrowser: {
+      url: 'http://localhost:3000',
+    },
+  },
+}
+```
+
+See [Alternative Browser Engines](/alternative-browsers) for running an existing Playwright suite on Blood Browser.
+
 ## Appium (mobile)
 
 Native iOS and Android testing. Appium speaks the WebDriver protocol, so CodeceptJS drives it through `webdriverio`:
