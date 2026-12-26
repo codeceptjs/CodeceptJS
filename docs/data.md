@@ -454,7 +454,7 @@ Tests that prepare data through an API spend most of their time waiting for the 
 1. **Record.** The test runs against the real backend. Every matching request and its response is saved to a cassette, one [HAR](http://www.softwareishard.com/blog/har-12-spec/) file per test.
 2. **Replay.** The test runs again unchanged. Matching requests are answered from the cassette and never reach the backend.
 
-It works for requests made by the page in Playwright and in Lightpanda, Obscura, Moli and Kitesurf, and for requests sent with the REST and GraphQL helpers. All of them share one cassette, so a test recorded in Playwright can be replayed in Lightpanda.
+It works for requests made by the page in Playwright and in Lightpanda, Obscura, Moli, BloodBrowser and Kitesurf, and for requests sent with the REST and GraphQL helpers. All of them share one cassette, so a test recorded in Playwright can be replayed in Lightpanda.
 
 ### Setup
 

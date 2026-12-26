@@ -18,6 +18,7 @@ const allEngines = [
   { name: 'Obscura', config: 'codecept.obscura.bench.js' },
   { name: 'Lightpanda', config: 'codecept.lightpanda.bench.js' },
   { name: 'Moli', config: 'codecept.moli.bench.js' },
+  { name: 'BloodBrowser', config: 'codecept.bloodbrowser.bench.js' },
   { name: 'Kitesurf', config: 'codecept.kitesurf.bench.js' },
 ]
 const selected = (process.env.BENCH_ENGINES || '').split(',').filter(Boolean)
