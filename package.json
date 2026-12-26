@@ -187,7 +187,7 @@
     "cheerio": "^1.0.0",
     "documentation": "14.0.3",
     "electron": "40.2.1",
-    "eslint": "^9.36.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-mocha": "11.3.0",
     "expect": "30.2.0",
