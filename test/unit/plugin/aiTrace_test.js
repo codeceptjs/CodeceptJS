@@ -38,6 +38,7 @@ describe('aiTrace plugin', () => {
     event.dispatcher.removeAllListeners(event.test.passed)
     event.dispatcher.removeAllListeners(event.test.failed)
     event.dispatcher.removeAllListeners(event.step.after)
+    event.dispatcher.removeAllListeners(event.step.failed)
   })
 
   it('should save artifacts for each step', async () => {
@@ -345,6 +346,63 @@ describe('aiTrace plugin', () => {
       await recorder.promise()
 
       expect(helperStub.saveScreenshot.calledTwice).to.be.true
+    })
+  })
+
+  describe('Repeated steps', () => {
+    const click = () => ({ title: 'click', toString: () => 'I click "Next"', status: 'success' })
+
+    beforeEach(() => {
+      aiTrace({ enabled: true, output: testsDir })
+      event.dispatcher.emit(event.suite.before, {})
+    })
+
+    it('should save every step with the same text', async () => {
+      const test = createTest('repeated steps')
+      event.dispatcher.emit(event.test.before, test)
+      event.dispatcher.emit(event.step.after, click())
+      event.dispatcher.emit(event.step.after, click())
+      await recorder.promise()
+
+      event.dispatcher.emit(event.test.passed, test)
+      const trace = fs.readFileSync(test.artifacts.aiTrace, 'utf8')
+      expect(trace).to.include('### Step 1: I click "Next"')
+      expect(trace).to.include('### Step 2: I click "Next"')
+      expect(trace).to.include('0001_I_click_Next_screenshot.png')
+    })
+
+    it('should save a failed step after a passed step with the same text', async () => {
+      const test = createTest('repeated failed step')
+      event.dispatcher.emit(event.test.before, test)
+      event.dispatcher.emit(event.step.after, click())
+      await recorder.promise()
+
+      event.dispatcher.emit(event.step.failed, { ...click(), status: 'failed' })
+      event.dispatcher.emit(event.test.failed, test)
+      await recorder.promise()
+
+      const trace = fs.readFileSync(test.artifacts.aiTrace, 'utf8')
+      expect(trace).to.include('0000_I_click_Next_screenshot.png')
+      expect(trace).to.include('0001_I_click_Next_screenshot.png')
+    })
+
+    it('should save the step that fails the test after a failed step in tryTo', async () => {
+      const see = text => ({ title: 'see', toString: () => `I see "${text}"`, status: 'failed' })
+      const test = createTest('failed step after tryTo')
+      event.dispatcher.emit(event.test.before, test)
+      event.dispatcher.emit(event.step.failed, see('Cookies'))
+      event.dispatcher.emit(event.step.after, click())
+      await recorder.promise()
+
+      event.dispatcher.emit(event.step.failed, see('Welcome'))
+      event.dispatcher.emit(event.test.failed, test)
+      await recorder.promise()
+
+      const trace = fs.readFileSync(test.artifacts.aiTrace, 'utf8')
+      expect(trace).to.include('### Step 1: I see "Cookies"')
+      expect(trace).to.include('### Step 2: I click "Next"')
+      expect(trace).to.include('### Step 3: I see "Welcome"')
+      expect(trace).to.include('0002_I_see_Welcome_screenshot.png')
     })
   })
 
