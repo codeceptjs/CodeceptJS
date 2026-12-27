@@ -769,6 +769,43 @@ describe('Locator', () => {
     expect(nodes[0].firstChild.nextSibling.firstChild.data).to.eql('Authoring', l.toXPath())
   })
 
+  describe('form state pseudo-classes', () => {
+    const form = new DOMParser().parseFromString(
+      `<form>
+        <button id="save">Save</button>
+        <button id="delete" disabled="disabled">Delete</button>
+        <select id="country" required="required">
+          <optgroup id="europe" disabled="disabled"><option id="france">France</option></optgroup>
+          <option id="japan">Japan</option>
+        </select>
+        <fieldset id="address" disabled="disabled">
+          <legend><input id="use-address"/></legend>
+          <input id="street" required="required"/>
+        </fieldset>
+        <a id="link" disabled="disabled">Link</a>
+      </form>`,
+      'text/xml',
+    )
+
+    const selectors = {
+      'button:enabled': ['save'],
+      ':disabled': ['delete', 'europe', 'france', 'address', 'street'],
+      'option:enabled': ['japan'],
+      'input:not(:disabled)': ['use-address'],
+      ':required': ['country', 'street'],
+      ':required:enabled': ['country'],
+      '[id=":disabled"]': [],
+    }
+
+    for (const [css, expected] of Object.entries(selectors)) {
+      it(`should convert ${css}`, () => {
+        const l = Locator.build('form').find(css)
+        const nodes = xpath.select(l.toXPath(), form)
+        expect(nodes.map(node => node.getAttribute('id'))).to.eql(expected, l.toXPath())
+      })
+    }
+  })
+
   describe('nth-child formulas', () => {
     const list = new DOMParser().parseFromString(`<ul>${[1, 2, 3, 4, 5, 6, 7].map(i => `<li class="item">${i}</li>`).join('')}</ul>`, 'text/xml')
 
