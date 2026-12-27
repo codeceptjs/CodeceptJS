@@ -40,6 +40,14 @@ describe('HTML module', () => {
       const html = '<div class="alert"></div><p class="field\nerror"> Email is <b>required</b></p><span class="error"> </span>'
       expect(scanForErrorMessages(html, ['error', 'alert'])).to.have.lengthOf(1)
     })
+
+    it('should keep spaces between words', () => {
+      const html = `
+        <p class="error">Please enter <b>email</b> address<i>!</i></p>
+        <div class="alert"><h4>Can't save</h4><ul><li>Name is empty</li><li>Phone is
+          too short</li></ul></div>`
+      expect(scanForErrorMessages(html, ['error', 'alert'])).to.eql(['Please enter email address!', "Can't save Name is empty Phone is too short"])
+    })
   })
 
   describe('#removeNonInteractiveElements', () => {
