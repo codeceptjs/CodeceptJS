@@ -36,6 +36,16 @@ describe('aria', () => {
     expect(diffAriaSnapshots(before, after)).to.include('removed: 1 interactive elements')
   })
 
+  it('keeps all attributes of a node', () => {
+    expect(compactAriaSnapshot('- checkbox "Agree" [checked] [disabled]')).to.equal('- checkbox "Agree" [checked disabled]')
+    expect(compactAriaSnapshot('- button "Menu" [expanded] [pressed=mixed]:\n  - text: Open')).to.equal('- button "Menu" [expanded pressed=mixed]:\n  - text: Open')
+  })
+
+  it('shows a change of any attribute in the diff', () => {
+    const diff = diffAriaSnapshots('- tab "Settings" [active]', '- tab "Settings" [active] [selected]')
+    expect(diff).to.include('- tab "Settings" [active selected]')
+  })
+
   it('keeps plain text nodes when compacting', () => {
     const snapshot = ['- list:', '  - listitem:', '    - checkbox', '    - text: buy milk', '- text: 1 item left!'].join('\n')
     const compacted = compactAriaSnapshot(snapshot)
