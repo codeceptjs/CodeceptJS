@@ -247,6 +247,13 @@ describe('Locator', () => {
         expect(l.value).to.equal('[data-testid="directions"]')
         expect(l.toString()).to.equal('{pw: [data-testid="directions"]}')
       })
+
+      it('should print all fields of a role locator', () => {
+        const l = new Locator({ role: 'button', name: 'Save', exact: true })
+        expect(l.type).to.equal('role')
+        expect(l.value).to.equal('button')
+        expect(l.toString()).to.equal('{role: button, name: Save, exact: true}')
+      })
     })
 
     describe('with object argument', () => {
