@@ -6,6 +6,7 @@ import event from '../../../lib/event.js'
 import recorder from '../../../lib/recorder.js'
 import output from '../../../lib/output.js'
 import { createTest } from '../../../lib/mocha/test.js'
+import { includes } from '../../../lib/assert/include.js'
 import path from 'path'
 import fs from 'fs'
 
@@ -75,7 +76,6 @@ describe('aiTrace plugin', () => {
     })
 
     const test = createTest('test one')
-    test.art = {}
 
     event.dispatcher.emit(event.test.before, test)
     await recorder.promise()
@@ -105,10 +105,7 @@ describe('aiTrace plugin', () => {
     })
 
     const test = createTest('test one')
-    test.art = {
-      message: 'Element not found',
-      stack: 'Error',
-    }
+    const err = new Error('Element not found')
 
     event.dispatcher.emit(event.test.before, test)
     await recorder.promise()
@@ -124,10 +121,38 @@ describe('aiTrace plugin', () => {
     event.dispatcher.emit(event.step.after, step)
     await recorder.promise()
 
-    event.dispatcher.emit(event.test.failed, test)
+    event.dispatcher.emit(event.test.failed, test, err)
     await recorder.promise()
 
     expect(test.artifacts.aiTrace).to.be.ok
+    const trace = fs.readFileSync(test.artifacts.aiTrace, 'utf8')
+    expect(trace).to.include('Error: Element not found')
+    expect(trace).to.include(err.stack)
+  })
+
+  it('should save the message of a failed assertion', async () => {
+    aiTrace({
+      enabled: true,
+      output: testsDir,
+    })
+
+    const test = createTest('failed assertion')
+    event.dispatcher.emit(event.test.before, test)
+    await recorder.promise()
+
+    event.dispatcher.emit(event.step.after, { title: 'see', toString: () => 'I see "Welcome"', status: 'failed' })
+    await recorder.promise()
+
+    let err
+    try {
+      includes('web page').assert('Welcome', 'Sign in')
+    } catch (error) {
+      err = error
+    }
+    event.dispatcher.emit(event.test.failed, test, err)
+    await recorder.promise()
+
+    expect(fs.readFileSync(test.artifacts.aiTrace, 'utf8')).to.include('Error: expected web page to include "Welcome"')
   })
 
   it('should ignore steps matching ignoreSteps pattern', async () => {
@@ -303,7 +328,6 @@ describe('aiTrace plugin', () => {
       await recorder.promise()
 
       const test = createTest('failing test')
-      test.art = { message: 'Test failed' }
 
       event.dispatcher.emit(event.test.before, test)
       await recorder.promise()
