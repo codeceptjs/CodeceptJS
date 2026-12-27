@@ -53,6 +53,19 @@ describe('screenshotOnFail', () => {
     expect('test1.failed.png').is.equal(screenshotSaved.getCall(0).args[0])
   })
 
+  it('should not leave a timer after the screenshot is saved', async () => {
+    const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      screenshotOnFail({})
+      event.dispatcher.emit(event.test.failed, createTest('test1'))
+      await recorder.promise()
+      expect(screenshotSaved.called).is.ok
+      expect(clock.countTimers()).to.equal(0)
+    } finally {
+      clock.restore()
+    }
+  })
+
   it('should create screenshot with unique name', async () => {
     screenshotOnFail({ uniqueScreenshotNames: true })
 
