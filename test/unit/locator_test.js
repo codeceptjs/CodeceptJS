@@ -587,7 +587,7 @@ describe('Locator', () => {
 
       it('does not change selectors with a position, `+`, `~` or another axis', () => {
         const condition = locator => button.inside(locator).toXPath()
-        expect(condition('ul li:first-child')).to.eql("//button[ancestor::ul//*[(name() = 'li') and (position() = 1)]]")
+        expect(condition('ul li:first-child')).to.eql('//button[ancestor::ul//li[count(preceding-sibling::*) = 0]]')
         expect(condition('//ul/li[2]')).to.eql('//button[ancestor::ul/li[2]]')
         expect(condition('ul ~ ol')).to.eql('//button[ancestor::ul/following-sibling::ol]')
         expect(condition('ul + .a')).to.contain('[ancestor::ul/following-sibling::*[(position() = 1) and')
@@ -795,6 +795,29 @@ describe('Locator', () => {
       it(`should convert ${css}`, () => {
         const l = Locator.build('ul').find(css)
         const nodes = xpath.select(l.toXPath(), list)
+        expect(nodes.map(node => node.textContent).join('')).to.eql(expected, l.toXPath())
+      })
+    }
+  })
+
+  describe('child pseudo-classes', () => {
+    const page = new DOMParser().parseFromString('<div><h2>1</h2><p>2</p><p>3</p><ul><li>4</li><li>5</li><li>6</li></ul><p>7</p></div>', 'text/xml')
+
+    const selectors = {
+      'p:not(:first-child)': '237',
+      'p:not(:last-child)': '23',
+      'p:not(:only-child)': '237',
+      'li + li:last-child': '6',
+      'li + li:first-child': '',
+      'h2 ~ p:last-child': '7',
+      'h2 ~ :first-child': '',
+      'li:first-child': '4',
+    }
+
+    for (const [css, expected] of Object.entries(selectors)) {
+      it(`should convert ${css}`, () => {
+        const l = Locator.build('div').find(css)
+        const nodes = xpath.select(l.toXPath(), page)
         expect(nodes.map(node => node.textContent).join('')).to.eql(expected, l.toXPath())
       })
     }
