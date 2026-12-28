@@ -1310,7 +1310,8 @@ describe('WebDriver - BrowserRequest', function () {
       ...config,
     })
 
-  browserRequestTests(createHelper)
+  // Selenium runs only one session at a time on CI
+  browserRequestTests(createHelper, { skip: process.env.CI ? ['reports and mocks requests of a session'] : [] })
 
   describe('with other options', () => {
     let browserRequest

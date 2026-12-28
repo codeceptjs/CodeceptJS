@@ -56,7 +56,18 @@ describe('Kitesurf helper (local engine)', function () {
   })
 
   browserRequestTests(config => new Kitesurf({ endpoint, ...config }), {
-    skip: ['reports and mocks requests of a new tab', 'reports requests of a tab opened by the page', 'reports and mocks requests of a session'],
+    skip: [
+      'reports and mocks requests of a new tab',
+      'reports requests of a tab opened by the page',
+      'reports and mocks requests of a session',
+      // Kitesurf doesn't report bodies of requests
+      'reports a form submit and its redirect',
+      'matches a request by method, url, query, headers and body',
+      'grabs requests in the order they were sent',
+      'reports mocked requests',
+      // Kitesurf returns an empty body of a response when its page was left
+      'does not hang on a response of a page that was left',
+    ],
   })
 
   webApiTests.tests()

@@ -109,6 +109,7 @@ Things to keep in mind:
 *   Playwright does not report `cookie` and `set-cookie` headers.
 *   In Puppeteer, requests of a tab opened by the page are not noticed until the tab is loaded.
 *   Obscura can't mock requests, and reports them without headers and body.
+*   Kitesurf reports requests without body. The body of a response is empty after its page was left.
 
 ## Methods
 
