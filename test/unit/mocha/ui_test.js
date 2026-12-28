@@ -67,6 +67,14 @@ describe('ui', () => {
       expect(suiteConfig.suite.tags).to.include('@slow')
     })
 
+    it('should contain tags with letters of any language', () => {
+      const title = 'Bestellung @größe @оплата, @支払い @हिंदी (@smoke-2_a)'
+      const tags = ['@größe', '@оплата', '@支払い', '@हिंदी', '@smoke-2_a']
+
+      expect(context.Feature(title).suite.tags).to.eql(tags)
+      expect(createTest(title, () => {}).tags).to.eql(tags)
+    })
+
     it('retries can be set', () => {
       suiteConfig = context.Feature('basic suite')
       suiteConfig.retry(3)
