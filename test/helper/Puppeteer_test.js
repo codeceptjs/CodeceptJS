@@ -16,6 +16,7 @@ import TestHelper from '../support/TestHelper.js'
 import Puppeteer from '../../lib/helper/Puppeteer.js'
 import AssertionFailedError from '../../lib/assert/error.js'
 import * as webApiTests from './webapi.js'
+import Locator from '../../lib/locator.js'
 import Secret from '../../lib/secret.js'
 import { deleteDir } from '../../lib/utils.js'
 import codeceptjsModule from '../../lib/index.js'
@@ -1051,6 +1052,56 @@ describe('Puppeteer', function () {
         .catch(e => {
           expect(e.message).to.include('element //button[@name="button_publish"] still not clickable after 0.1 sec')
         })
+    })
+  })
+
+  describe('wait methods with strict locators', () => {
+    const locators = [{ id: 'text' }, { name: 'test' }, { css: '#text' }, { xpath: '//input[@id="text"]' }]
+
+    const found = {
+      waitForElement: locator => I.waitForElement(locator, 1),
+      waitForVisible: locator => I.waitForVisible(locator, 1),
+      waitForEnabled: locator => I.waitForEnabled(locator, 2),
+      waitForValue: locator => I.waitForValue(locator, 'some text', 1),
+      waitNumberOfVisibleElements: locator => I.waitNumberOfVisibleElements(locator, 1, 1),
+    }
+
+    Object.entries(found).forEach(([method, wait]) => {
+      it(`${method} should find an element by id, name, css and xpath`, async () => {
+        await I.amOnPage('/form/wait_enabled')
+        for (const locator of locators) await wait(locator)
+      })
+    })
+
+    it('waitForText should find a context element by id, name, css and xpath', async () => {
+      await I.amOnPage('/form/wait_for_clickable')
+      for (const locator of [{ id: 'publish_button' }, { name: 'button_publish' }, { css: '#publish_button' }, { xpath: '//button[@id="publish_button"]' }]) {
+        await I.waitForText('PUBLISH', 1, locator)
+        await expect(I.waitForText('SAVE', 0.1, locator)).to.be.rejectedWith('Text "SAVE" was not found on page after 0.1 sec')
+      }
+    })
+
+    const gone = {
+      waitForInvisible: [locator => I.waitForInvisible(locator, 0.1), 'still visible after 0.1 sec'],
+      waitToHide: [locator => I.waitToHide(locator, 0.1), 'still not hidden after 0.1 sec'],
+      waitForDetached: [locator => I.waitForDetached(locator, 0.1), 'still on page after 0.1 sec'],
+      waitNumberOfVisibleElements: [locator => I.waitNumberOfVisibleElements(locator, 0, 0.1), 'is not 0 after 0.1 sec'],
+    }
+
+    Object.entries(gone).forEach(([method, [wait, message]]) => {
+      it(`${method} should fail while an element found by id, name, css or xpath is visible`, async () => {
+        await I.amOnPage('/form/wait_enabled')
+        for (const locator of locators) await expect(wait(locator)).to.be.rejectedWith(`(${new Locator(locator)}) ${message}`)
+      })
+    })
+
+    it('should wait until an element found by id is gone', async () => {
+      await I.amOnPage('/form/wait_invisible')
+      await I.waitForInvisible({ id: 'step_1' }, 2)
+      await I.dontSeeElement('#step_1')
+      await I.waitToHide({ id: 'step_1' }, 2)
+      await I.waitForDetached({ id: 'step_2' }, 2)
+      await I.dontSeeElementInDOM('#step_2')
     })
   })
 
