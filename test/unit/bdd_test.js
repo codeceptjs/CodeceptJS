@@ -428,6 +428,20 @@ describe('BDD', () => {
     expect('red').is.equal(fn.params[0].name)
   })
 
+  it('should match step definitions with any regex flag', async () => {
+    await Given(/^I see an? (\p{L}+)$/u, () => 'u')
+    await Given(/^i wait (\d+) seconds$/gi, () => 'gi')
+    await Given(/^I read "(.*)"$/s, () => 's')
+    await Given('I am a bird', () => 'bird')
+
+    expect(matchStep('I am a bird')()).to.equal('bird')
+    expect(matchStep('I see a größe')()).to.equal('u')
+    expect(matchStep('I see a größe').params).to.eql(['größe'])
+    expect(matchStep('I wait 5 seconds').params).to.eql(['5'])
+    expect(matchStep('I read "a\nb"').params).to.eql(['a\nb'])
+    expect(() => matchStep('I am a fish')).to.throw('No steps matching')
+  })
+
   it('should match step with async custom parameter type transformation', async () => {
     const colorType = {
       name: 'async_color',
