@@ -193,6 +193,12 @@ describe('Worker modules', () => {
       expect(base.helpers.Playwright.browser).to.equal('chromium')
     })
 
+    it('buildOverriddenConfig applies the empty features of a chunk without feature files', () => {
+      const base = { tests: './*_test.js', gherkin: { features: './features/*.feature' }, helpers: {} }
+      const result = buildOverriddenConfig({ tests: './a_test.js', gherkin: { features: '' } }, base)
+      expect(result.gherkin.features).to.equal('')
+    })
+
     it('createWorkerObjects handles multi-run configs with non-junit mocha reporterOptions without mutating base config', () => {
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cjs-worker-obj-'))
       try {

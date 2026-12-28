@@ -37,6 +37,14 @@ describe('Steps', () => {
       expect(step.title).eql('doOther')
     })
 
+    it('should not change its options when it is simplified', () => {
+      const position = { x: 1, y: 2 }
+      step.opts = { exact: true, position }
+
+      expect(step.simplify().opts).eql({ exact: true })
+      expect(step.opts).eql({ exact: true, position })
+    })
+
     it('should print a schema argument by its vendor', () => {
       step.setArguments(['items in the cart', z.array(z.object({ name: z.string() }))])
       expect(step.toString()).eql('I do something "items in the cart", zod schema')
