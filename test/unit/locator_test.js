@@ -551,6 +551,51 @@ describe('Locator', () => {
       expect(ids(element.after('table, #submit-label'))).to.eql(['submit-element'])
     })
 
+    describe('inside, before and after: a selector with several steps', () => {
+      const page = new DOMParser().parseFromString(
+        `<body>
+          <div id="page">
+            <div class="dialog" title="a/b"><p><button id="in-dialog"/></p></div>
+            <button id="in-page"/>
+          </div>
+          <ul><li/><li id="in-ul"/></ul>
+          <ol><li/><li id="in-ol"/></ol>
+        </body>`,
+        'text/xml',
+      )
+      const found = l => xpath.select(l.toXPath(), page).map(node => node.getAttribute('id'))
+      const button = Locator.build('button')
+
+      it('inside: finds only elements in the last one', () => {
+        expect(found(button.inside('#page .dialog'))).to.eql(['in-dialog'])
+        expect(found(button.inside('body > #page > .dialog p'))).to.eql(['in-dialog'])
+        expect(found(button.inside('body > .dialog'))).to.eql([])
+        expect(found(button.inside('//div[@title="a/b"]/p'))).to.eql(['in-dialog'])
+      })
+
+      it('inside: accepts a group and a nested locator', () => {
+        expect(found(button.inside('ul li, #page .dialog'))).to.eql(['in-dialog'])
+        expect(found(button.inside(Locator.build('#page').find('.dialog')))).to.eql(['in-dialog'])
+      })
+
+      it('before and after: find only siblings of the last one', () => {
+        expect(found(button.after('#page .dialog'))).to.eql(['in-page'])
+        expect(found(button.after('body p'))).to.eql([])
+        expect(found(Locator.build('li').after('ul > li'))).to.eql(['in-ul'])
+        expect(found(Locator.build('div').before('#page > button'))).to.eql([null])
+      })
+
+      it('does not change selectors with a position, `+`, `~` or another axis', () => {
+        const condition = locator => button.inside(locator).toXPath()
+        expect(condition('ul li:first-child')).to.eql("//button[ancestor::ul//*[(name() = 'li') and (position() = 1)]]")
+        expect(condition('//ul/li[2]')).to.eql('//button[ancestor::ul/li[2]]')
+        expect(condition('ul ~ ol')).to.eql('//button[ancestor::ul/following-sibling::ol]')
+        expect(condition('ul + .a')).to.contain('[ancestor::ul/following-sibling::*[(position() = 1) and')
+        expect(condition('//ul/li/..')).to.eql('//button[ancestor::ul/li/..]')
+        expect(condition('//form/@action')).to.eql('//button[ancestor::form/@action]')
+      })
+    })
+
     it('keeps `|` inside of a text or a predicate', () => {
       expect(Locator.build('//a[text()="a | b"]').withText('b').toXPath()).to.eql(`//a[text()="a | b"][contains(., 'b')]`)
       expect(Locator.build('//tr[td | th]').find('a').toXPath()).to.eql('//tr[td | th]//a')
