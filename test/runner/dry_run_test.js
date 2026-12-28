@@ -139,6 +139,24 @@ describe('dry-run command', () => {
     })
   })
 
+  it('should list the tests of a feature that matches grep, like a real run', done => {
+    exec(codecept_run_config('codecept.grep.2.js', '@feature_grep'), (err, stdout) => {
+      expect(stdout).toContain('@1_grep print message 1')
+      expect(stdout).toContain('Total: 1 suites | 2 tests')
+      expect(err).toBeFalsy()
+      done()
+    })
+  })
+
+  it('should not list the tests that match grep with invert', done => {
+    exec(`${codecept_run_config('codecept.grep.2.js', '@feature_grep')} --invert`, (err, stdout) => {
+      expect(stdout).not.toContain('@feature_grep')
+      expect(stdout).toContain('Total: 0 suites | 0 tests')
+      expect(err).toBeFalsy()
+      done()
+    })
+  })
+
   it('should print substeps in debug mode', done => {
     exec(codecept_run_config('codecept.bdd.js') + ' --debug --grep "Checkout process @important"', (err, stdout) => {
       expect(stdout).toContain('Checkout process') // feature
