@@ -40,6 +40,15 @@ describe('dry-run command', () => {
     })
   })
 
+  it('should list only the tests of the given file', done => {
+    exec(`${codecept_run} fs_test.js --config ${codecept_dir}/codecept.js`, (err, stdout) => {
+      expect(stdout).toContain('check current dir')
+      expect(stdout).toContain('Total: 1 suites | 1 tests')
+      expect(err).toBeFalsy()
+      done()
+    })
+  })
+
   it('should list tests with the same title in different features', done => {
     exec(`${codecept_run_config('configs/dry-run-same-titles')}`, (err, stdout) => {
       const lines = stdout.split('\n').map(line => line.replace(/ -- .*/, '').trim())
