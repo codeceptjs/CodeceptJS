@@ -72,6 +72,15 @@ describe('JSONResponse', () => {
       restHelper.options.onResponse({ status: 504 })
       expect(() => I.seeResponseCodeIs(200)).to.throw('Response code')
     })
+
+    it('should tell the response code when it is out of range', () => {
+      restHelper.options.onResponse({ status: 404 })
+      expect(() => I.seeResponseCodeIsSuccessful()).to.throw('Response code is 404, expected a code from 200 to 299')
+      expect(() => I.seeResponseCodeIsRedirection()).to.throw('Response code is 404, expected a code from 300 to 399')
+      expect(() => I.seeResponseCodeIsServerError()).to.throw('Response code is 404, expected a code from 500 to 599')
+      restHelper.options.onResponse({ status: 200 })
+      expect(() => I.seeResponseCodeIsClientError()).to.throw('Response code is 200, expected a code from 400 to 499')
+    })
   })
 
   describe('response data', () => {
@@ -151,6 +160,17 @@ describe('JSONResponse', () => {
     it('should check json contains keys', () => {
       restHelper.options.onResponse({ data: { user: 1, post: 2 } })
       I.seeResponseContainsKeys(['user', 'post'])
+    })
+
+    it('should tell the missing key when the response has a value of another type', () => {
+      restHelper.options.onResponse({ data: { user: null, post: 'hello' } })
+      expect(() => I.seeResponseContainsJson({ user: { name: 'jon' } })).to.throw('Key "name" not found in null')
+      expect(() => I.seeResponseContainsJson({ post: { title: 'hello' } })).to.throw('Key "title" not found in "hello"')
+      restHelper.options.onResponse({ data: '' })
+      expect(() => I.seeResponseContainsJson({ user: 1 })).to.throw('Key "user" not found in ""')
+      expect(() => I.seeResponseContainsKeys(['user'])).to.throw('Key "user" is not found in ""')
+      restHelper.options.onResponse({ data: [null] })
+      expect(() => I.seeResponseContainsKeys(['user'])).to.throw('Key "user" is not found in null')
     })
 
     it('should check json contains keys - returned Array', () => {
