@@ -404,6 +404,12 @@ Gherkin scenarios and features can contain tags marked with `@`. Tags are append
 npx codeceptjs run --grep "@important"
 ```
 
+`--grep` searches the full test title, so the pattern above also matches `@important-subseq`. To exclude longer tags like this one, match `@important` between whitespace or title boundaries. The pattern below also allows for the colon and space between the feature and scenario titles. It can still match ordinary title text.
+
+```bash
+npx codeceptjs run --grep '(^|\s)@important(\s|: |$)'
+```
+
 Tag should be placed before *Scenario:* or before *Feature:* keyword. In the last case all scenarios of that feature will be added to corresponding group.
 
 ### Custom types
