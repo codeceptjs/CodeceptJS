@@ -2595,15 +2595,6 @@ Add the 'dialog' event listener to a page
 
 Gets page URL including hash.
 
-### _interceptRequests
-
-Turns on interception of requests on all pages for mocks of the observer.
-When it is turned off, pages that need interception for other features keep it.
-
-#### Parameters
-
-*   `on` **[boolean][23]**&#x20;
-
 ### _locate
 
 Get elements by different locator types, including strict locator
@@ -2667,14 +2658,6 @@ this.helpers['Puppeteer']._locateFields('Your email').then // ...
 #### Parameters
 
 *   `locator` &#x20;
-
-### _observeRequests
-
-Reports requests of all pages to the observer.
-
-#### Parameters
-
-*   `observer` **[object][6]**&#x20;
 
 ### _setPage
 

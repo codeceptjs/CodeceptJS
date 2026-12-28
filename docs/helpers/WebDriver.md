@@ -2586,14 +2586,6 @@ I.waitUrlEquals('http://127.0.0.1:8000/info');
 
 Returns **CodeceptJS.StepPromise** automatically synchronized promise through #recorder
 
-### _interceptRequests
-
-Starts or stops asking the request observer for answers to requests of the browser.
-
-#### Parameters
-
-*   `on` **[boolean][32]**&#x20;
-
 ### _isShadowLocator
 
 Check if locator is type of "Shadow"
@@ -2670,14 +2662,6 @@ Locate Element within the Shadow Dom
 
 *   `locator` **[object][19]**&#x20;
 
-### _observeRequests
-
-Sets the observer that is told about all requests of the browser. Called before the browser starts.
-
-#### Parameters
-
-*   `observer` **[object][19]**&#x20;
-
 ### _smartWait
 
 Smart Wait to locate an element
@@ -2685,15 +2669,6 @@ Smart Wait to locate an element
 #### Parameters
 
 *   `locator` **[object][19]**&#x20;
-
-### _watchRequests
-
-Reports requests of the browser to the request observer and blocks resources.
-
-#### Parameters
-
-*   `browser` **[object][19]**&#x20;
-*   `blockResources` **[Array][29]<[string][18]>?**  
 
 [1]: http://webdriver.io/
 

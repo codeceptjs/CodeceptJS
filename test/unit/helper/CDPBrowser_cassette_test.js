@@ -84,6 +84,37 @@ describe('CDPBrowser cassette', () => {
     expect(Buffer.from(recorded.body, 'base64').toString()).to.equal('recorded')
   })
 
+  it('sends every cookie of a mock and fails the request when the mock is refused', async () => {
+    const { helper, sent } = createHelper()
+    await mock(helper, { status: 200, headers: { 'set-cookie': 'a=1\nb=2' }, body: '' })
+    const { send } = helper.cdp
+    helper.cdp.send = async (method, ...args) => {
+      await send(method, ...args)
+      if (method === 'Fetch.fulfillRequest') throw new Error('Invalid header')
+    }
+
+    await helper._onRequestPaused(request, 'session')
+
+    expect(sent.map(s => s.method)).to.eql(['Fetch.enable', 'Fetch.fulfillRequest', 'Fetch.failRequest'])
+    expect(sent[1].params.responseHeaders).to.eql([
+      { name: 'set-cookie', value: 'a=1' },
+      { name: 'set-cookie', value: 'b=2' },
+    ])
+    expect(sent[2]).to.deep.include({ params: { requestId: 'r1', errorReason: 'Failed' }, sessionId: 'session' })
+  })
+
+  it('keeps long bodies of requests for the observer when traffic is recorded', async () => {
+    const { helper, sent } = createHelper()
+    helper.cdp.on = () => {}
+    helper._ensureClient = async () => {}
+    await helper.startRecordingTraffic()
+    helper._observeRequests({})
+    await helper.startRecordingTraffic()
+
+    expect(sent.map(s => s.method)).to.eql(['Network.enable', 'Network.enable'])
+    expect(sent.map(s => s.params.maxPostDataSize)).to.eql([undefined, 2 ** 31 - 1])
+  })
+
   it('does not record a mocked request and does not mock a received response', async () => {
     const cassette = new Cassette('c.har', { match: '**/api/**' })
     const { helper, sent } = createHelper('record', cassette)

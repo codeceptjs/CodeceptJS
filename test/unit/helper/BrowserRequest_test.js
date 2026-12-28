@@ -4,6 +4,7 @@ import { JSONResponse } from '../../../lib/helper/JSONResponse.js'
 import AssertionFailedError from '../../../lib/assert/error.js'
 import { secret } from '../../../lib/secret.js'
 import recorder from '../../../lib/recorder.js'
+import Step from '../../../lib/step/base.js'
 import store from '../../../lib/store.js'
 
 const SITE = 'http://localhost'
@@ -46,8 +47,10 @@ class FakeBrowser {
   }
 
   async executeScript(fn, arg) {
-    const fetch = async (url, options) => {
+    const fetch = async (url, { signal, ...options }) => {
       this.fetched = { url, ...options }
+      this.fetchSignal = signal
+      if (this.hangs) return new Promise(() => {})
       if (this.networkError) throw new TypeError(this.networkError)
       return new Response('{"id":1}', { status: 201, headers: { 'X-Total': '1' } })
     }
@@ -214,6 +217,40 @@ describe('BrowserRequest', () => {
       expect(await seen('/api/users/1?limit=2')).to.eql([])
     })
 
+    it('reads the query of an object as the query of a url', async () => {
+      browser.send('GET', '/api/ids?id=1&id=2&next=%2Fhome')
+      expect(await seen({ query: { sort: 'first name' } })).to.have.length(1)
+      expect(await seen({ url: '/api/ids', query: { id: 2, next: '/home' } })).to.have.length(1)
+      expect(await seen({ url: '/api/ids?id=1', query: { id: 2 } })).to.have.length(1)
+      expect(await seen({ url: '/api/ids?id=1', query: { id: 3 } })).to.eql([])
+      expect(await seen({ url: /ids/, query: { id: 3 } })).to.eql([])
+    })
+
+    it('compares a glob with the encoded and the decoded address', async () => {
+      browser.send('GET', '/files/my file.txt')
+      browser.send('GET', '/файли/звіт')
+      browser.send('GET', '/100%/items[1]')
+      expect(await seen('/files/my file.txt')).to.have.length(1)
+      expect(await seen('/files/my%20file.txt')).to.have.length(1)
+      expect(await seen('/файли/*')).to.have.length(1)
+      expect(await seen(`${SITE}/файли/звіт`)).to.have.length(1)
+      expect(await seen('/100%/items\\[1\\]')).to.have.length(1)
+    })
+
+    it('compares secrets by their values', async () => {
+      browser.send('POST', '/login?key=k1', { headers: { 'X-Key': 'h1' }, body: '{"user":{"password":"p1","pin":12},"token":"t1"}' })
+      const login = (password, key = 'k1') => ({
+        url: '/login',
+        query: { key: secret(key) },
+        headers: { 'X-Key': secret('h1') },
+        body: { user: { password: secret(password), pin: secret(12) }, token: secret('t1') },
+      })
+      expect(await seen(login('p1'))).to.have.length(1)
+      expect(await seen(login('p2'))).to.eql([])
+      expect(await seen(login('p1', 'k2'))).to.eql([])
+      expect(await seen({ body: secret({ token: 't1' }, 'token') })).to.have.length(1)
+    })
+
     it('tests a RegExp against the full url', async () => {
       const pattern = /users\/\d+\?page=2/g
       expect(await seen(pattern)).to.have.length(1)
@@ -250,6 +287,12 @@ describe('BrowserRequest', () => {
       await rejects(I.seeRequest('/api', 'soon'), 'Time in seconds is expected to be a number, got soon')
       await rejects(I.seeRequest({ path: '/api' }), "Can't match a request by path, use method, url, query, body, headers")
       await rejects(I.seeRequest({ url: '/api', status: 200 }), "Can't match a request by status")
+      await rejects(I.seeRequest(new URL('http://localhost/api')), 'got an instance of URL')
+      for (const url of [undefined, null, '', 5]) await rejects(I.blockRequest({ url }), `URL of the request is expected to be a string, RegExp or object, got ${url}`)
+      for (const body of ['a=1', null, undefined, secret('a=1')]) await rejects(I.seeRequest({ url: '/api', body }), 'Body of the request is expected to be an object')
+      for (const args of [['/api', '200'], ['GET', '/api', '200', 1], [{ url: '/api', status: '200' }], [{ url: '/api', status: [200, '201'] }], [{ url: '/api', status: null }], [{ url: '/api', status: [] }]]) {
+        await rejects(I.dontSeeResponse(...args), 'Status of the response is expected to be a number or an array of numbers, got')
+      }
     })
   })
 
@@ -389,7 +432,7 @@ describe('BrowserRequest', () => {
   })
 
   describe('errors', () => {
-    const currentStep = { toCode: () => 'I.seeRequest("POST", "/api/settings", 0.01)', line: () => 'at Test.<anonymous> (./settings_test.js:12:5)' }
+    const currentStep = { args: [], toCode: () => 'I.seeRequest("POST", "/api/settings", 0.01)', line: () => 'at Test.<anonymous> (./settings_test.js:12:5)' }
 
     it('names the step and lists requests, the similar ones first', async () => {
       browser.request('GET', '/api/user', 200)
@@ -416,12 +459,18 @@ describe('BrowserRequest', () => {
       expect(err.message).to.equal('expected request /api to be sent within 0.02 sec\nRequests sent: none')
     })
 
-    it('shows bodies of similar requests when the body is expected', async () => {
-      browser.send('POST', '/api', { body: '{"theme":"light"}' })
+    it('does not show bodies of requests and values of secrets', async () => {
+      browser.send('POST', '/api', { body: '{"password":"real"}' })
       browser.send('GET', '/user')
-      const err = await failure(I.waitForRequest({ url: '/api', body: { theme: 'dark' } }))
-      expect(err.message).to.include('expected request /api with body {"theme":"dark"} to be sent')
-      expect(err.message).to.include('POST http://localhost/api (no response) with body {"theme":"light"}\n  GET http://localhost/user (no response)')
+      const description = { url: '/api', headers: { 'X-Token': secret('hidden') }, body: { theme: 'dark', user: { password: secret('hidden') } } }
+      const step = new Step('waitForRequest')
+      step.setArguments([description])
+      store.currentStep = step
+      const err = await failure(I.waitForRequest(description))
+      expect(err.message).to.include('expected request /api with body {"theme":"dark","user":{"password":"*****"}}, headers {"X-Token":"*****"} to be sent')
+      expect(err.message).to.include('I.waitForRequest({"url":"/api",')
+      expect(err.message).to.include('POST http://localhost/api (no response)\n  GET http://localhost/user (no response)')
+      expect(err.message).to.not.include('real').and.not.include('hidden')
     })
 
     it('limits the list of requests', async () => {
@@ -467,14 +516,28 @@ describe('BrowserRequest', () => {
       const response = await I.waitForResponse('/api')
       expect(response.status).to.equal(200)
       expect(() => response.data).to.throw(`Body of the response 200 to GET ${SITE}/api is not available: No resource with given identifier found`)
+      expect(JSON.stringify(response)).to.equal('{"status":200,"statusText":"","headers":{}}')
     })
 
     it('do not hang when the body is never received', async () => {
-      browser._requestObserver.answered(browser.send('GET', '/api'), { status: 200, data: () => new Promise(() => {}) })
+      const signals = []
+      const data = signal => {
+        signals.push(signal)
+        return new Promise(() => {})
+      }
+      browser._requestObserver.answered(browser.send('GET', '/api'), { status: 200, data })
       const response = await I.waitForResponse('/api', 200, 0.01)
       expect(response.status).to.equal(200)
       expect(() => response.data).to.throw('not received within 0.01 sec')
-      expect(I.bodyTimers.size).to.equal(0)
+
+      const unfinished = I.waitForResponse('/api', 200, 60)
+      await sleep(0.01)
+      expect(signals.map(({ aborted }) => aborted)).to.eql([true, false])
+      await I._after()
+      expect(signals[1].aborted).to.equal(true)
+      const { data: leftover } = Object.getOwnPropertyDescriptors(await unfinished)
+      expect(leftover.get).to.throw('the test has ended')
+      expect(I.timeLimits.size).to.equal(0)
     })
 
     it('grab requests of the whole test', async () => {
@@ -545,6 +608,14 @@ describe('BrowserRequest', () => {
       expect((await failure(I.sendRequest('GET', '/api'))).message).to.equal('Request GET /api was not sent: TypeError: Failed to fetch')
       expect((await failure(I.sendRequest('/api'))).message).to.include('sendRequest expects a method and a URL')
     })
+
+    it('fails when the request is not finished in time', async () => {
+      browser.hangs = true
+      expect((await failure(I.sendRequest('GET', '/api'))).message).to.equal('Request GET /api was not finished within 0.02 sec')
+      expect(I.timeLimits.size).to.equal(0)
+      await sleep(0.15)
+      expect(browser.fetchSignal.aborted).to.equal(true)
+    })
   })
 
   describe('onResponse', () => {
@@ -594,6 +665,27 @@ describe('BrowserRequest', () => {
       expect(browser.ask('GET', '/html?a=1')).to.eql({ status: 201, headers: { 'content-type': 'text/html' }, body: '<p>' })
       expect(browser.ask('GET', '/html')).to.equal(null)
       expect(browser.ask('POST', '/users')).to.equal(null)
+    })
+
+    it('send secrets and several cookies', async () => {
+      await I.mockRequest({ url: '/login', headers: { 'Set-Cookie': ['a=1', 'b=2'], 'X-Token': secret('t1') }, body: { user: { password: secret('p1') } } })
+      expect(browser.ask('GET', '/login')).to.deep.include({ headers: { 'content-type': 'application/json', 'set-cookie': 'a=1\nb=2', 'x-token': 't1' }, body: '{"user":{"password":"p1"}}' })
+    })
+
+    it('are rejected when a browser can not send them', async () => {
+      const rejects = async (args, message) => expect((await failure(I.mockRequest(...args))).message).to.include(message)
+      for (const status of [0, 5, 199, 600, 200.5]) await rejects(['/api', status], `Status of a mocked response is expected to be a number from 200 to 599, got ${status}`)
+      await rejects(['/api', '404', {}], 'got "404"')
+      await rejects([{ url: '/api', status: '404' }], 'got "404"')
+      await rejects([{ url: '/api', headers: { 'X Name': 'a' } }], 'Header name must be a valid HTTP token ["X Name"]')
+      await rejects([{ url: '/api', headers: { 'X-Name': 'a\nb' } }], 'Invalid character in header content ["X-Name"]')
+      const circular = {}
+      circular.self = circular
+      await rejects(['/api', circular], 'circular')
+      expect(browser.interceptions).to.eql([])
+
+      await I.mockRequest({ url: '/api', headers: { 'X-Name': 'Їжак' } })
+      expect(browser.ask('GET', '/api').headers).to.eql({ 'x-name': 'Їжак' })
     })
 
     it('use the last added one', async () => {

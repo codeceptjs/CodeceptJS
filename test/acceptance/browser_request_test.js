@@ -2,7 +2,8 @@ import assert from 'assert'
 
 Feature('BrowserRequest')
 
-const mockingHelpers = '@Playwright @Puppeteer @WebDriverIO @Lightpanda @Moli @BloodBrowser @Kitesurf'
+const bodyHelpers = '@Playwright @Puppeteer @WebDriverIO @Lightpanda @Moli @BloodBrowser'
+const mockingHelpers = `${bodyHelpers} @Kitesurf`
 const allHelpers = `${mockingHelpers} @Obscura`
 
 Before(({ I }) => {
@@ -36,6 +37,10 @@ Scenario(`sends requests from the page ${allHelpers}`, async ({ I }) => {
 Scenario(`mocks requests ${mockingHelpers}`, ({ I }) => {
   I.mockRequest('POST', '/properties/save', 201, { id: 1 })
   I.click('Save')
-  I.seeRequest({ method: 'POST', url: '/properties/save', body: { name: 'Acme' } })
   I.seeResponse('POST', '/properties/save', 201)
+})
+
+Scenario(`checks the body of a request ${bodyHelpers}`, ({ I }) => {
+  I.click('Save')
+  I.seeRequest({ method: 'POST', url: '/properties/save', body: { name: 'Acme' } })
 })

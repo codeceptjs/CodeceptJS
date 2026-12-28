@@ -1405,6 +1405,18 @@ describe('Puppeteer requests', function () {
       expect(received).to.eql(['/api/user'])
     })
 
+    it('does not wait for a handler of mockRoute without mocks', async () => {
+      await start()
+      let answered
+      await helper.mockRoute(/route/, async request => {
+        await request.continue({}, 0)
+        answered = helper.page.waitForResponse(response => response.url().includes('route'), { timeout: 3000 })
+        await answered
+      })
+      expect(await load('/api/route')).to.equal('server')
+      expect((await answered).status()).to.equal(200)
+    })
+
     it('stays after stopMockingRoute', async () => {
       await start()
       await requests.mockRequest('/api/user', 'mocked')

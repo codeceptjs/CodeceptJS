@@ -1,6 +1,7 @@
 import * as chai from 'chai'
 import path from 'path'
 import fs from 'fs'
+import http from 'http'
 import { fileURLToPath } from 'url'
 
 const expect = chai.expect
@@ -1361,6 +1362,48 @@ describe('WebDriver - BrowserRequest', function () {
       for (const method of ['seeRequest', 'waitForResponse', 'grabRequests', 'mockRequest']) {
         const err = await browserRequest[method]('/').catch(err => err)
         expect(err.message).to.include('Enable bidiProtocol')
+      }
+
+      const messages = []
+      wd.debugSection = (section, message) => messages.push(`${section}: ${message}`)
+      await wd._watchRequests(wd.browser, ['image'])
+      expect(messages).to.include('blockResources: requires WebDriver BiDi, ignored')
+    })
+
+    it('should stop reading a response when the test ends', async () => {
+      const server = http.createServer((req, res) => {
+        res.writeHead(200, { 'Content-Type': 'text/html', 'Access-Control-Allow-Origin': '*' })
+        res.write('part')
+      })
+      await new Promise(resolve => server.listen(0, resolve))
+      try {
+        await start()
+        await wd.amOnPage('/')
+        await wd.executeScript(url => {
+          fetch(url)
+        }, `http://127.0.0.1:${server.address().port}/endless`)
+        const [network] = wd.networks.values()
+        const { getData } = network
+        let reads = 0
+        network.getData = (...args) => {
+          reads++
+          return getData.apply(network, args)
+        }
+        const response = await browserRequest.waitForResponse('/endless', 0.5)
+        expect(() => response.data).to.throw('not received within 0.5 sec')
+        const readsInTime = reads
+        expect(readsInTime).to.be.above(1)
+
+        browserRequest.waitForResponse('/endless', 60)
+        await new Promise(resolve => setTimeout(resolve, 300))
+        await browserRequest._after()
+        const readsOfTest = reads
+        expect(readsOfTest).to.be.above(readsInTime)
+        await new Promise(resolve => setTimeout(resolve, 500))
+        expect(reads).to.equal(readsOfTest)
+      } finally {
+        server.closeAllConnections()
+        server.close()
       }
     })
   })

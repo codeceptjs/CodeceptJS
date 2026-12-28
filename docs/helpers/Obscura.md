@@ -1893,15 +1893,6 @@ workers never collide on the same port.
 
 Returns **[Promise][11]<[number][7]>** a free port.
 
-### _interceptRequests
-
-Obscura loads a page before it lets a mock answer it, and stops responding
-when a script waits for a request that is intercepted.
-
-#### Parameters
-
-*   `on` **[boolean][14]**&#x20;
-
 ### _manageServer
 
 Opts a subclass into managing its own browser server process. Called from a subclass
@@ -1921,14 +1912,6 @@ never spawns or kills anything. Otherwise the helper becomes SELF-MANAGED and th
 
 *   `config` **[object][4]** the config object the helper was constructed with.
 *   `server` **[object][4]** the server descriptor described above.
-
-### _observeRequests
-
-Reports requests of the page to the observer. Has to be called before the browser is started.
-
-#### Parameters
-
-*   `observer` **[object][4]**&#x20;
 
 ### _probeUp
 

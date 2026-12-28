@@ -2921,14 +2921,6 @@ Usually it should be run from a custom helper after call of `_startBrowser()`
 
 Gets page URL including hash.
 
-### _interceptRequests
-
-Asks the observer to answer requests of all browser contexts. Requests it does not answer are passed on.
-
-#### Parameters
-
-*   `on` **[boolean][26]**&#x20;
-
 ### _locate
 
 Get elements by different locator types, including strict locator
@@ -2992,14 +2984,6 @@ this.helpers['Playwright']._locateFields('Your email').then // ...
 #### Parameters
 
 *   `locator` &#x20;
-
-### _observeRequests
-
-Reports requests of all browser contexts to an observer. Applies to browser contexts created after the call.
-
-#### Parameters
-
-*   `observer` **[object][8]**&#x20;
 
 ### _setPage
 

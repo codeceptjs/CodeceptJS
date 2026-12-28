@@ -39,7 +39,7 @@ helpers: {
 }
 ```
 
-*   `timeout` (default: `5`) - time in seconds for `see*` and `waitFor*` methods. Each call can set its own time.
+*   `timeout` (default: `5`) - time in seconds for `see*` and `waitFor*` methods, where each call can set its own time, and for `sendRequest`.
 *   `helper` - name of the browser helper to use. By default, the first helper that can observe requests.
 
 To check responses with [JSONResponse][1] set this helper as its `requestHelper`:
@@ -64,10 +64,12 @@ All methods start with the same arguments: an optional HTTP method and a URL. Wi
 *   `'/api/users/*'` - a [glob][2] that starts with `/` is compared to the path of a request to any host.
 *   `'https://api.site.com/**'` - other globs are compared to the full URL.
 *   `'/api/users?page=2'` - the request must have the parameter `page=2`, it may have others. When a glob has no `?`, the query string of the request is ignored.
+*   `'/files/my file.txt'` - a glob matches an encoded and a decoded address. `[` and `{` have a special meaning in globs, escape them with a backslash.
 *   `/(users|clients)$/` - a regular expression is tested against the full URL.
 
 To check more than that, replace the method and the URL with an object. All its keys are optional.
-`query`, `headers` and `body` (of a JSON request) may list only a part of the actual values:
+`query`, `headers` and `body` (of a JSON request) may list only a part of the actual values.
+In `body` it can be a part of the top-level keys, nested objects are compared as a whole:
 
 ```js
 I.seeRequest({
@@ -105,8 +107,10 @@ Things to keep in mind:
 *   `dontSee*` methods also notice requests caused by the next steps, if they are sent within the time of the check.
 *   `tryTo`, `hopeThat` and `retryTo` can't catch a failure of a background check, it fails the whole test. Use `waitFor*` methods inside them.
 *   Playwright and Puppeteer have their own `waitForRequest` and `waitForResponse`. This helper replaces them, but calls with a function are still passed to the browser helper.
+    The replaced methods return plain objects, so change calls like `response.json()` to `response.data`.
+*   Checks cover requests of all browsers opened by `session()`.
 *   WebDriver requires `bidiProtocol`, which is enabled by default, and a browser and a grid that support it.
-*   Playwright does not report `cookie` and `set-cookie` headers.
+*   Playwright, Puppeteer, Moli, Blood Browser and Obscura do not report the `cookie` header. Playwright may also leave out `set-cookie`.
 *   In Puppeteer, requests of a tab opened by the page are not noticed until the tab is loaded.
 *   Obscura can't mock requests, and reports them without headers and body.
 *   Kitesurf reports requests without body. The body of a response is empty after its page was left.
@@ -203,13 +207,15 @@ Use an object to set headers of the response. Here `status`, `headers` and `body
 I.mockRequest({ method: 'GET', url: '/hello', headers: { 'Content-Type': 'text/html' }, body: '<h1>Hello</h1>' });
 ```
 
+To set several cookies, pass an array: `headers: { 'Set-Cookie': ['a=1', 'b=2'] }`.
+
 If a request matches several mocks, the last added one is used. Mocks are removed after each test.
 
 #### Parameters
 
 *   `method` **([string][3] | [RegExp][4] | [object][5])?** HTTP method, can be omitted
 *   `url` **([string][3] | [RegExp][4] | [object][5] | [number][6])?** URL glob, regular expression, or an object that describes the request and its response
-*   `status` **any** status code of the response 
+*   `status` **any** status code of the response, from 200 to 599 
 *   `body` **any?** body of the response
 
 ### seeRequest
@@ -260,8 +266,9 @@ I.seeResponse('/api/report', 20);
 
 ### sendRequest
 
-Sends a request from the page and returns its response. The request has cookies of the page, so it is sent as the current user.
-A relative URL requires an open page.
+Sends a request from the page and returns its response. The request is sent as the current user: it has cookies of the page,
+but only when it is sent to the origin of the page. A relative URL requires an open page.
+Fails when the request is not finished within `timeout` seconds from config.
 
 ```js
 const { status, data } = await I.sendRequest('GET', '/api/user');

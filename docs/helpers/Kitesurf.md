@@ -1853,15 +1853,6 @@ workers never collide on the same port.
 
 Returns **[Promise][13]<[number][9]>** a free port.
 
-### _interceptRequests
-
-Starts or stops answering requests of the page with mocks of the observer.
-A mock wins over `blockResources` and a cassette, requests without a mock are passed to them.
-
-#### Parameters
-
-*   `on` **[boolean][16]**&#x20;
-
 ### _manageServer
 
 Opts a subclass into managing its own browser server process. Called from a subclass
@@ -1881,14 +1872,6 @@ never spawns or kills anything. Otherwise the helper becomes SELF-MANAGED and th
 
 *   `config` **[object][6]** the config object the helper was constructed with.
 *   `server` **[object][6]** the server descriptor described above.
-
-### _observeRequests
-
-Reports requests of the page to the observer. Has to be called before the browser is started.
-
-#### Parameters
-
-*   `observer` **[object][6]**&#x20;
 
 ### _probeUp
 

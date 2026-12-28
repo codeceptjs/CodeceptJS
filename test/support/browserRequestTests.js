@@ -277,6 +277,16 @@ export default function browserRequestTests(createHelper, { skip = [] } = {}) {
       test('returns a response with an error status', async () => {
         expect(await I.sendRequest('GET', '/api/broken')).to.deep.include({ status: 500, data: { error: 'broken' } })
       })
+
+      test('stops a request that is not answered in time', async () => {
+        const startedAt = Date.now()
+        const err = await failure(I.sendRequest('GET', '/api/hanging'))
+        expect(err.message).to.equal('Request GET /api/hanging was not finished within 3 sec')
+        // Obscura does not respond until the request is finished
+        server.closeAllConnections()
+        expect(await browser.executeScript(() => 'ready')).to.equal('ready')
+        expect(Date.now() - startedAt).to.be.below(5000)
+      })
     })
 
     describe('mocks', () => {
@@ -295,6 +305,12 @@ export default function browserRequestTests(createHelper, { skip = [] } = {}) {
         const { status, type, body } = await fetchFromPage('/api/xml')
         expect({ status, body }).to.eql({ status: 201, body: '<a/>' })
         expect(type).to.include('text/xml')
+      })
+
+      test('sets several cookies', async () => {
+        await I.mockRequest({ url: '/api/user', headers: { 'Set-Cookie': ['first=1; Path=/', 'second=2; Path=/'] }, body: 'mocked' })
+        expect(await fetchFromPage('/api/user')).to.include({ status: 200, body: 'mocked' })
+        expect(await browser.executeScript(() => document.cookie)).to.include('first=1').and.include('second=2')
       })
 
       test('answers a cross-origin request', async () => {
