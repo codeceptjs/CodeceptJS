@@ -36,6 +36,12 @@ describe('ui', () => {
       })
     })
 
+    it('should contain tags of the title with letters of any language', () => {
+      const { scenarios } = context.Data(dataTable).Scenario('scenario @größe @оплата', () => {})
+
+      scenarios.forEach(scenario => expect(scenario.test.tags).to.eql(['@größe', '@оплата']))
+    })
+
     it('can add a timeout to all scenarios', () => {
       const dataScenarioConfig = context.Data(dataTable).Scenario('scenario', () => {})
 
