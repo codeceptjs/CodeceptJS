@@ -3,7 +3,9 @@ import { expect } from 'chai'
 import els from '../../lib/els.js'
 import recorder from '../../lib/recorder.js'
 import Container from '../../lib/container.js'
+import Locator from '../../lib/locator.js'
 import StepConfig from '../../lib/step/config.js'
+import event from '../../lib/event.js'
 
 // Import Helper from @codeceptjs/helper directly for tests
 import Helper from '@codeceptjs/helper'
@@ -249,6 +251,50 @@ describe('els', function () {
       } catch (e) {
         expect(e.cliMessage()).to.include('any element of (.selector)')
       }
+    })
+  })
+
+  describe('step text', () => {
+    let steps
+    const onStep = step => steps.push(step.toString())
+
+    beforeEach(() => {
+      steps = []
+      helper.elements = [{ id: 'el1' }]
+      event.dispatcher.on(event.step.started, onStep)
+    })
+
+    afterEach(() => event.dispatcher.removeListener(event.step.started, onStep))
+
+    it('should print the function of the step', async () => {
+      await els.element('.selector', async el => el.getNativeElement())
+      await els.element('.selector', async el => el.getNativeElement(), new StepConfig().retry(2))
+      await els.eachElement('.selector', async el => el.getNativeElement())
+      await els.expectElement('.selector', async el => !!el)
+      expect(steps).to.eql([
+        'I first element within ".selector" to "el => el.getNativeElement()"',
+        'I first element within ".selector" to "el => el.getNativeElement()"',
+        'I for each element within ".selector" to "el => el.getNativeElement()"',
+        'I expect element to be within ".selector" to be "el => !!el"',
+      ])
+    })
+
+    it('should print a locator that is not a string', async () => {
+      await els.element({ css: '.selector' }, async () => {})
+      await els.element(Locator.build('.selector').as('my element'), async () => {})
+      expect(steps[0]).to.include('within "{css: .selector}"')
+      expect(steps[1]).to.include('within "my element"')
+    })
+
+    it('should print a locator that is not a string when an assertion fails', async () => {
+      const failures = []
+      for (const check of [els.expectElement, els.expectAnyElement, els.expectAllElements]) {
+        await check({ css: '.selector' }, async () => false).catch(err => failures.push(err.cliMessage()))
+        recorder.reset()
+        recorder.startUnlessRunning()
+      }
+      expect(failures).to.have.lengthOf(3)
+      for (const failure of failures) expect(failure).to.include('({css: .selector})')
     })
   })
 
