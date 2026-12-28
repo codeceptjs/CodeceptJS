@@ -11,6 +11,7 @@ export const config = {
       url: TestHelper.siteUrl(),
       endpoint: process.env.KITESURF_ENDPOINT || 'http://127.0.0.1:8787',
     },
+    BrowserRequest: {},
     ScreenshotSessionHelper: {
       require: '../support/ScreenshotSessionHelper.js',
       outputPath: 'test/acceptance/output',

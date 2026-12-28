@@ -14,7 +14,7 @@ module.exports = {
       if (isHelper(e.filename)) {
         e.source = e.source
           // add 'Ts' suffix to generate promise-based helpers definition
-          .replace(/class (.*) extends/, 'class $1Ts extends')
+          .replace(/^class (.*) extends/gm, 'class $1Ts extends')
           // rename parent class to fix the inheritance
           .replace(/(@augments \w+)/, '$1Ts')
           // do not export twice the configuration of the helpers

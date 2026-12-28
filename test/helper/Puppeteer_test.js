@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url'
 import { dirname } from 'path'
 import puppeteer from 'puppeteer'
 import fs from 'fs'
+import http from 'http'
 
 const expect = chai.expect
 const assert = chai.assert
@@ -16,6 +17,8 @@ import TestHelper from '../support/TestHelper.js'
 import Puppeteer from '../../lib/helper/Puppeteer.js'
 import AssertionFailedError from '../../lib/assert/error.js'
 import * as webApiTests from './webapi.js'
+import BrowserRequest from '../../lib/helper/BrowserRequest.js'
+import browserRequestTests from '../support/browserRequestTests.js'
 import Locator from '../../lib/locator.js'
 import Secret from '../../lib/secret.js'
 import { deleteDir } from '../../lib/utils.js'
@@ -1308,5 +1311,143 @@ describe('Puppeteer locale option', function () {
     } finally {
       await I._after()
     }
+  })
+})
+
+describe('Puppeteer requests', function () {
+  this.timeout(20000)
+
+  const createHelper = config => new Puppeteer({ ...config, show: false, waitForAction: 50, chrome: { args: ['--no-sandbox', '--disable-setuid-sandbox'] } })
+
+  for (const restart of [false, true]) {
+    describe(`restart: ${restart}`, () => browserRequestTests(config => createHelper({ ...config, restart })))
+  }
+
+  describe('mocks together with other features', () => {
+    let server
+    let received
+    let helper
+    let requests
+
+    const start = async config => {
+      helper = createHelper({ url: `http://127.0.0.1:${server.address().port}`, ...config })
+      await helper._init()
+      requests = new BrowserRequest({ timeout: 3 })
+      Object.defineProperty(requests, 'helpers', { value: { Puppeteer: helper } })
+      await requests._init()
+      await helper._before()
+      await requests._before()
+      await helper.amOnPage('/')
+      received = []
+    }
+
+    const load = path =>
+      helper.executeScript(async path => {
+        if (path.endsWith('.png')) {
+          const img = new Image()
+          img.src = path
+          return new Promise(resolve => {
+            img.onload = () => resolve('loaded')
+            img.onerror = () => resolve('failed')
+          })
+        }
+        return fetch(path).then(res => res.text(), () => 'failed')
+      }, path)
+
+    before(done => {
+      server = http.createServer((req, res) => {
+        received.push(req.url)
+        res.setHeader('Content-Type', 'text/html')
+        res.end('server')
+      })
+      received = []
+      server.listen(0, done)
+    })
+
+    after(() => {
+      server.closeAllConnections()
+      server.close()
+    })
+
+    afterEach(async () => {
+      await helper._after()
+      await requests._after()
+    })
+
+    it('keeps blockResources', async () => {
+      await start({ blockResources: ['image'] })
+      await requests.mockRequest('/api/user', 'mocked')
+      expect(await load('/api/user')).to.equal('mocked')
+      expect(await load('/blocked.png')).to.equal('failed')
+
+      await requests.mockRequest({ url: '/mocked.png', headers: { 'Content-Type': 'image/svg+xml' }, body: '<svg xmlns="http://www.w3.org/2000/svg"/>' })
+      expect(await load('/mocked.png')).to.equal('loaded')
+
+      await requests.stopMocking()
+      expect(await load('/blocked.png')).to.equal('failed')
+      expect(await load('/api/user')).to.equal('server')
+      expect(received).to.eql(['/api/user'])
+    })
+
+    it('keeps mockRoute', async () => {
+      await start()
+      await helper.mockRoute(/route/, async request => {
+        await new Promise(resolve => setTimeout(resolve, 100))
+        return request.respond({ status: 200, body: 'route' })
+      })
+      await requests.mockRequest('/api/*', 'mocked')
+      expect(await load('/api/user')).to.equal('mocked')
+      expect(await load('/api/route')).to.equal('route')
+
+      await requests.stopMocking()
+      expect(await load('/api/user')).to.equal('server')
+      expect(await load('/api/route')).to.equal('route')
+      expect(received).to.eql(['/api/user'])
+    })
+
+    it('stays after stopMockingRoute', async () => {
+      await start()
+      await requests.mockRequest('/api/user', 'mocked')
+      await helper.mockRoute(/route/, request => request.respond({ status: 200, body: 'route' }))
+      await helper.stopMockingRoute(/route/)
+      expect(await load('/api/user')).to.equal('mocked')
+      expect(await load('/api/route')).to.equal('server')
+
+      await requests.stopMocking()
+      expect(await load('/api/user')).to.equal('server')
+      expect(await requests.grabRequests('/api/*')).to.have.length(3)
+      expect(received).to.eql(['/api/route', '/api/user'])
+    })
+
+    it('keeps startRecordingTraffic', async () => {
+      await start()
+      await helper.startRecordingTraffic()
+      await requests.mockRequest('/api/user', 'mocked')
+      expect(await load('/api/user')).to.equal('mocked')
+
+      await requests.stopMocking()
+      let interception
+      helper.page.on('request', request => {
+        interception = request.interceptResolutionState().action
+      })
+      expect(await load('/api/user')).to.equal('server')
+      expect(interception).to.equal('continue')
+      expect(helper.requests.map(({ url }) => new URL(url).pathname)).to.eql(['/api/user', '/api/user'])
+      expect(received).to.eql(['/api/user'])
+    })
+
+    it('stays after stopRecordingTraffic', async () => {
+      await start()
+      await requests.mockRequest('/api/user', 'mocked')
+      await helper.startRecordingTraffic()
+      await helper.stopRecordingTraffic()
+      expect(await load('/api/user')).to.equal('mocked')
+      expect(await load('/api/other')).to.equal('server')
+
+      await requests.stopMocking()
+      expect(await load('/api/user')).to.equal('server')
+      expect(await requests.grabRequests('/api/*')).to.have.length(3)
+      expect(received).to.eql(['/api/other', '/api/user'])
+    })
   })
 })

@@ -13,6 +13,7 @@ export const config = {
         args: ['--no-sandbox', '--disable-setuid-sandbox'],
       },
     },
+    BrowserRequest: {},
     ScreenshotSessionHelper: {
       require: '../support/ScreenshotSessionHelper.js',
       outputPath: './output',

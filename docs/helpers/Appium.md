@@ -2344,6 +2344,14 @@ I.zoom('~map', { duration: 4000, scale: 0.9 });
 
 Returns **[Promise][8]<void>** Appium: support Android (UiAutomator2) and iOS (XCUITest)
 
+### _interceptRequests
+
+Starts or stops asking the request observer for answers to requests of the browser.
+
+#### Parameters
+
+*   `on` **[boolean][9]**&#x20;
+
 ### _isShadowLocator
 
 Check if locator is type of "Shadow"
@@ -2420,6 +2428,12 @@ Locate Element within the Shadow Dom
 
 *   `locator` **[object][6]**&#x20;
 
+### _observeRequests
+
+#### Parameters
+
+*   `observer` **[object][6]**&#x20;
+
 ### _smartWait
 
 Smart Wait to locate an element
@@ -2427,6 +2441,15 @@ Smart Wait to locate an element
 #### Parameters
 
 *   `locator` **[object][6]**&#x20;
+
+### _watchRequests
+
+Reports requests of the browser to the request observer and blocks resources.
+
+#### Parameters
+
+*   `browser` **[object][6]**&#x20;
+*   `blockResources` **[Array][14]<[string][5]>?**  
 
 [1]: http://codecept.io/helpers/web-driver/
 

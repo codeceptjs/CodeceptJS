@@ -7,6 +7,7 @@ import Obscura from '../../lib/helper/Obscura.js'
 import TestHelper from '../support/TestHelper.js'
 import * as webApiTests from './webapi.js'
 import browserStateTests from '../support/cdpBrowserState.js'
+import browserRequestTests from '../support/browserRequestTests.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -89,6 +90,39 @@ describe('Obscura helper (self-managed obscura serve)', function () {
   })
 
   browserStateTests(config => new Obscura(config))
+
+  browserRequestTests(config => new Obscura(config), {
+    skip: [
+      'reports and mocks requests of a new tab',
+      'reports requests of a tab opened by the page',
+      'reports and mocks requests of a session',
+      // Obscura reports a request only after its response is received
+      'reports a hanging request when it is sent',
+      'reports a refused connection',
+      // Obscura reports a submitted form as a GET request without a redirect
+      'reports a form submit and its redirect',
+      // Obscura doesn't report bodies of requests
+      'matches a request by method, url, query, headers and body',
+      'grabs requests in the order they were sent',
+      // Obscura can't mock requests
+      'answers with a status and JSON',
+      'answers with text and headers',
+      'answers a cross-origin request',
+      'answers a cross-origin request that needs a preflight',
+      'reports mocked requests',
+      'uses the last added mock and lets other requests through',
+      'blocks a request',
+      'mocks a page',
+      'stops mocking',
+      'does not keep mocks for the next test',
+      'reports every request once after several tests',
+    ],
+  })
+
+  it('refuses to mock requests', async () => {
+    const err = await I._interceptRequests(true).catch(err => err)
+    expect(err.message).to.equal("Obscura can't mock requests")
+  })
 
   webApiTests.tests()
 })

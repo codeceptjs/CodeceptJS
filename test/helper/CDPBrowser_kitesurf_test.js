@@ -5,6 +5,7 @@ import { expect } from 'chai'
 import Kitesurf from '../../lib/helper/Kitesurf.js'
 import TestHelper from '../support/TestHelper.js'
 import * as webApiTests from './webapi.js'
+import browserRequestTests from '../support/browserRequestTests.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -52,6 +53,10 @@ describe('Kitesurf helper (local engine)', function () {
     await I.click('More info')
     await I.seeInCurrentUrl('/info')
     await I.see('Information')
+  })
+
+  browserRequestTests(config => new Kitesurf({ endpoint, ...config }), {
+    skip: ['reports and mocks requests of a new tab', 'reports requests of a tab opened by the page', 'reports and mocks requests of a session'],
   })
 
   webApiTests.tests()

@@ -18,6 +18,7 @@ export const config = {
         },
       },
     },
+    BrowserRequest: {},
     ScreenshotSessionHelper: {
       require: '../support/ScreenshotSessionHelper.js',
       outputPath: './output',

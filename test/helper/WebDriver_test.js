@@ -12,6 +12,8 @@ import TestHelper from '../support/TestHelper.js'
 import WebDriver from '../../lib/helper/WebDriver.js'
 import AssertionFailedError from '../../lib/assert/error.js'
 import * as webApiTests from './webapi.js'
+import BrowserRequest from '../../lib/helper/BrowserRequest.js'
+import browserRequestTests from '../support/browserRequestTests.js'
 import { secret } from '../../lib/secret.js'
 import * as codeceptjs from '../../lib/index.js'
 global.codeceptjs = codeceptjs
@@ -1287,6 +1289,78 @@ describe('WebDriver - Basic Authentication', () => {
     it('should be authenticated', async () => {
       await wd.amOnPage('/basic_auth')
       await wd.see('You entered admin as your password.')
+    })
+  })
+})
+
+describe('WebDriver - BrowserRequest', function () {
+  this.timeout(35000)
+
+  const createHelper = config =>
+    new WebDriver({
+      browser: 'chrome',
+      host: TestHelper.seleniumHost(),
+      port: TestHelper.seleniumPort(),
+      restart: false,
+      capabilities: {
+        chromeOptions: {
+          args: ['--headless', '--disable-gpu', '--no-sandbox'],
+        },
+      },
+      ...config,
+    })
+
+  browserRequestTests(createHelper)
+
+  describe('with other options', () => {
+    let browserRequest
+
+    const start = async config => {
+      wd = createHelper({ url: siteUrl, ...config })
+      browserRequest = new BrowserRequest()
+      Object.defineProperty(browserRequest, 'helpers', { value: { WebDriver: wd } })
+      await wd._init()
+      await browserRequest._init()
+      await wd._before()
+      await browserRequest._before()
+    }
+
+    const loadLogo = async () => {
+      await wd.amOnPage('/image')
+      await wd.waitForFunction(() => document.getElementById('logo').complete, 5)
+      return wd.executeScript(() => document.getElementById('logo').naturalWidth)
+    }
+
+    const fetchStatus = url => wd.executeScript(url => fetch(url).then(response => response.status), url)
+
+    afterEach(async () => {
+      await wd._after()
+      await browserRequest._after()
+      await wd._finishTest()
+    })
+
+    it('should mock and block requests of blocked resources', async () => {
+      await start({ blockResources: ['image'] })
+      expect(await loadLogo()).to.equal(0)
+
+      await browserRequest.mockRequest({ url: '**/codeceptjs.png', headers: { 'Content-Type': 'image/svg+xml' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7"/>' })
+      await browserRequest.mockRequest('/api/mocked', 418)
+      expect(await loadLogo()).to.equal(7)
+      expect(await fetchStatus('/api/mocked')).to.equal(418)
+
+      await browserRequest.stopMocking()
+      expect(await loadLogo()).to.equal(0)
+      expect(await fetchStatus('/image')).to.equal(200)
+      expect(await browserRequest.grabRequests('**/codeceptjs.png')).to.have.length(3)
+    })
+
+    it('should explain that requests are not available without BiDi', async () => {
+      await start({ bidiProtocol: false, capabilities: { chromeOptions: { args: ['--headless', '--no-sandbox'] }, 'wdio:enforceWebDriverClassic': true } })
+      await wd.amOnPage('/')
+      for (const method of ['seeRequest', 'waitForResponse', 'grabRequests', 'mockRequest']) {
+        const err = await browserRequest[method]('/').catch(err => err)
+        expect(err.message).to.include('Enable bidiProtocol')
+      }
     })
   })
 })
