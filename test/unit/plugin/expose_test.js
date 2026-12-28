@@ -63,6 +63,17 @@ describe('expose plugin', () => {
       expect(page.who()).to.equal('two')
     })
 
+    it('lists the properties of the current helper.page', async () => {
+      const helper = { page: { url: 'http://first.com' } }
+      await setup({ Playwright: helper })
+      expose({ inject: { page: 'Playwright.page' } })
+      const page = Container.support('page')
+      expect(Object.keys(page)).to.eql(['url'])
+      expect({ ...page }).to.eql({ url: 'http://first.com' })
+      helper.page = null
+      expect(Object.keys(page)).to.eql([])
+    })
+
     it('does not wrap method results in MetaStep (returns raw values)', async () => {
       const ctx = { kind: 'BrowserContext' }
       await setup({ Playwright: { page: { context: () => ctx } } })
