@@ -1,4 +1,4 @@
-@Puppeteer @WebDriverIO @bdd @Obscura @Moli
+@Puppeteer @WebDriverIO @bdd @Obscura @Moli @BloodBrowser
 Feature: Site test
   In order to achieve my goals
   As a persona

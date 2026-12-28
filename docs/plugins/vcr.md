@@ -23,7 +23,7 @@ recorded with one helper replays with another:
 
 *   **Playwright** — page traffic (`fetch`, XHR, documents, assets) routed via `browserContext.route`.
     Node-side `page.request` / `browserContext.request` calls are not covered.
-*   **CDPBrowser** and its subclasses (`Lightpanda`, `Obscura`, `Moli`, `Kitesurf`) — page traffic intercepted with the CDP `Fetch` domain.
+*   **CDPBrowser** and its subclasses (`Lightpanda`, `Obscura`, `Moli`, `BloodBrowser`, `Kitesurf`) — page traffic intercepted with the CDP `Fetch` domain.
 *   **REST** and **GraphQL** — requests sent by the helper.
 
 Requests are matched by method, path and query string (query parameter order does not matter).

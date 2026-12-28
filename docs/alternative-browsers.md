@@ -6,16 +6,17 @@ title: Alternative Browser Engines
 # Alternative Browser Engines
 
 ::: warning Experimental
-The `Obscura`, `Lightpanda`, `Moli` and `Kitesurf` helpers are experimental. Keep a Playwright or WebDriver job for compatibility-critical tests.
+The `Obscura`, `Lightpanda`, `Moli`, `BloodBrowser` and `Kitesurf` helpers are experimental. Keep a Playwright or WebDriver job for compatibility-critical tests.
 :::
 
-Playwright drives full Chromium, Firefox and WebKit: the most accurate way to test what users see, at the cost of a heavy browser per worker. Alternative engines trade part of that accuracy for speed, a small footprint, or cloud scale. Obscura, Lightpanda, Moli and Kitesurf are open source and run on your machine; Kitesurf also runs in Cloudflare's cloud. They are a good fit for functional tests (text appears, form submits, redirect happens, cookie is set) and a poor one for anything visual.
+Playwright drives full Chromium, Firefox and WebKit: the most accurate way to test what users see, at the cost of a heavy browser per worker. Alternative engines trade part of that accuracy for speed, a small footprint, or cloud scale. Obscura, Lightpanda, Moli, Blood Browser and Kitesurf are open source and run on your machine; Kitesurf also runs in Cloudflare's cloud. They are a good fit for functional tests (text appears, form submits, redirect happens, cookie is set) and a poor one for anything visual.
 
 | Engine | Screenshots | Video (`screencast` plugin) |
 | --- | --- | --- |
 | Obscura | yes | yes |
 | Lightpanda | text layout only | no |
 | Moli | yes | yes |
+| Blood Browser | yes | limited |
 | Kitesurf | yes | yes |
 
 Your tests do not change. `I.amOnPage`, `I.click`, `I.fillField`, `I.see`, `I.seeElement` and the rest of the `I.*` web API work the same; you only swap the helper in the config. All engines below speak Chrome DevTools Protocol, so there is no `npx playwright install` step.
@@ -34,7 +35,7 @@ npx codeceptjs list
 
 ### Cookies Between Tests
 
-Obscura, Lightpanda, Moli and Kitesurf helpers clean cookies after each test, as well as localStorage and sessionStorage of the last opened page. Two options change that:
+Obscura, Lightpanda, Moli, BloodBrowser and Kitesurf helpers clean cookies after each test, as well as localStorage and sessionStorage of the last opened page. Two options change that:
 
 - `keepCookies: true` keeps cookies and still cleans storage.
 - `keepBrowserState: true` keeps cookies and doesn't clean storage.
@@ -233,6 +234,75 @@ Moli: {
 ```
 
 All options: [Moli helper reference](/helpers/moli).
+
+## Blood Browser
+
+[Blood Browser](https://github.com/context-dot-dev/blood-browser) is an open-source headless browser written from scratch in the Blood language, distributed as a single 26 MB binary. It has its own layout, painting and JavaScript engine: screenshots, visibility checks, file uploads, clipboard and real mouse input, including `clickXY`, work.
+
+It is the youngest engine here: the first public release is from December 2026.
+
+Strengths, measured with version 0.1.1 in [our benchmark](https://github.com/codeceptjs/CodeceptJS/tree/4.x/examples/bench):
+
+- **Fast on small pages.** A suite of short scenarios takes 0.86 s, against 4.62 s with Playwright.
+- **Cheap parallel workers.** 160 scenarios on 8 workers take 4.2 s and 223 MB of memory, against 16.4 s and 3.7 GB with Playwright, so a small CI machine can run more workers.
+- **Real rendering with almost no cost.** Pages are laid out and painted, and a screenshot takes 2–6 ms, against about 48 ms in Chromium.
+- **Real user input.** Clicks are mouse events at real coordinates, so `clickXY` works and a click lands on the element that is actually on top.
+- **Broad support of the `I.*` API.** Clipboard, file uploads, nested shadow DOM, `focus` and `blur`, scrolling and ARIA snapshots work. Among the alternative engines we tested it passes the most tests of the shared helper suite.
+- **Easy to install.** One 26 MB binary with no dependencies, under the MIT license.
+
+Choose it for smoke tests, forms, server-rendered pages and other suites with many short scenarios, especially on CI with little memory. Measure it first on a large single-page application, and use Playwright for iframes, several tabs, video or an exact Chromium rendering.
+
+Limitations:
+
+- JavaScript is interpreted, without a JIT compiler: computation-heavy scripts run about 4 times slower than in Chromium.- Video is limited: the `screencast` plugin gets about one frame per second and a blank one after each navigation, and the last page can be missing. Use screenshots to inspect failures.
+- The rich text editor Trix does not start, and Quill keeps only the first paragraph of a multi-paragraph text.
+- Audio and video do not play.
+- Its TLS code has not been audited: do not use it with production secrets.
+- Linux and macOS on Apple silicon only; on Windows use WSL2.
+
+### Setup
+
+Install Blood Browser following the [official instructions](https://github.com/context-dot-dev/blood-browser#quickstart) and put `blood-browser` on `PATH`. Then enable the helper:
+
+```js
+// codecept.conf.js
+export const config = {
+  helpers: {
+    BloodBrowser: {
+      url: 'http://localhost:3000',
+    },
+  },
+}
+```
+
+If the binary is not on `PATH`, set `binaryPath` in the config or the `BLOOD_BROWSER_PATH` environment variable.
+
+### Usage
+
+```sh
+npx codeceptjs run
+```
+
+The helper starts `blood-browser serve --cdp` on a free port before the first test and stops it after the last one. Each worker gets its own instance:
+
+```sh
+npx codeceptjs run-workers 8
+```
+
+To connect to a Blood Browser you started yourself, set `endpoint`; the helper then never starts or stops it:
+
+```sh
+blood-browser serve --cdp --port 9222
+```
+
+```js
+BloodBrowser: {
+  url: 'http://localhost:3000',
+  endpoint: 'http://127.0.0.1:9222',
+}
+```
+
+All options: [BloodBrowser helper reference](/helpers/blood-browser).
 
 ## Kitesurf
 

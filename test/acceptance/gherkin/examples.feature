@@ -1,4 +1,4 @@
-@Puppeteer @WebDriverIO @bdd @Obscura @Moli
+@Puppeteer @WebDriverIO @bdd @Obscura @Moli @BloodBrowser
 Feature: Business examples
   In order to achieve my goals
   As a persona

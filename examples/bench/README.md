@@ -23,40 +23,65 @@ node run-bench.mjs
 | `BENCH_ENGINES` | all | comma-separated subset, e.g. `Moli,Kitesurf` |
 | `SITE_URL` | `http://127.0.0.1:8000` | test app |
 | `KITESURF_ENDPOINT` | `http://127.0.0.1:8787` | local Kitesurf engine |
-| `OBSCURA_PATH`, `LIGHTPANDA_PATH`, `MOLI_PATH` | `PATH` lookup | engine binaries |
+| `OBSCURA_PATH`, `LIGHTPANDA_PATH`, `MOLI_PATH`, `BLOOD_BROWSER_PATH` | `PATH` lookup | engine binaries |
 
 ## Results
 
-2026-11-15, Linux x86_64, 5–7 runs per engine. Obscura 0.2.4, Lightpanda 1.0.0, Moli 1.1.17, Kitesurf 2026.11.9 (local `wrangler dev`), Playwright Chromium.
+2026-12-26, Linux x86_64 (Ryzen 7 PRO 8840HS), 7 runs per engine. Blood Browser 0.1.1, Lightpanda 1.0.11, Obscura 0.2.9, Moli 1.1.36, Playwright 1.63 Chromium.
 
-| Engine | Median run | vs Playwright | Typical scenario | Peak engine memory |
-|---|---|---|---|---|
-| Lightpanda | 1.34 s | 4.2x faster | 10–50 ms | 31 MB |
-| Moli | 1.45 s | 3.9x faster | 25–60 ms | 66 MB |
-| Obscura | 1.55 s | 3.7x faster | 40–75 ms | 47 MB |
-| Playwright | 5.65 s | 1.0x | 250 ms–1.3 s | 1.3 GB |
-| Kitesurf | 5.99 s | 0.94x | 300–900 ms | 1.7 GB |
+| Engine | Median run | vs Playwright | Typical scenario | Peak engine memory (RSS) | Without shared pages (PSS) |
+|---|---|---|---|---|---|
+| BloodBrowser | 0.86 s | 5.4x faster | 5–30 ms | 50 MB | 30 MB |
+| Lightpanda | 0.91 s | 5.1x faster | 5–50 ms | 36 MB | 34 MB |
+| Obscura | 1.08 s | 4.3x faster | 15–55 ms | 49 MB | 45 MB |
+| Moli | 1.39 s | 3.3x faster | 40–80 ms | 86 MB | 79 MB |
+| Playwright | 4.62 s | 1.0x | 150–775 ms | 1.4 GB | 368 MB |
 
-The Kitesurf time excludes its engine startup (about 25 s cold for `wrangler dev`), since the helper attaches to a running engine.
+Kitesurf was not part of this run. On 2026-11-15 (version 2026.11.9, local `wrangler dev`) it took 5.99 s against 5.65 s for Playwright, with 1.7 GB peak memory. That excludes its engine startup (about 25 s cold), since the helper attaches to a running engine.
+
+The pages of this suite are small. On a React 18 page that renders a 1000-row table, with 5 scenarios of 5 full re-renders each (3 runs), the order changes:
+
+| Engine | Median run | Engine CPU time |
+|---|---|---|
+| Lightpanda | 1.38 s | 0.7 s |
+| BloodBrowser | 2.82 s | 1.8 s |
+| Obscura | 4.49 s | 3.9 s |
+| Playwright | 5.42 s | 2.4 s |
+| Moli | 5.78 s | 5.5 s |
+
+Parallel runs: 16 copies of the suite (160 scenarios) with `run-workers 8`, 3 runs per engine. Every worker starts its own browser.
+
+| Engine | Median run | Peak engine memory (RSS) | Without shared pages (PSS) |
+|---|---|---|---|
+| Lightpanda | 4.1 s | 182 MB | 63 MB |
+| BloodBrowser | 4.2 s | 223 MB | 71 MB |
+| Obscura | 4.4 s | 291 MB | 125 MB |
+| Moli | 5.2 s | 668 MB | 167 MB |
+| Playwright | 16.4 s | 3.7 GB | 710 MB |
 
 Raw CDP timings, with CodeceptJS out of the loop:
 
-| | Kitesurf | Moli |
-|---|---|---|
-| `Page.navigate` until `load` | ~215 ms | ~8 ms |
-| navigate to `data:text/html,<p>hi</p>` | ~200 ms | — |
-| `Runtime.evaluate` reading the DOM | 15–35 ms | 2–5 ms |
-| `Runtime.evaluate('1+1')` | 0.6 ms | 0.5 ms |
+| | BloodBrowser | Lightpanda | Obscura | Moli | Chromium |
+|---|---|---|---|---|---|
+| `Page.navigate` until `load` | 0.8 ms | 1.6 ms | 6.4 ms | 5.7 ms | 6.8 ms |
+| `Page.captureScreenshot` after a text change, small page | 1.6 ms | — | 31 ms | 30 ms | 48 ms |
+| the same on the React page | 6 ms | — | 144 ms | 154 ms | 48 ms |
+| create, lay out and remove 5000 elements | 11 ms | 9 ms | 136 ms | 231 ms | 34 ms |
+| JavaScript: recursive `fib(27)` | 8 ms | 2 ms | 2 ms | 2 ms | 2 ms |
+| JavaScript: loop of 5M iterations | 87 ms | 17 ms | 3 ms | 17 ms | 18 ms |
 
-Kitesurf starts a fresh isolated page worker on every `Page.navigate` and runs page JavaScript in Boa compiled to WebAssembly, so each navigation has a fixed cost of about 200 ms regardless of the page. Cloudflare Browser Run was not measured.
+Blood Browser interprets JavaScript without a JIT compiler, the other engines run V8.
+
+Kitesurf needs about 215 ms for a navigation (2026-11-15): it starts a fresh isolated page worker on every `Page.navigate` and runs page JavaScript in Boa compiled to WebAssembly. Cloudflare Browser Run was not measured.
 
 ## Feature coverage
 
-Shared `test/helper/webapi.js` suite on CI. 49 skips are common to all CDP engines (iframes, tabs, popups); the last column counts the rest.
+Shared `test/helper/webapi.js` suite, 342 tests, run locally on 2026-12-26 with Blood Browser 0.1.1, Moli 1.1.30, Lightpanda 1.0.9 and Obscura 0.2.2. 47 skips are common to all CDP engines (iframes, tabs, popups); the last column counts the rest. The Kitesurf row is from CI on 2026-11-15.
 
 | Engine | Passed | Skipped | Engine-specific skips | Main gaps |
 |---|---|---|---|---|
-| Moli | 282 | 59 | ~10 | screenshots, coordinate clicks, upload MIME type |
+| BloodBrowser | 290 | 52 | 5 | Trix editor, multi-paragraph text in Quill |
+| Moli | 289 | 53 | 6 | coordinate clicks, upload MIME type, link color |
 | Kitesurf | 265 | 71 | ~21 | Quill/Trix/ACE editors, upload, clipboard, Base UI radio |
-| Lightpanda | 262 | 79 | ~30 | screenshots, scrolling, coordinate clicks, CSS, clipboard, editors |
-| Obscura | 253 | 85 | ~34 | upload, clipboard, focus/blur, nested shadow DOM, multi-select, editors |
+| Lightpanda | 265 | 77 | 30 | scrolling, coordinate clicks, CSS, clipboard, editors |
+| Obscura | 257 | 83 (2 failed) | 36 | upload, clipboard, focus/blur, nested shadow DOM, multi-select, editors |
