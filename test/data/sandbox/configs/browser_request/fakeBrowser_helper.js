@@ -3,8 +3,8 @@ import Helper from '../../../../../lib/helper.js'
 let lastId = 0
 
 class FakeBrowser extends Helper {
-  _observeRequests(observer) {
-    this._requestObserver = observer
+  _trackRequests(pageRequests) {
+    this._pageRequests = pageRequests
   }
 
   async _interceptRequests() {}
@@ -12,8 +12,8 @@ class FakeBrowser extends Helper {
   click(path, { after = 0, status = 200 } = {}) {
     const id = ++lastId
     setTimeout(() => {
-      this._requestObserver.sent(id, { method: 'POST', url: `http://localhost${path}`, headers: {}, body: null })
-      this._requestObserver.answered(id, { status, statusText: '', headers: {}, data: async () => '{}' })
+      this._pageRequests.sent(id, { method: 'POST', url: `http://localhost${path}`, headers: {}, body: null })
+      this._pageRequests.answered(id, { status, statusText: '', headers: {}, data: async () => '{}' })
     }, after)
   }
 

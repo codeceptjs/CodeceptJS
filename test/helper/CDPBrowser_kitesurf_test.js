@@ -67,6 +67,8 @@ describe('Kitesurf helper (local engine)', function () {
       'reports mocked requests',
       // Kitesurf returns an empty body of a response when its page was left
       'does not hang on a response of a page that was left',
+      // Kitesurf doesn't keep cookies of mocked responses
+      'sets cookies of a mocked response',
     ],
   })
 

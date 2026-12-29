@@ -77,7 +77,13 @@ describe('Lightpanda helper (self-managed lightpanda serve)', function () {
   browserStateTests(config => new Lightpanda(config))
 
   browserRequestTests(config => new Lightpanda(config), {
-    skip: ['reports and mocks requests of a new tab', 'reports requests of a tab opened by the page', 'reports and mocks requests of a session'],
+    skip: [
+      'reports and mocks requests of a new tab',
+      'reports requests of a tab opened by the page',
+      'reports and mocks requests of a session',
+      // Lightpanda 1.0.0 doesn't keep cookies of mocked responses
+      'sets cookies of a mocked response',
+    ],
   })
 
   webApiTests.tests()

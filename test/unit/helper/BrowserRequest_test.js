@@ -16,8 +16,8 @@ class FakeBrowser {
     this.lastId = 0
   }
 
-  _observeRequests(observer) {
-    this._requestObserver = observer
+  _trackRequests(pageRequests) {
+    this._pageRequests = pageRequests
   }
 
   async _interceptRequests(on) {
@@ -26,12 +26,12 @@ class FakeBrowser {
 
   send(method, path, { headers = {}, body } = {}) {
     const id = ++this.lastId
-    this._requestObserver.sent(id, { method, url: new URL(path, SITE).href, headers, body })
+    this._pageRequests.sent(id, { method, url: new URL(path, SITE).href, headers, body })
     return id
   }
 
   answer(id, status, data = '', headers = {}) {
-    this._requestObserver.answered(id, { status, statusText: '', headers, data: async () => data })
+    this._pageRequests.answered(id, { status, statusText: '', headers, data: async () => data })
   }
 
   request(method, path, status, data) {
@@ -39,7 +39,7 @@ class FakeBrowser {
   }
 
   ask(method, path, headers = {}) {
-    return this._requestObserver.answerFor({ method, url: new URL(path, SITE).href, headers })
+    return this._pageRequests.mockFor({ method, url: new URL(path, SITE).href, headers })
   }
 
   async grabCurrentUrl() {
@@ -107,7 +107,7 @@ describe('BrowserRequest', () => {
     await I._after()
     recorder.reset()
     recorder.stop()
-    expect(I.observer.checks.size).to.equal(0)
+    expect(I.pageRequests.checks.size).to.equal(0)
   })
 
   describe('connection to a browser helper', () => {
@@ -116,7 +116,7 @@ describe('BrowserRequest', () => {
       I = connect({ FileSystem: {}, First: browser, Second: second })
       await I._init()
       expect(I.browser).to.equal(browser)
-      expect(second._requestObserver).to.equal(undefined)
+      expect(second._pageRequests).to.equal(undefined)
     })
 
     it('uses the configured helper', async () => {
@@ -137,7 +137,7 @@ describe('BrowserRequest', () => {
     })
 
     it('fails in every method when requests are not available', async () => {
-      browser._requestObserver.unavailable = 'WebDriver BiDi is not enabled'
+      browser._pageRequests.unavailable = 'WebDriver BiDi is not enabled'
       const calls = [
         I.seeRequest('/a'),
         I.dontSeeRequest('/a'),
@@ -417,7 +417,7 @@ describe('BrowserRequest', () => {
         await I.seeRequest('/api', 0.01)
         await I.dontSeeRequest('/other', 0.01)
         await I[hook]({})
-        expect(I.observer.checks.size).to.equal(0)
+        expect(I.pageRequests.checks.size).to.equal(0)
         await sleep(0.02)
         step('see')
         await recorder.drain()
@@ -436,7 +436,7 @@ describe('BrowserRequest', () => {
 
     it('names the step and lists requests, the similar ones first', async () => {
       browser.request('GET', '/api/user', 200)
-      browser._requestObserver.failed(browser.send('GET', '/api/ads'), 'net::ERR_FAILED')
+      browser._pageRequests.failed(browser.send('GET', '/api/ads'), 'net::ERR_FAILED')
       browser.send('PUT', '/api/settings')
       browser.request('POST', '/api/settings?draft=1', 500)
       store.currentStep = currentStep
@@ -506,7 +506,7 @@ describe('BrowserRequest', () => {
 
     it('fail on reading data when the body is gone', async () => {
       const id = browser.send('GET', '/api')
-      browser._requestObserver.answered(id, {
+      browser._pageRequests.answered(id, {
         status: 200,
         headers: {},
         data: async () => {
@@ -525,7 +525,7 @@ describe('BrowserRequest', () => {
         signals.push(signal)
         return new Promise(() => {})
       }
-      browser._requestObserver.answered(browser.send('GET', '/api'), { status: 200, data })
+      browser._pageRequests.answered(browser.send('GET', '/api'), { status: 200, data })
       const response = await I.waitForResponse('/api', 200, 0.01)
       expect(response.status).to.equal(200)
       expect(() => response.data).to.throw('not received within 0.01 sec')
@@ -551,12 +551,12 @@ describe('BrowserRequest', () => {
     })
 
     it('keep every hop of a redirect that is reported with the same id', async () => {
-      const observer = browser._requestObserver
+      const pageRequests = browser._pageRequests
       const response = (status, data) => ({ status, headers: {}, data: async () => data })
-      observer.sent('1', { method: 'POST', url: `${SITE}/login`, headers: {}, body: 'user=jon' })
-      observer.answered('1', response(303, ''))
-      observer.sent('1', { method: 'GET', url: `${SITE}/welcome`, headers: {} })
-      observer.answered('1', response(200, 'Welcome'))
+      pageRequests.sent('1', { method: 'POST', url: `${SITE}/login`, headers: {}, body: 'user=jon' })
+      pageRequests.answered('1', response(303, ''))
+      pageRequests.sent('1', { method: 'GET', url: `${SITE}/welcome`, headers: {} })
+      pageRequests.answered('1', response(200, 'Welcome'))
 
       const requests = await I.grabRequests(/./)
       expect(requests.map(({ method, status }) => `${method} ${status}`)).to.eql(['POST 303', 'GET 200'])
@@ -565,8 +565,8 @@ describe('BrowserRequest', () => {
     })
 
     it('ignore responses and errors of unknown requests', async () => {
-      browser._requestObserver.answered('unknown', { status: 200, headers: {}, data: async () => '' })
-      browser._requestObserver.failed('unknown', 'net::ERR_ABORTED')
+      browser._pageRequests.answered('unknown', { status: 200, headers: {}, data: async () => '' })
+      browser._pageRequests.failed('unknown', 'net::ERR_ABORTED')
       expect(await I.grabRequests(/./)).to.eql([])
     })
 
@@ -669,7 +669,7 @@ describe('BrowserRequest', () => {
 
     it('send secrets and several cookies', async () => {
       await I.mockRequest({ url: '/login', headers: { 'Set-Cookie': ['a=1', 'b=2'], 'X-Token': secret('t1') }, body: { user: { password: secret('p1') } } })
-      expect(browser.ask('GET', '/login')).to.deep.include({ headers: { 'content-type': 'application/json', 'set-cookie': 'a=1\nb=2', 'x-token': 't1' }, body: '{"user":{"password":"p1"}}' })
+      expect(browser.ask('GET', '/login')).to.deep.include({ headers: { 'content-type': 'application/json', 'set-cookie': ['a=1', 'b=2'], 'x-token': 't1' }, body: '{"user":{"password":"p1"}}' })
     })
 
     it('are rejected when a browser can not send them', async () => {

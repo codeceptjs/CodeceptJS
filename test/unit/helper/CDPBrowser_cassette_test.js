@@ -20,7 +20,7 @@ function createHelper(mode, cassette) {
 
 async function mock(helper, answer) {
   helper.sessionId = 'session'
-  helper._observeRequests({ answerFor: () => answer })
+  helper._trackRequests({ mockFor: () => answer })
   await helper._interceptRequests(true)
 }
 
@@ -86,7 +86,7 @@ describe('CDPBrowser cassette', () => {
 
   it('sends every cookie of a mock and fails the request when the mock is refused', async () => {
     const { helper, sent } = createHelper()
-    await mock(helper, { status: 200, headers: { 'set-cookie': 'a=1\nb=2' }, body: '' })
+    await mock(helper, { status: 200, headers: { 'set-cookie': ['a=1', 'b=2'] }, body: '' })
     const { send } = helper.cdp
     helper.cdp.send = async (method, ...args) => {
       await send(method, ...args)
@@ -103,12 +103,12 @@ describe('CDPBrowser cassette', () => {
     expect(sent[2]).to.deep.include({ params: { requestId: 'r1', errorReason: 'Failed' }, sessionId: 'session' })
   })
 
-  it('keeps long bodies of requests for the observer when traffic is recorded', async () => {
+  it('keeps long bodies of requests for BrowserRequest when traffic is recorded', async () => {
     const { helper, sent } = createHelper()
     helper.cdp.on = () => {}
     helper._ensureClient = async () => {}
     await helper.startRecordingTraffic()
-    helper._observeRequests({})
+    helper._trackRequests({})
     await helper.startRecordingTraffic()
 
     expect(sent.map(s => s.method)).to.eql(['Network.enable', 'Network.enable'])

@@ -307,9 +307,14 @@ export default function browserRequestTests(createHelper, { skip = [] } = {}) {
         expect(type).to.include('text/xml')
       })
 
-      test('sets several cookies', async () => {
+      test('answers with several cookies', async () => {
         await I.mockRequest({ url: '/api/user', headers: { 'Set-Cookie': ['first=1; Path=/', 'second=2; Path=/'] }, body: 'mocked' })
         expect(await fetchFromPage('/api/user')).to.include({ status: 200, body: 'mocked' })
+      })
+
+      test('sets cookies of a mocked response', async () => {
+        await I.mockRequest({ url: '/api/user', headers: { 'Set-Cookie': ['first=1; Path=/', 'second=2; Path=/'] }, body: 'mocked' })
+        await fetchFromPage('/api/user')
         expect(await browser.executeScript(() => document.cookie)).to.include('first=1').and.include('second=2')
       })
 

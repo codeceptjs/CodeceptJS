@@ -106,7 +106,8 @@ describe('Obscura helper (self-managed obscura serve)', function () {
       'grabs requests in the order they were sent',
       // Obscura can't mock requests
       'answers with a status and JSON',
-      'sets several cookies',
+      'answers with several cookies',
+      'sets cookies of a mocked response',
       'answers with text and headers',
       'answers a cross-origin request',
       'answers a cross-origin request that needs a preflight',
