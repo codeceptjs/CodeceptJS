@@ -140,7 +140,7 @@ Property('a card shows its price')
 
 ### Checks use CodeceptJS commands
 
-A check observes the page with the same commands tests use. Inside a property `I` has only `see*`, `dontSee*`, `grab*`, `wait*` and `expect*` methods (`I.wait(seconds)` is not available). Calling anything else, like `I.click`, is a property error: properties never change the page.
+A check observes the page with the same commands tests use. Inside a property `I` has only `see*`, `dontSee*`, `grab*`, `wait*`, `expect*` and `decide*` methods (`I.wait(seconds)` is not available). Calling anything else, like `I.click`, is a property error: properties never change the page.
 
 Prefer ARIA locators, they describe what the user sees and work for native and custom widgets:
 
@@ -178,6 +178,44 @@ Property('no console errors').check(async ({ I }) => {
   assert.ok(!error, `console error: ${error?.text()}`)
 })
 ```
+
+### Decision checks
+
+Some properties are hard to express with locators: *labels are readable*, *the error explains what went wrong*, *nothing overlaps*. The [Decision helper](/helpers/decision) checks such statements with a decision model, and `I.decide` / `I.decideVisually` work inside properties like any `see*` command. A statement the model does not confirm is a violation.
+
+Use `.when()` to find the place, and let the model judge it:
+
+```js
+Property('form labels are clearly visible')
+  .when(({ step, I }) => ['amOnPage', 'click'].includes(step.name) && I.grabNumberOfVisibleElements('form'))
+  .timeout(20000)
+  .check(({ I }) => I.decideVisually('every field of the form has a clearly visible, readable label'))
+```
+
+`decideVisually` sends a screenshot, so it needs `visualModel` in `ai.decisionModel`. `I.decide` reads only the ARIA snapshot and is faster:
+
+```js
+Property('an error message explains what went wrong')
+  .when(({ I }) => I.grabNumberOfVisibleElements({ role: 'alert' }))
+  .timeout(15000)
+  .check(({ I }) => I.decide('the alert tells the user what went wrong and what to do next'))
+```
+
+Combine it with element functions and `I` in one check — locators for what is exact, the model for what needs judgement:
+
+```js
+import { expectAllElements } from 'codeceptjs/els'
+
+Property('a dialog is understandable')
+  .when(({ I }) => I.grabWebElements({ role: 'dialog' }))
+  .timeout(20000)
+  .check(({ when: dialog, I }) => {
+    expectAllElements(dialog, 'button', button => button.isEnabled())
+    I.decide('the open dialog has a title that says what it is for')
+  })
+```
+
+Each statement is a request to the model, and it takes longer than the default 1000ms check window — set `.timeout()`. Narrow `.when()` so the model is asked only where it matters, not after every step. Decision's `mode: 'skip'` turns these checks off locally while keeping them on CI.
 
 ### The helper
 

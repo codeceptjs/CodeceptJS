@@ -118,6 +118,10 @@ class Playwright {
     await sleep(sec * 1000)
   }
 
+  async decideVisually(statement) {
+    this.calls.push(`decideVisually:${statement}`)
+  }
+
   async saveScreenshot(name) {
     this.screenshots.push(name)
   }
@@ -399,6 +403,18 @@ describe('properties', function () {
       expect(errors).to.have.length(3)
       expect(errors[0].message).to.include("I.click() can't be used in a property")
       expect(browser.calls.filter(call => call === 'click:nope')).to.be.empty
+    })
+
+    it('allows decide commands and does not run checks after them', async () => {
+      Property('labels').check(({ I }) => I.decideVisually('labels are visible'))
+      await setup()
+      await runTest(() => {
+        I.click('a')
+        I.decideVisually('page is shown')
+      })
+      expect(browser.calls).to.eql(['click:a', 'decideVisually:labels are visible', 'decideVisually:page is shown'])
+      expect(properties.errors).to.eql([])
+      expect(properties.coverage.labels.passed).to.equal(1)
     })
 
     it('treats wait(seconds) as not allowed', async () => {
