@@ -1,8 +1,10 @@
 import assert from 'assert'
 
+const save = ({ step }) => step.name === 'click' && String(step.args[0]).includes('Save')
+
 Property('Save sends a successful request')
-  .when(step => step.name === 'click' && String(step.args[0]).includes('Save'))
-  .before(({ helper }) => ({ response: helper.page.waitForResponse(r => ['POST', 'PUT', 'PATCH'].includes(r.request().method()), { timeout: 5000 }).catch(err => err) }))
+  .when(save)
+  .before(context => save(context) && { response: context.helper.page.waitForResponse(r => ['POST', 'PUT', 'PATCH'].includes(r.request().method()), { timeout: 5000 }).catch(err => err) })
   .async()
   .check(async ({ before }) => {
     const res = await before.response
