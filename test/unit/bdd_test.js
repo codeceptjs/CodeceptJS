@@ -156,6 +156,23 @@ describe('BDD', () => {
     })
   }
 
+  for (const keyword of ['Scenario', 'Scenario Outline']) {
+    it(`should load a ${keyword} with empty examples`, async () => {
+      const suite = await run(`
+        Feature: checkout
+
+        ${keyword}: empty
+          When I pay 10
+
+          Examples:
+
+        Scenario: other
+          When I pay 20
+      `)
+      expect(suite.tests.map(test => test.title.trim())).to.eql(['other'])
+    })
+  }
+
   it('should allow failed steps', async () => {
     let sum = 0
     Given(/I have product with (\d+) price/, param => (sum += parseInt(param, 10)))
