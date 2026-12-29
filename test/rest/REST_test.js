@@ -80,7 +80,7 @@ describe('REST', () => {
       const secretData = Secret.secret({ name: 'john', password: '123456' }, 'password')
       const response = await I.sendPostRequest('/user', secretData)
       response.data.name.should.eql('john')
-      expect(response.data.password).toEqual({ _secret: '123456' })
+      expect(response.data.password).toEqual('123456')
       expect(secretData.password.getMasked()).toEqual('*****')
     })
 
