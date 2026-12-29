@@ -224,6 +224,18 @@ Feature: Dashboard
 
 Steps in background are defined the same way as in scenarios.
 
+Scenarios can be grouped by a business rule with the *Rule* keyword. A *Background* inside of a rule is executed only for the scenarios of this rule:
+
+```gherkin
+  Rule: big orders get a discount
+    Background:
+      Given a discount of 10 percent
+
+    Scenario: order of 100
+      When I order products for 100
+      Then I pay 90
+```
+
 ### Tables
 
 Scenarios can become more descriptive when you represent repeating data as tables. Instead of writing several steps "I have product with :num1 $ price in my cart" we can have one step with multiple values in it.
@@ -337,18 +349,6 @@ Given('I have a formatted employee card', (table) => {
 );
 ```
 ### Examples
-
-Scenarios can be grouped by a business rule with the *Rule* keyword. A *Background* inside of a rule is executed only for the scenarios of this rule:
-
-```gherkin
-  Rule: big orders get a discount
-    Background:
-      Given a discount of 10 percent
-
-    Scenario: order of 100
-      When I order products for 100
-      Then I pay 90
-```
 
 In case scenarios represent the same logic but differ on data, we can use *Scenario Outline* to provide different examples for the same behavior. Scenario outline is just like a basic scenario with some values replaced with placeholders, which are filled from a table. Each set of values is executed as a different test.
 

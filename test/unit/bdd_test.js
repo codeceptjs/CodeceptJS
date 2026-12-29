@@ -135,6 +135,67 @@ describe('BDD', () => {
     expect(steps).to.eql(['open', 'discount 10', 'pay 90', 'discount 10', 'pay 180', 'pay 100'])
   })
 
+  it('should not replace placeholders in the background of a rule', async () => {
+    const text = `
+      Feature: checkout
+
+      Rule: discounts
+        Background:
+          Given a note "<paid>"
+
+        Scenario Outline: order
+          When I pay <paid>
+
+          Examples:
+            | paid |
+            | 90   |
+    `
+    const steps = []
+    await Given('a note {string}', note => steps.push(note))
+    await When('I pay {int}', price => steps.push(price))
+    const suite = await run(text)
+    await checkTestForErrors(suite.tests[0])
+    expect(steps).to.eql(['<paid>', 90])
+  })
+
+  it('should not keep the error of a background step for the next scenario of a rule', async () => {
+    const text = `
+      Feature: checkout
+
+      Rule: discounts
+        Background:
+          Given the shop is open
+
+        Scenario: first
+          When I pay 10
+
+        Scenario: second
+          When I pay 10
+    `
+    let isOpen = false
+    await Given('the shop is open', () => {
+      if (!isOpen) throw new Error('closed')
+    })
+    await When('I pay {int}', () => {})
+    const suite = await run(text)
+    const finished = []
+    const onStep = step => finished.push([step.text, step.status, step.err?.message])
+    event.dispatcher.on(event.bddStep.after, onStep)
+    try {
+      const error = await checkTestForErrors(suite.tests[0]).catch(err => err)
+      expect(error?.message).to.equal('closed')
+      isOpen = true
+      await checkTestForErrors(suite.tests[1])
+    } finally {
+      event.dispatcher.off(event.bddStep.after, onStep)
+    }
+    expect(finished).to.eql([
+      ['the shop is open', 'failed', 'closed'],
+      ['the shop is open', 'passed', undefined],
+      ['I pay 10', 'passed', undefined],
+    ])
+  })
+
   it('should fail on duplicate step definitions with option', async () => {
     Config.append({
       gherkin: {
