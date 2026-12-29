@@ -16,6 +16,18 @@ Scenario('a modal that ignores Escape', async ({ I }) => {
   assert.ok(properties.coverage['every dialog offers Close or Cancel'].passed > 0)
 })
 
+Scenario('a property runs only on the steps where its when() finds the dialog', async ({ I }) => {
+  const name = 'an open settings dialog is visible'
+  const start = { exercised: 0, passed: 0, violated: 0, errors: 0, ...properties.coverage[name] }
+  const added = () => Object.fromEntries(Object.entries(start).map(([key, count]) => [key, (properties.coverage[name]?.[key] || 0) - count]))
+  await I.amOnPage('/properties/modal')
+  assert.deepEqual(added(), { exercised: 0, passed: 0, violated: 0, errors: 0 })
+  await I.click('Open settings')
+  assert.deepEqual(added(), { exercised: 1, passed: 1, violated: 0, errors: 0 })
+  await I.click('Close')
+  assert.deepEqual(added(), { exercised: 1, passed: 1, violated: 0, errors: 0 })
+})
+
 Scenario('a tab list that selects two tabs', async ({ I }) => {
   I.amOnPage('/properties/tabs')
   await I.click('Advanced')

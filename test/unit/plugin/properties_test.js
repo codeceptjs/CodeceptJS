@@ -331,6 +331,31 @@ describe('properties', function () {
       expect(properties.coverage['nothing found']).to.eql({ exercised: 0, passed: 0, violated: 0, errors: 0 })
     })
 
+    it('runs check() only on steps where when() finds elements and not after they are gone', async () => {
+      let open = false
+      browser.onStep = (name, arg) => {
+        if (name === 'click') open = arg === 'Open'
+        browser.found['#dialog'] = open ? [node({ text: 'Dialog' })] : []
+      }
+      const ran = []
+      Property('open dialog')
+        .when(({ I }) => I.grabWebElements('#dialog'))
+        .check(({ step }) => {
+          ran.push(step.args[0])
+          if (!open) throw new AssertionFailedError({ customMessage: '' }, 'dialog is gone')
+        })
+      await setup()
+      await runTest(() => {
+        I.amOnPage('/page')
+        I.click('Open')
+        I.click('Close')
+      })
+      expect(ran).to.eql(['Open'])
+      expect(properties.coverage['open dialog']).to.eql({ exercised: 1, passed: 1, violated: 0, errors: 0 })
+      expect(properties.violations).to.eql([])
+      expect(properties.errors).to.eql([])
+    })
+
     it('runs check() once per item of an array and names the item in violations', async () => {
       browser.found['{"role":"dialog"}'] = [node({ text: 'One' }), node({ text: 'Two' })]
       const seen = []
