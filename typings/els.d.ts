@@ -4,19 +4,29 @@ export type { Locator, WebElement }
 
 type ElementFn<T> = (element: WebElement) => T | Promise<T>
 type EachElementFn = (element: WebElement, index: number) => unknown
+/** A locator, or WebElements used as they are */
+type Target = Locator | WebElement | WebElement[]
+type Root = WebElement | WebElement[]
 
-/** Runs the function on the first element of the locator and returns its result */
-export declare function element<T>(locator: Locator, fn: ElementFn<T>, stepConfig?: StepConfig): Promise<T>
-export declare function element<T>(purpose: string, locator: Locator, fn: ElementFn<T>, stepConfig?: StepConfig): Promise<T>
-/** Runs the function on each element of the locator */
-export declare function eachElement(locator: Locator, fn: EachElementFn): Promise<void>
-export declare function eachElement(purpose: string, locator: Locator, fn: EachElementFn): Promise<void>
-/** Fails if the function returns a falsy value for the first element of the locator */
-export declare function expectElement(locator: Locator, fn: ElementFn<any>): Promise<void>
-/** Fails if the function returns a falsy value for all elements of the locator */
-export declare function expectAnyElement(locator: Locator, fn: ElementFn<any>): Promise<void>
-/** Fails if the function returns a falsy value for any element of the locator */
-export declare function expectAllElements(locator: Locator, fn: ElementFn<any>): Promise<void>
+/** Runs the function on the first element and returns its result */
+export declare function element<T>(target: Target, fn: ElementFn<T>, stepConfig?: StepConfig): Promise<T>
+export declare function element<T>(root: Root, locator: Locator, fn: ElementFn<T>, stepConfig?: StepConfig): Promise<T>
+export declare function element<T>(purpose: string, target: Target, fn: ElementFn<T>, stepConfig?: StepConfig): Promise<T>
+export declare function element<T>(purpose: string, root: Root, locator: Locator, fn: ElementFn<T>, stepConfig?: StepConfig): Promise<T>
+/** Runs the function on each element */
+export declare function eachElement(target: Target, fn: EachElementFn): Promise<void>
+export declare function eachElement(root: Root, locator: Locator, fn: EachElementFn): Promise<void>
+export declare function eachElement(purpose: string, target: Target, fn: EachElementFn): Promise<void>
+export declare function eachElement(purpose: string, root: Root, locator: Locator, fn: EachElementFn): Promise<void>
+/** Fails if the function returns a falsy value for the first element */
+export declare function expectElement(target: Target, fn: ElementFn<any>): Promise<void>
+export declare function expectElement(root: Root, locator: Locator, fn: ElementFn<any>): Promise<void>
+/** Fails if the function returns a falsy value for all elements */
+export declare function expectAnyElement(target: Target, fn: ElementFn<any>): Promise<void>
+export declare function expectAnyElement(root: Root, locator: Locator, fn: ElementFn<any>): Promise<void>
+/** Fails if the function returns a falsy value for any element */
+export declare function expectAllElements(target: Target, fn: ElementFn<any>): Promise<void>
+export declare function expectAllElements(root: Root, locator: Locator, fn: ElementFn<any>): Promise<void>
 
 declare const els: {
   element: typeof element

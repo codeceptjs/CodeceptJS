@@ -14,12 +14,22 @@ import stepsListener from '../../../lib/listener/steps.js'
 import { createTest } from '../../../lib/mocha/test.js'
 import plugin from '../../../lib/plugin/properties.js'
 import { Property, properties } from '../../../lib/property.js'
+import WebElement from '../../../lib/element/WebElement.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const templateDir = path.join(__dirname, '../../../lib/template/properties')
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-class FakeBrowser {
+function node({ text = '', attrs = {}, children = {}, explained = false } = {}) {
+  return {
+    textContent: async () => text,
+    getAttribute: async name => attrs[name] ?? null,
+    evaluate: async () => explained,
+    $$: async locator => children[locator] || [],
+  }
+}
+
+class Playwright {
   constructor() {
     this.url = 'http://localhost/'
     this.visible = {}
@@ -30,6 +40,7 @@ class FakeBrowser {
     this.logs = []
     this.onStep = null
     this.element = null
+    this.found = {}
   }
 
   key(locator) {
@@ -82,6 +93,14 @@ class FakeBrowser {
     return this.texts[this.key(locator)] || ''
   }
 
+  async _locate(locator) {
+    return this.found[this.key(locator)] || []
+  }
+
+  async grabWebElements(locator) {
+    return (await this._locate(locator)).map(el => new WebElement(el, this))
+  }
+
   async grabCurrentUrl() {
     return this.url
   }
@@ -97,6 +116,10 @@ class FakeBrowser {
 
   async wait(sec) {
     await sleep(sec * 1000)
+  }
+
+  async decideVisually(statement) {
+    this.calls.push(`decideVisually:${statement}`)
   }
 
   async saveScreenshot(name) {
@@ -158,7 +181,7 @@ describe('properties', function () {
   })
 
   beforeEach(async () => {
-    browser = Object.assign(browser || new FakeBrowser(), new FakeBrowser())
+    browser = Object.assign(browser || new Playwright(), new Playwright())
     await container.clear({ Playwright: browser })
     store.actor = null
     store.outputDir = outputDir
@@ -177,7 +200,6 @@ describe('properties', function () {
       const check = () => {}
       Property('chain')
         .when(() => true)
-        .url('/a/*')
         .timeout(500)
         .async()
         .retry(2)
@@ -185,7 +207,6 @@ describe('properties', function () {
         .check(check)
       const property = properties.list.get('chain')
       expect(property.options).to.include({ timeout: 500, async: true, retry: 2, severity: 'warning', check })
-      expect(property.options.url).to.eql(['/a/*'])
     })
 
     it('does not register skipped properties', () => {
@@ -203,17 +224,6 @@ describe('properties', function () {
       let error
       await properties.load([]).catch(err => (error = err))
       expect(error.message).to.include('has no .check()')
-    })
-
-    it('matches steps by when() and url()', () => {
-      const property = Property('matching')
-        .url('/projects/*')
-        .when(step => step.name === 'click')
-        .check(() => {})
-      expect(property.matches({ name: 'click' }, '/projects/1')).to.be.true
-      expect(property.matches({ name: 'click' }, '/users/1')).to.be.false
-      expect(property.matches({ name: 'fillField' }, '/projects/1')).to.be.false
-      expect(property.matches({ name: 'click' })).to.be.true
     })
 
     it('loads properties from files', async () => {
@@ -291,6 +301,96 @@ describe('properties', function () {
       expect(seen.step.element.text).to.equal('Save')
     })
 
+    it('runs when() after the step with the step, its element and the url', async () => {
+      browser.element = { text: 'Save', attrs: {} }
+      const seen = []
+      Property('where')
+        .when(async ({ step, url, I, helper }) => {
+          seen.push({ name: step.name, element: step.element?.text, url, dialogs: await I.grabNumberOfVisibleElements('dialog'), helper })
+          return url.startsWith('/projects') && step.element
+        })
+        .check(({ when }) => seen.push(when.text))
+      await setup()
+      await runTest(() => {
+        I.amOnPage('/users')
+        I.amOnPage('/projects/1')
+      })
+      expect(seen).to.eql([
+        { name: 'amOnPage', element: 'Save', url: '/users', dialogs: 0, helper: browser },
+        { name: 'amOnPage', element: 'Save', url: '/projects/1', dialogs: 0, helper: browser },
+        'Save',
+      ])
+      expect(browser.calls.slice(0, 2)).to.eql(['amOnPage:/users', 'grab:dialog'])
+      expect(properties.coverage.where.exercised).to.equal(1)
+    })
+
+    it('does not run check() when when() returns an empty array', async () => {
+      let runs = 0
+      Property('nothing found')
+        .when(({ I }) => I.grabWebElements({ role: 'dialog' }))
+        .check(() => runs++)
+      await setup()
+      await runTest(() => I.click('a'))
+      expect(runs).to.equal(0)
+      expect(properties.coverage['nothing found']).to.eql({ exercised: 0, passed: 0, violated: 0, errors: 0 })
+    })
+
+    it('runs check() only on steps where when() finds elements and not after they are gone', async () => {
+      let open = false
+      browser.onStep = (name, arg) => {
+        if (name === 'click') open = arg === 'Open'
+        browser.found['#dialog'] = open ? [node({ text: 'Dialog' })] : []
+      }
+      const ran = []
+      Property('open dialog')
+        .when(({ I }) => I.grabWebElements('#dialog'))
+        .check(({ step }) => {
+          ran.push(step.args[0])
+          if (!open) throw new AssertionFailedError({ customMessage: '' }, 'dialog is gone')
+        })
+      await setup()
+      await runTest(() => {
+        I.amOnPage('/page')
+        I.click('Open')
+        I.click('Close')
+      })
+      expect(ran).to.eql(['Open'])
+      expect(properties.coverage['open dialog']).to.eql({ exercised: 1, passed: 1, violated: 0, errors: 0 })
+      expect(properties.violations).to.eql([])
+      expect(properties.errors).to.eql([])
+    })
+
+    it('runs check() once per item of an array and names the item in violations', async () => {
+      browser.found['{"role":"dialog"}'] = [node({ text: 'One' }), node({ text: 'Two' })]
+      const seen = []
+      Property('per dialog')
+        .when(({ I }) => I.grabWebElements({ role: 'dialog' }))
+        .check(async ({ when: dialog }) => {
+          const text = await dialog.getText()
+          seen.push(text)
+          if (text === 'Two') throw new AssertionFailedError({ customMessage: '' }, 'no close button')
+        })
+      await setup()
+      await runTest(() => I.click('a'))
+      expect(seen).to.eql(['One', 'Two'])
+      expect(properties.coverage['per dialog']).to.include({ exercised: 2, passed: 1, violated: 1 })
+      expect(properties.violations.map(v => v.message)).to.eql(['#2: no close button'])
+    })
+
+    it('reports an error thrown in when() as a property error', async () => {
+      let runs = 0
+      Property('broken when')
+        .when(() => {
+          throw new Error('bad filter')
+        })
+        .check(() => runs++)
+      await setup()
+      await runTest(() => I.click('a'))
+      expect(runs).to.equal(0)
+      expect(properties.violations).to.be.empty
+      expect(properties.errors.map(e => e.message)).to.eql(['bad filter'])
+    })
+
     it('allows only read-only commands and reports other calls as property errors', async () => {
       Property('acting').check(({ I }) => I.click('nope'))
       await setup()
@@ -303,6 +403,43 @@ describe('properties', function () {
       expect(errors).to.have.length(3)
       expect(errors[0].message).to.include("I.click() can't be used in a property")
       expect(browser.calls.filter(call => call === 'click:nope')).to.be.empty
+    })
+
+    it('allows decide commands and does not run checks after them', async () => {
+      Property('labels').check(({ I }) => I.decideVisually('labels are visible'))
+      await setup()
+      await runTest(() => {
+        I.click('a')
+        I.decideVisually('page is shown')
+      })
+      expect(browser.calls).to.eql(['click:a', 'decideVisually:labels are visible', 'decideVisually:page is shown'])
+      expect(properties.errors).to.eql([])
+      expect(properties.coverage.labels.passed).to.equal(1)
+    })
+
+    it('runs checks only after amOnPage, click and fillField by default', async () => {
+      const ran = []
+      Property('steps').check(({ step }) => ran.push(step.name))
+      await setup()
+      await runTest(() => {
+        I.amOnPage('/a')
+        I.click('a')
+        I.pressKey('Escape')
+        I.dontSeeElement('#x')
+      })
+      expect(ran).to.eql(['amOnPage', 'click'])
+    })
+
+    it('runs checks after the steps set in the steps option', async () => {
+      const ran = []
+      Property('steps').check(({ step }) => ran.push(step.name))
+      await setup({ steps: 'click,pressKey' })
+      await runTest(() => {
+        I.amOnPage('/a')
+        I.click('a')
+        I.pressKey('Escape')
+      })
+      expect(ran).to.eql(['click', 'pressKey'])
     })
 
     it('treats wait(seconds) as not allowed', async () => {
@@ -519,7 +656,7 @@ describe('properties', function () {
     async function check(name, prepare, scenario) {
       properties.list = new Map([[name, templates.get(name)]])
       properties.coverage = {}
-      await setup()
+      await setup({ steps: ['amOnPage', 'click', 'fillField', 'pressKey'] })
       prepare()
       await runTest(scenario)
       return properties.violations.filter(v => v.property === name).map(v => v.message)
@@ -544,24 +681,21 @@ describe('properties', function () {
       ],
       'exactly one tab is selected per tab list': [() => {}, () => (browser.visible['{"xpath":"//*[@role=\\"tablist\\"][count(.//*[@role=\\"tab\\"][@aria-selected=\\"true\\"]) != 1]"}'] = 1)],
       'clicking a tab selects it': [
-        () => {
-          browser.element = { text: 'Code', attrs: { role: 'tab' } }
-          browser.attributes['{"role":"tab","name":"Code"}@aria-selected'] = 'true'
-        },
-        () => {
-          browser.element = { text: 'Code', attrs: { role: 'tab' } }
-          browser.attributes['{"role":"tab","name":"Code"}@aria-selected'] = 'false'
-        },
+        () => (browser.element = Object.assign(new WebElement(node({ attrs: { 'aria-selected': 'true' } }), browser), { attrs: { role: 'tab' } })),
+        () => (browser.element = Object.assign(new WebElement(node({ attrs: { 'aria-selected': 'false' } }), browser), { attrs: { role: 'tab' } })),
+      ],
+      'every dialog offers Close or Cancel': [
+        () => (browser.found['{"role":"dialog"}'] = [node({ children: { button: [node({ text: 'Save' }), node({ attrs: { 'aria-label': 'Close' } })] } })]),
+        () => (browser.found['{"role":"dialog"}'] = [node({ children: { button: [node({ text: 'Save' })] } })]),
       ],
       'invalid fields explain why': [
         () => {
           browser.visible['[aria-invalid="true"]'] = 1
-          browser.attributes['[aria-invalid="true"]@aria-describedby'] = 'email-error'
-          browser.texts['[id="email-error"]'] = 'Email is required'
+          browser.found['[aria-invalid="true"]'] = [node({ explained: true })]
         },
         () => {
           browser.visible['[aria-invalid="true"]'] = 1
-          browser.visible['[aria-invalid="true"]:not([aria-describedby]):not([aria-errormessage])'] = 1
+          browser.found['[aria-invalid="true"]'] = [node({ explained: true }), node({ explained: false })]
         },
       ],
       'loading does not get stuck': [() => (browser.onStep = (name, arg) => (browser.visible['{"role":"progressbar"}'] = ['a', '/b'].includes(arg) ? 1 : 0)), () => (browser.visible['{"role":"progressbar"}'] = 1)],

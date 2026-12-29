@@ -115,6 +115,28 @@ Scenario('product list', async ({ I }) => {
 })
 ```
 
+## Passing Elements
+
+Instead of a locator, every element function accepts elements you already have:
+
+* a `WebElement` or an array of them — used as they are;
+* a root `WebElement` followed by a locator — elements are searched inside the root.
+
+```js
+import { expectElement, expectAnyElement, expectAllElements } from 'codeceptjs/els'
+
+Scenario('settings dialog', async ({ I }) => {
+  I.click('Open settings')
+  const [dialog] = await I.grabWebElements({ role: 'dialog' })
+
+  await expectElement(dialog, async el => (await el.getAttribute('aria-modal')) === 'true')
+  await expectAnyElement(dialog, 'button', async button => /close|cancel/i.test(await button.getText()))
+  await expectAllElements(dialog, 'input', async input => !!(await input.getAttribute('name')))
+})
+```
+
+This is how [properties](/property-based-testing) check the elements their `.when()` found.
+
 ## Real-World Examples
 
 ### Example 1: Form Validation

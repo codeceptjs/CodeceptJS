@@ -654,7 +654,15 @@ declare namespace CodeceptJS {
     filter(fn: (step: CodeceptJS.Step) => boolean): CodeceptJS.Step[]
   }
 
+  interface PropertyWhenContext {
+    I: CodeceptJS.I
+    helper: any
+    step: CodeceptJS.Step
+    url: string | null
+  }
+
   interface PropertyContext {
+    when: any
     I: CodeceptJS.I
     helper: any
     step: CodeceptJS.Step
@@ -663,8 +671,7 @@ declare namespace CodeceptJS {
   }
 
   interface PropertyChain {
-    when(fn: (step: CodeceptJS.Step) => boolean): PropertyChain
-    url(globs: string | string[]): PropertyChain
+    when(fn: (context: PropertyWhenContext) => any): PropertyChain
     before(fn: (context: { I: CodeceptJS.I; helper: any; step: CodeceptJS.Step }) => any): PropertyChain
     timeout(ms: number): PropertyChain
     async(): PropertyChain

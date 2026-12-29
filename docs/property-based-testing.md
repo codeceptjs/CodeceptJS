@@ -5,20 +5,18 @@ title: Property-Based Testing
 
 # Property-Based Testing
 
-A test checks what its author thought of. A **property** is a rule about the whole application, written once and checked after every step of every test: *Escape closes an open dialog*, *clicking a tab selects it*, *Save sends a successful request*. Your existing tests become the input, properties become extra assertions running in the background.
+A test checks what its author thought of. A **property** is a rule about the whole application, written once and checked after the steps of every test that change the page: *Escape closes an open dialog*, *clicking a tab selects it*, *Save sends a successful request*. Your existing tests become the input, properties become extra assertions running in the background.
 
 ```js
 // properties/dialogs.js
-Property('Escape closes an open dialog')
-  .when(step => step.name === 'pressKey' && step.args[0] === 'Escape')
-  .before(async ({ I }) => ({ dialogs: await I.grabNumberOfVisibleElements({ role: 'dialog' }) }))
-  .check(({ I, before }) => {
-    if (!before.dialogs) return
-    I.dontSeeElement({ role: 'dialog' })
-  })
+import { expectAnyElement } from 'codeceptjs/els'
+
+Property('every dialog offers Close or Cancel')
+  .when(({ I }) => I.grabWebElements({ role: 'dialog' }))
+  .check(({ when: dialog }) => expectAnyElement(dialog, 'button', async button => /close|cancel/i.test(await button.getText())))
 ```
 
-Any test that presses Escape with a dialog open now verifies that the dialog closes, without a single change in the test.
+Every test that opens a dialog now verifies that it can be closed, without a single change in the test. `.when()` finds where the property applies, `.check()` asserts there.
 
 ## Quick Start
 
@@ -59,21 +57,19 @@ A property is declared with a chain that ends with `.check()`:
 
 ```js
 Property(name)
-  .when(step => boolean)                  // optional
-  .url(globs)                             // optional
-  .before(async ({ I, helper, step }) => data)    // optional
+  .when(async ({ step, url, I, helper }) => false | true | data | list)   // optional
+  .before(async ({ I, step, helper }) => data)                           // optional
   .timeout(ms)                            // optional
   .async()                                // optional
   .retry(n)                               // optional
   .warning()                              // optional
-  .check(async ({ I, helper, step, before, history }) => { … })
+  .check(async ({ when, I, step, before, helper, history }) => { … })
 ```
 
 | Method | |
 |---|---|
-| `.when(fn)` | which steps the property applies to; `fn(step)` is synchronous. Default: every acting step |
-| `.url(globs)` | page path after the step must match one of the globs ([minimatch](https://github.com/isaacs/minimatch)) |
-| `.before(fn)` | runs right before a matching step; its result is passed to `.check()` as `before` |
+| `.when(fn)` | where the property applies: runs after the step, returns what `.check()` gets as `when`. Default: every triggering step |
+| `.before(fn)` | runs right before every triggering step; its result is passed to `.check()` as `before` |
 | `.timeout(ms)` | own time limit instead of the shared check window |
 | `.async()` | the check runs in the background, the test does not wait for it |
 | `.retry(n)` | re-run a failing check up to `n` times |
@@ -82,9 +78,69 @@ Property(name)
 
 The name identifies a property in reports and in `skip` / `only`, so it must be unique. `Property.skip(name)` declares a property that never runs.
 
+### Where a property applies: `.when()`
+
+`.when()` runs right after the step and filters the places where the check makes sense: by the step (`step.name`, `step.args`, `step.element`), by the page path (`url`) and by elements on the page (`I`, `helper`). Its result decides what happens next:
+
+| `.when()` returns | `.check()` |
+|---|---|
+| falsy, or an empty array | is **not** run, nothing is counted |
+| an array | runs once per item, the item is `when`; a violation names the item: `#2: …` |
+| `true` or any other value | runs once, the value is `when` |
+| no `.when()` | runs after every triggering step, `when` is `true` |
+
+Put cheap tests on `step` and `url` first with `&&`, so the page is queried only when they pass:
+
+```js
+Property('report tables have no empty cells')
+  .when(({ url, I }) => url.startsWith('/reports') && I.grabWebElements({ role: 'table' }))
+  .check(({ when: table }) => expectAllElements(table, 'td', async cell => !!(await cell.getText()).trim()))
+```
+
+`.when()` uses the same read-only `I` as `.check()` and runs inside the check window. An error thrown in it is a property error.
+
+### Element checks
+
+`.check()` asserts on what `.when()` found with the [element functions](/element-based-testing) of `codeceptjs/els` — `element`, `eachElement`, `expectElement`, `expectAnyElement`, `expectAllElements`. Besides a locator they take a `WebElement` (or an array of them) to use as it is, or a root `WebElement` followed by a locator to search inside it:
+
+```js
+import { expectElement, expectAnyElement, expectAllElements } from 'codeceptjs/els'
+
+Property('Dialog offers Close or Cancel')
+  .when(({ I }) => I.grabWebElements({ role: 'dialog' }))
+  .check(({ when: dialog }) =>
+    expectAnyElement(dialog, 'button', async button => /close|cancel/i.test(await button.getText())))
+
+Property('Table cells are not empty')
+  .when(({ url, I }) => url.startsWith('/reports') && I.grabWebElements({ role: 'table' }))
+  .check(({ when: table }) => expectAllElements(table, 'td', async cell => !!(await cell.getText()).trim()))
+
+Property('Clicked tab is selected')
+  .when(({ step }) => step.name === 'click' && step.element?.attrs?.role === 'tab' && step.element)
+  .check(({ when: tab }) => expectElement(tab, async el => (await el.getAttribute('aria-selected')) === 'true'))
+```
+
+Element functions and `I` mix in one check. The first failing assertion of either is the violation:
+
+```js
+Property('Dialog with a form shows errors after submit')
+  .when(async ({ step, I }) => step.name === 'click' && step.element?.attrs?.type === 'submit' && I.grabWebElements({ role: 'dialog' }))
+  .check(async ({ when: dialog, I }) => {
+    I.dontSeeElement({ role: 'progressbar' })
+    expectAllElements(dialog, '[aria-invalid="true"]', async field => !!(await field.getAttribute('aria-describedby')))
+  })
+
+Property('a card shows its price')
+  .when(({ url, I }) => url.startsWith('/products') && I.grabWebElements('.product-card'))
+  .check(async ({ when: card, I }) => {
+    I.dontSee('NaN')
+    await expectElement(card, '.price', async price => /\d/.test(await price.getText()))
+  })
+```
+
 ### Checks use CodeceptJS commands
 
-A check observes the page with the same commands tests use. Inside a property `I` has only `see*`, `dontSee*`, `grab*`, `wait*` and `expect*` methods (`I.wait(seconds)` is not available). Calling anything else, like `I.click`, is a property error: properties never change the page.
+A check observes the page with the same commands tests use. Inside a property `I` has only `see*`, `dontSee*`, `grab*`, `wait*`, `expect*` and `decide*` methods (`I.wait(seconds)` is not available). Calling anything else, like `I.click`, is a property error: properties never change the page.
 
 Prefer ARIA locators, they describe what the user sees and work for native and custom widgets:
 
@@ -123,6 +179,44 @@ Property('no console errors').check(async ({ I }) => {
 })
 ```
 
+### Decision checks
+
+Some properties are hard to express with locators: *labels are readable*, *the error explains what went wrong*, *nothing overlaps*. The [Decision helper](/helpers/decision) checks such statements with a decision model, and `I.decide` / `I.decideVisually` work inside properties like any `see*` command. A statement the model does not confirm is a violation.
+
+Use `.when()` to find the place, and let the model judge it:
+
+```js
+Property('form labels are clearly visible')
+  .when(({ I }) => I.grabNumberOfVisibleElements('form'))
+  .timeout(20000)
+  .check(({ I }) => I.decideVisually('every field of the form has a clearly visible, readable label'))
+```
+
+`decideVisually` sends a screenshot, so it needs `visualModel` in `ai.decisionModel`. `I.decide` reads only the ARIA snapshot and is faster:
+
+```js
+Property('an error message explains what went wrong')
+  .when(({ I }) => I.grabNumberOfVisibleElements({ role: 'alert' }))
+  .timeout(15000)
+  .check(({ I }) => I.decide('the alert tells the user what went wrong and what to do next'))
+```
+
+Combine it with element functions and `I` in one check — locators for what is exact, the model for what needs judgement:
+
+```js
+import { expectAllElements } from 'codeceptjs/els'
+
+Property('a dialog is understandable')
+  .when(({ I }) => I.grabWebElements({ role: 'dialog' }))
+  .timeout(20000)
+  .check(({ when: dialog, I }) => {
+    expectAllElements(dialog, 'button', button => button.isEnabled())
+    I.decide('the open dialog has a title that says what it is for')
+  })
+```
+
+Each statement is a request to the model, and it takes longer than the default 1000ms check window — set `.timeout()`. Narrow `.when()` so the model is asked only where it matters, not after every step. Decision's `mode: 'skip'` turns these checks off locally while keeping them on CI.
+
 ### The helper
 
 For anything `I` can't do, `.before()` and `.check()` receive `helper` — the browser helper of the config (Playwright, Puppeteer, WebDriver), the same object a custom helper gets with `this.helpers`. Use it to observe, never to change the page. See [Async checks](#async-checks) for an example.
@@ -145,24 +239,21 @@ Violations never stop other properties and, unless `failOn` says otherwise, neve
 | `toCode()` | `I.click("Save")` (secrets masked) |
 | `element` | the element the step acted on, or `null` |
 
-The page URL is matched with `.url(globs)`; read it with `I.grabCurrentUrl()` when a check needs it.
+`.when()` also gets the page path after the step as `url`.
 
 ### The step's element
 
 `step.element` is the [WebElement](/web-element) the step acted on, preloaded right before the action: `text`, `html` and `attrs` describe it as the user saw it. Steps without an element (`amOnPage`, `pressKey`) have `step.element === null`.
 
+Its live methods (`await step.element.getAttribute(...)`) work in `.when()` and `.check()`, so element functions accept it directly:
+
 ```js
-import assert from 'assert'
+import { expectElement } from 'codeceptjs/els'
 
 Property('clicking a tab selects it')
-  .when(step => step.name === 'click' && step.element?.attrs?.role === 'tab')
-  .check(async ({ I, step }) => {
-    const selected = await I.grabAttributeFrom({ role: 'tab', name: step.element.text }, 'aria-selected')
-    assert.equal(selected, 'true', `tab "${step.element.text}" is not selected after click`)
-  })
+  .when(({ step }) => step.name === 'click' && step.element?.attrs?.role === 'tab' && step.element)
+  .check(({ when: tab }) => expectElement(tab, async el => (await el.getAttribute('aria-selected')) === 'true'))
 ```
-
-For a property with `.before()`, `.when()` is also evaluated before the step, where `step.element` is still `null`. Return `true` there when the decision needs the element: `step.element === null || …`.
 
 ### History
 
@@ -175,18 +266,24 @@ For a property with `.before()`, `.when()` is also evaluated before the step, wh
 
 ## Timing
 
-Properties run on acting steps only: steps whose name starts with `see`, `dontSee`, `grab` or `wait` don't trigger them, and commands executed by properties never trigger other properties.
+Properties run only after **triggering steps** — the steps that change the page. By default these are `amOnPage`, `click` and `fillField`; assertions, `grab*` and `wait*` never trigger checks, and commands executed by properties never trigger other properties. Change the list with the `steps` option, for example add `pressKey` for properties about Escape or keyboard navigation:
 
-1. Right before the step, `.before()` of matching properties runs.
+```js
+properties: {
+  steps: ['amOnPage', 'click', 'fillField', 'pressKey'],
+}
+```
+
+1. Right before the step, `.before()` of properties that have one runs.
 2. The step runs.
-3. Right after it, the checks of matching properties run one after another, all within one **check window** of `checkTimeout` ms (default 1000). A check still running when the window closes is stopped and reported as timed out. A property with `.timeout(ms)` runs after the window with its own limit.
+3. Right after it, `.when()` of every property decides where it applies, then the checks run one after another (once per item when `.when()` returned an array), all within one **check window** of `checkTimeout` ms (default 1000). A check still running when the window closes is stopped and reported as timed out. A property with `.timeout(ms)` runs after the window with its own limit.
 4. The next step starts when the checks are done.
 
 Checks run immediately after the step, so wait for effects that appear later with `I.wait*`:
 
 ```js
 Property('a toast confirms saving')
-  .when(step => step.name === 'click' && step.element?.text === 'Save')
+  .when(({ step }) => step.name === 'click' && step.element?.text === 'Save')
   .timeout(3000)
   .check(({ I }) => I.waitForElement({ role: 'status' }, 2))
 ```
@@ -195,14 +292,16 @@ Property('a toast confirms saving')
 
 A check waiting on data rather than on the page can run in the background with `.async()`. The test continues right away; pending async checks are awaited at the end of the test, each up to its timeout, and their violations are reported against the step that caused them. `I` can't be used in async checks, because the test keeps using the browser; `helper` and data prepared in `.before()` can.
 
-`.before()` runs right before the step, so a wait started there can't miss a response the step causes:
+`.before()` runs right before the step, so a wait started there can't miss a response the step causes. It runs before every triggering step, so it repeats the cheap filter of `.when()`:
 
 ```js
 import assert from 'assert'
 
+const save = ({ step }) => step.name === 'click' && String(step.args[0]).includes('Save')
+
 Property('Save sends a successful request')
-  .when(step => step.name === 'click' && String(step.args[0]).includes('Save'))
-  .before(({ helper }) => ({ response: helper.page.waitForResponse(r => ['POST', 'PUT', 'PATCH'].includes(r.request().method()), { timeout: 5000 }).catch(err => err) }))
+  .when(save)
+  .before(context => save(context) && { response: context.helper.page.waitForResponse(r => ['POST', 'PUT', 'PATCH'].includes(r.request().method()), { timeout: 5000 }).catch(err => err) })
   .async()
   .check(async ({ before }) => {
     const res = await before.response
@@ -223,12 +322,15 @@ Automatic step retries (`retryFailedStep`) never apply inside properties. Use `.
 |---|---|
 | `no console errors` | `I.grabBrowserLogs()` has no `error` messages |
 | `at most one modal dialog is open` | at most one visible `{ role: 'dialog' }` |
+| `every dialog offers Close or Cancel` | every dialog has a Close or Cancel button (`expectAnyElement(dialog, 'button', …)`) |
 | `Escape closes an open dialog` | Escape with a dialog open closes it |
 | `Escape closes an open menu` | Escape with a menu / listbox open closes it |
 | `exactly one tab is selected per tab list` | every `tablist` has one `aria-selected="true"` tab |
-| `clicking a tab selects it` | a clicked `tab` becomes selected |
-| `invalid fields explain why` | every `[aria-invalid=true]` field references a non-empty error message |
+| `clicking a tab selects it` | a clicked `tab` becomes selected (`expectElement(step.element, …)`) |
+| `invalid fields explain why` | every `[aria-invalid=true]` field references a non-empty error message (`expectAllElements`) |
 | `loading does not get stuck` | a progress bar or `[aria-busy=true]` is not visible for 3 steps in a row |
+
+The two Escape properties check `pressKey` steps, so they run only when `pressKey` is added to the `steps` option.
 
 `I.grabBrowserLogs()` returns the messages since its previous call and clears them, so `no console errors` sees the messages of each step. A test that calls `I.grabBrowserLogs()` itself shares that store: the property sees only messages logged after the test's call, and the test only those after the property's.
 
@@ -285,6 +387,7 @@ plugins: {
   properties: {
     enabled: true,
     specs: './properties/*.js',
+    steps: ['amOnPage', 'click', 'fillField'], // steps that trigger checks
     skip: [],              // property names to disable
     only: [],              // run only these
     failOn: 'none',        // 'none' | 'test' | 'run'
@@ -300,6 +403,7 @@ Options can be passed from the command line as well:
 
 ```
 npx codeceptjs run -p properties:failOn=run:checkTimeout=2000
+npx codeceptjs run -p properties:steps=amOnPage,click,fillField,pressKey
 ```
 
 ## Programmatic API

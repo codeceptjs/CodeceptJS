@@ -11,6 +11,7 @@ export const config = {
     properties: {
       enabled: true,
       specs: ['./properties/*.js', '../../lib/template/properties/*.js'],
+      steps: ['amOnPage', 'click', 'fillField', 'pressKey'],
     },
   },
 }
