@@ -178,6 +178,19 @@ describe('generate:pageobject and generate:helper commands', () => {
     expect(config.include).to.eql({ cart: './pages/cart.js', loginPage: './pages/admin/login.js' })
   })
 
+  const includes = {
+    'only a comment': ['{ /* page objects */ }', {}],
+    'a comment after the last comma': ["{ cart: './cart.js', /* more */ }", { cart: './cart.js' }],
+    'a line comment at the end': ["{ cart: './cart.js' // note\n}", { cart: './cart.js' }],
+  }
+  for (const [name, [include, objects]] of Object.entries(includes)) {
+    it(`should keep the config valid when include has ${name}`, async () => {
+      await createPage(`export const config = { tests: './*_test.js', include: ${include} }\n`)
+      const { config } = await import(`${pathToFileURL(path.join(dir, 'codecept.conf.js'))}?updated`)
+      expect(config.include).to.eql({ ...objects, loginPage: './pages/admin/login.js' })
+    })
+  }
+
   it('should create a page object for a config without include', async () => {
     const config = "export const config = { tests: './*_test.js' }\n"
     expect(await createPage(config)).to.equal(config)
