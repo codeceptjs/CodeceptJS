@@ -82,6 +82,11 @@ describe('run-multiple command', () => {
     it('should not use the tests of the run when only features are run', () => {
       expect(files({ tests, gherkin }, { tests: '' })).to.eql(['features/tables.feature'])
     })
+
+    it('should not start a run without tests when the config has no tests and features', () => {
+      const config = { helpers: { FileSystem: {} }, multiple: { own: { tests, chunks: 2 } } }
+      expect(createRuns(['own'], config)).to.eql([])
+    })
   })
 
   describe('resolvePatterns', () => {
