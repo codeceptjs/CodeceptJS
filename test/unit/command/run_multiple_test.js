@@ -55,6 +55,40 @@ describe('run-multiple command', () => {
     })
   })
 
+  describe('createRuns with chunks', () => {
+    const files = (run, config = {}) => {
+      const chunked = []
+      const chunks = list => {
+        chunked.push(...list.map(file => path.relative(testRoot, file).split(path.sep).join('/')))
+        return [list]
+      }
+      createRuns(['own'], {
+        tests: resolvePatterns(testRoot, './*_test.js'),
+        gherkin: { features: resolvePatterns(testRoot, './features/*.feature') },
+        helpers: { FileSystem: {} },
+        multiple: { own: { chunks, ...run } },
+        ...config,
+      })
+      return chunked
+    }
+
+    const tests = resolvePatterns(testRoot, './grep_test.js')
+    const gherkin = { features: resolvePatterns(testRoot, './features/tables.feature') }
+
+    it('should use the tests and features of the run', () => {
+      expect(files({ tests, gherkin })).to.eql(['grep_test.js', 'features/tables.feature'])
+    })
+
+    it('should not use the tests of the run when only features are run', () => {
+      expect(files({ tests, gherkin }, { tests: '' })).to.eql(['features/tables.feature'])
+    })
+
+    it('should not start a run without tests when the config has no tests and features', () => {
+      const config = { helpers: { FileSystem: {} }, multiple: { own: { tests, chunks: 2 } } }
+      expect(createRuns(['own'], config)).to.eql([])
+    })
+  })
+
   describe('resolvePatterns', () => {
     it('should resolve a pattern that glob can match', () => {
       const pattern = resolvePatterns(testRoot, './features/*.feature')
