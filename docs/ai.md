@@ -380,18 +380,7 @@ export default {
 }
 ```
 
-`model` is used by `I.decide`.
-
-### Visual Decision Model
-
-`I.decideVisually` sends a screenshot, so it needs a separate decision model with image input. Set it as `visualModel`:
-
-```js
-decisionModel: {
-  model: openrouter.evaluationModel('typesafe/jev-1.13'),
-  visualModel: openrouter.evaluationModel('cloudflare/clef'),
-},
-```
+`model` is used by both `I.decide` and `I.decideVisually`. `I.decideVisually` sends a screenshot, so the model must accept image input, as Jev does. To use another model for visual decisions, set it as `visualModel`.
 
 See [Decision Assertions](/assertions#decision-assertions) for all options and usage.
 

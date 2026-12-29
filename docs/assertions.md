@@ -438,8 +438,8 @@ helpers: {
 
 | Option | Default | Description |
 |---|---|---|
-| `model` | | decision model for `I.decide` |
-| `visualModel` | | decision model with image input for `I.decideVisually` |
+| `model` | | decision model for `I.decide` and `I.decideVisually` |
+| `visualModel` | `model` | another decision model for `I.decideVisually` |
 | `confidence` | `0.7` | minimal probability for a statement to pass |
 | `timeout` | `15000` | request timeout in ms |
 | `maxLength` | `12000` | maximal length of ARIA snapshot or HTML sent to the model |
@@ -467,7 +467,7 @@ I.decideVisually('sidebar is shown')
 expected page to satisfy "success message is shown" (12%) with confidence of 70%
 ```
 
-`I.decideVisually` also sends a screenshot, so it needs a [visual decision model](/ai#visual-decision-model) with image input, like [Clef](https://openrouter.ai/cloudflare/clef), set as `visualModel`. Visual decisions are experimental.
+`I.decideVisually` also sends a screenshot, so the model must accept image input, as Jev does. If your `model` reads only text, set a model with image input as `visualModel`. Visual decisions are experimental.
 
 To turn decisions off without removing the helper, set its `mode`:
 
