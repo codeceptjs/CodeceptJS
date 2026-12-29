@@ -1,12 +1,12 @@
 import { expect } from 'chai'
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
+import { fileURLToPath, pathToFileURL } from 'url'
 import { mkdirp } from 'mkdirp'
 import inquirer from 'inquirer'
 import sinon from 'sinon'
 import store from '../../../lib/store.js'
-import { heal, prompt, test } from '../../../lib/command/generate.js'
+import { heal, helper, pageObject, prompt, test } from '../../../lib/command/generate.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -137,6 +137,69 @@ describe('generate:test command', () => {
 
   it('should create a test for a config without tests', async () => {
     expect(await createTest(undefined, 'login')).to.eql(['login_test.js'])
+  })
+})
+
+describe('generate:pageobject and generate:helper commands', () => {
+  let dir
+  let codeceptDir
+  let globalCodeceptDir
+
+  beforeEach(() => {
+    codeceptDir = store._codeceptDir
+    globalCodeceptDir = global.codecept_dir
+    dir = fs.mkdtempSync(path.join(__dirname, '../../data/sandbox/generate-'))
+  })
+
+  afterEach(() => {
+    sinon.restore()
+    // The commands change these, and other tests use them
+    store.codeceptDir = codeceptDir
+    global.codecept_dir = globalCodeceptDir
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  const createPage = async config => {
+    fs.writeFileSync(path.join(dir, 'codecept.conf.js'), config)
+    sinon.stub(inquirer, 'prompt').resolves({ name: 'login', filename: './pages/admin/login.js', objectType: 'module' })
+    await pageObject(dir, {})
+    expect(fs.existsSync(path.join(dir, 'pages/admin/login.js'))).to.be.true
+    return fs.readFileSync(path.join(dir, 'codecept.conf.js'), 'utf8')
+  }
+
+  it('should create a page object in a nested directory', async () => {
+    const config = await createPage("export const config = { tests: './*_test.js', include: {} }\n")
+    expect(config).to.match(/loginPage:\s*["']\.\/pages\/admin\/login\.js["']/)
+  })
+
+  it('should keep the config valid when the last included object has no comma after it', async () => {
+    await createPage("export const config = { tests: './*_test.js', include: { cart: './pages/cart.js' } }\n")
+    const { config } = await import(`${pathToFileURL(path.join(dir, 'codecept.conf.js'))}?updated`)
+    expect(config.include).to.eql({ cart: './pages/cart.js', loginPage: './pages/admin/login.js' })
+  })
+
+  const includes = {
+    'only a comment': ['{ /* page objects */ }', {}],
+    'a comment after the last comma': ["{ cart: './cart.js', /* more */ }", { cart: './cart.js' }],
+    'a line comment at the end': ["{ cart: './cart.js' // note\n}", { cart: './cart.js' }],
+  }
+  for (const [name, [include, objects]] of Object.entries(includes)) {
+    it(`should keep the config valid when include has ${name}`, async () => {
+      await createPage(`export const config = { tests: './*_test.js', include: ${include} }\n`)
+      const { config } = await import(`${pathToFileURL(path.join(dir, 'codecept.conf.js'))}?updated`)
+      expect(config.include).to.eql({ ...objects, loginPage: './pages/admin/login.js' })
+    })
+  }
+
+  it('should create a page object for a config without include', async () => {
+    const config = "export const config = { tests: './*_test.js' }\n"
+    expect(await createPage(config)).to.equal(config)
+  })
+
+  it('should create a helper in a nested directory', async () => {
+    sinon.stub(inquirer, 'prompt').resolves({ name: 'Mail', filename: './helpers/mail/mail_helper.js' })
+    await helper(dir)
+    expect(fs.readFileSync(path.join(dir, 'helpers/mail/mail_helper.js'), 'utf8')).to.include('class Mail extends Helper')
   })
 })
 
