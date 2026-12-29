@@ -32,3 +32,11 @@ declare const helperElement: CodeceptJS.WebElement
 declare const elsElement: WebElement
 expectAssignable<WebElement>(helperElement)
 expectAssignable<CodeceptJS.WebElement>(elsElement)
+
+// elements instead of a locator, or a root element and a locator
+expectType<Promise<string>>(element(elsElement, el => el.getText()))
+expectType<Promise<void>>(eachElement([elsElement, elsElement], async el => el.click()))
+expectType<Promise<void>>(expectElement(elsElement, async el => el.isVisible()))
+expectType<Promise<void>>(expectAnyElement(elsElement, 'button', async el => /close/i.test(await el.getText())))
+expectType<Promise<void>>(expectAllElements([elsElement], { css: 'td' }, () => true))
+expectType<Promise<string>>(element('read the title', elsElement, 'h2', el => el.getText()))

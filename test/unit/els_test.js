@@ -6,6 +6,7 @@ import Container from '../../lib/container.js'
 import Locator from '../../lib/locator.js'
 import StepConfig from '../../lib/step/config.js'
 import event from '../../lib/event.js'
+import WebElement from '../../lib/element/WebElement.js'
 
 // Import Helper from @codeceptjs/helper directly for tests
 import Helper from '@codeceptjs/helper'
@@ -28,7 +29,7 @@ class TestHelper extends Helper {
 describe('els', function () {
   let helper
 
-  beforeEach(() => {
+  beforeEach(async () => {
     helper = new TestHelper()
     Container.clear()
     Container.append({
@@ -37,7 +38,8 @@ describe('els', function () {
       },
     })
     recorder.reset()
-    recorder.startUnlessRunning()
+    await new Promise(resolve => setTimeout(resolve))
+    recorder.start()
   })
 
   describe('#element', () => {
@@ -313,6 +315,48 @@ describe('els', function () {
         throw new Error('should have thrown error')
       } catch (e) {
         expect(e.cliMessage()).to.include('element #2 of (.selector)')
+      }
+    })
+  })
+
+  describe('elements instead of a locator', () => {
+    const el = (id, html) => Object.assign(new WebElement({ id }, helper), html ? { html } : {})
+
+    it('uses a WebElement as it is', async () => {
+      helper.elements = [{ id: 'located' }]
+      const id = await els.element(el('given'), e => e.getNativeElement().id)
+      assert.equal(id, 'given')
+    })
+
+    it('uses an array of WebElements as it is', async () => {
+      const ids = []
+      await els.eachElement('purpose', [el('a'), el('b')], e => ids.push(e.getNativeElement().id))
+      assert.deepEqual(ids, ['a', 'b'])
+    })
+
+    it('searches a locator inside a root WebElement', async () => {
+      const root = el('dialog', '<div role="dialog">')
+      const searched = []
+      root.$$ = async locator => {
+        searched.push(locator)
+        return [el('cancel'), el('close')]
+      }
+      await els.expectAnyElement(root, 'button', e => e.getNativeElement().id === 'close')
+      assert.deepEqual(searched, ['button'])
+      try {
+        await els.expectAllElements(root, 'button', e => e.getNativeElement().id === 'close')
+        throw new Error('should have thrown error')
+      } catch (e) {
+        expect(e.cliMessage()).to.include('element #1 of (button inside <div role="dialog">)')
+      }
+    })
+
+    it('names given elements in assertion messages', async () => {
+      try {
+        await els.expectElement(el('tab', '<button role="tab">'), () => false)
+        throw new Error('should have thrown error')
+      } catch (e) {
+        expect(e.cliMessage()).to.include('element (<button role="tab">)')
       }
     })
   })
