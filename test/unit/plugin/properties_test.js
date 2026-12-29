@@ -417,6 +417,31 @@ describe('properties', function () {
       expect(properties.coverage.labels.passed).to.equal(1)
     })
 
+    it('runs checks only after amOnPage, click and fillField by default', async () => {
+      const ran = []
+      Property('steps').check(({ step }) => ran.push(step.name))
+      await setup()
+      await runTest(() => {
+        I.amOnPage('/a')
+        I.click('a')
+        I.pressKey('Escape')
+        I.dontSeeElement('#x')
+      })
+      expect(ran).to.eql(['amOnPage', 'click'])
+    })
+
+    it('runs checks after the steps set in the steps option', async () => {
+      const ran = []
+      Property('steps').check(({ step }) => ran.push(step.name))
+      await setup({ steps: 'click,pressKey' })
+      await runTest(() => {
+        I.amOnPage('/a')
+        I.click('a')
+        I.pressKey('Escape')
+      })
+      expect(ran).to.eql(['click', 'pressKey'])
+    })
+
     it('treats wait(seconds) as not allowed', async () => {
       Property('waiting').check(({ I }) => I.wait(1))
       await setup()
@@ -631,7 +656,7 @@ describe('properties', function () {
     async function check(name, prepare, scenario) {
       properties.list = new Map([[name, templates.get(name)]])
       properties.coverage = {}
-      await setup()
+      await setup({ steps: ['amOnPage', 'click', 'fillField', 'pressKey'] })
       prepare()
       await runTest(scenario)
       return properties.violations.filter(v => v.property === name).map(v => v.message)

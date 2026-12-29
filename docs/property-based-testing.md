@@ -5,7 +5,7 @@ title: Property-Based Testing
 
 # Property-Based Testing
 
-A test checks what its author thought of. A **property** is a rule about the whole application, written once and checked after every step of every test: *Escape closes an open dialog*, *clicking a tab selects it*, *Save sends a successful request*. Your existing tests become the input, properties become extra assertions running in the background.
+A test checks what its author thought of. A **property** is a rule about the whole application, written once and checked after the steps of every test that change the page: *Escape closes an open dialog*, *clicking a tab selects it*, *Save sends a successful request*. Your existing tests become the input, properties become extra assertions running in the background.
 
 ```js
 // properties/dialogs.js
@@ -68,8 +68,8 @@ Property(name)
 
 | Method | |
 |---|---|
-| `.when(fn)` | where the property applies: runs after the step, returns what `.check()` gets as `when`. Default: every acting step |
-| `.before(fn)` | runs right before every acting step; its result is passed to `.check()` as `before` |
+| `.when(fn)` | where the property applies: runs after the step, returns what `.check()` gets as `when`. Default: every triggering step |
+| `.before(fn)` | runs right before every triggering step; its result is passed to `.check()` as `before` |
 | `.timeout(ms)` | own time limit instead of the shared check window |
 | `.async()` | the check runs in the background, the test does not wait for it |
 | `.retry(n)` | re-run a failing check up to `n` times |
@@ -87,7 +87,7 @@ The name identifies a property in reports and in `skip` / `only`, so it must be 
 | falsy, or an empty array | is **not** run, nothing is counted |
 | an array | runs once per item, the item is `when`; a violation names the item: `#2: …` |
 | `true` or any other value | runs once, the value is `when` |
-| no `.when()` | runs after every acting step, `when` is `true` |
+| no `.when()` | runs after every triggering step, `when` is `true` |
 
 Put cheap tests on `step` and `url` first with `&&`, so the page is queried only when they pass:
 
@@ -187,7 +187,7 @@ Use `.when()` to find the place, and let the model judge it:
 
 ```js
 Property('form labels are clearly visible')
-  .when(({ step, I }) => ['amOnPage', 'click'].includes(step.name) && I.grabNumberOfVisibleElements('form'))
+  .when(({ I }) => I.grabNumberOfVisibleElements('form'))
   .timeout(20000)
   .check(({ I }) => I.decideVisually('every field of the form has a clearly visible, readable label'))
 ```
@@ -266,7 +266,13 @@ Property('clicking a tab selects it')
 
 ## Timing
 
-Properties run on acting steps only: steps whose name starts with `see`, `dontSee`, `grab` or `wait` don't trigger them, and commands executed by properties never trigger other properties.
+Properties run only after **triggering steps** — the steps that change the page. By default these are `amOnPage`, `click` and `fillField`; assertions, `grab*` and `wait*` never trigger checks, and commands executed by properties never trigger other properties. Change the list with the `steps` option, for example add `pressKey` for properties about Escape or keyboard navigation:
+
+```js
+properties: {
+  steps: ['amOnPage', 'click', 'fillField', 'pressKey'],
+}
+```
 
 1. Right before the step, `.before()` of properties that have one runs.
 2. The step runs.
@@ -286,7 +292,7 @@ Property('a toast confirms saving')
 
 A check waiting on data rather than on the page can run in the background with `.async()`. The test continues right away; pending async checks are awaited at the end of the test, each up to its timeout, and their violations are reported against the step that caused them. `I` can't be used in async checks, because the test keeps using the browser; `helper` and data prepared in `.before()` can.
 
-`.before()` runs right before the step, so a wait started there can't miss a response the step causes. It runs before every acting step, so it repeats the cheap filter of `.when()`:
+`.before()` runs right before the step, so a wait started there can't miss a response the step causes. It runs before every triggering step, so it repeats the cheap filter of `.when()`:
 
 ```js
 import assert from 'assert'
@@ -323,6 +329,8 @@ Automatic step retries (`retryFailedStep`) never apply inside properties. Use `.
 | `clicking a tab selects it` | a clicked `tab` becomes selected (`expectElement(step.element, …)`) |
 | `invalid fields explain why` | every `[aria-invalid=true]` field references a non-empty error message (`expectAllElements`) |
 | `loading does not get stuck` | a progress bar or `[aria-busy=true]` is not visible for 3 steps in a row |
+
+The two Escape properties check `pressKey` steps, so they run only when `pressKey` is added to the `steps` option.
 
 `I.grabBrowserLogs()` returns the messages since its previous call and clears them, so `no console errors` sees the messages of each step. A test that calls `I.grabBrowserLogs()` itself shares that store: the property sees only messages logged after the test's call, and the test only those after the property's.
 
@@ -379,6 +387,7 @@ plugins: {
   properties: {
     enabled: true,
     specs: './properties/*.js',
+    steps: ['amOnPage', 'click', 'fillField'], // steps that trigger checks
     skip: [],              // property names to disable
     only: [],              // run only these
     failOn: 'none',        // 'none' | 'test' | 'run'
@@ -394,6 +403,7 @@ Options can be passed from the command line as well:
 
 ```
 npx codeceptjs run -p properties:failOn=run:checkTimeout=2000
+npx codeceptjs run -p properties:steps=amOnPage,click,fillField,pressKey
 ```
 
 ## Programmatic API
