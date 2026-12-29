@@ -135,6 +135,14 @@ describe('generate:test command', () => {
     expect(await createTest('./e2e/**/*_test.{ts,js}', 'login')).to.eql(['e2e/login_test.ts'])
   })
 
+  it('should use the first item of a nested group', async () => {
+    expect(await createTest('./e2e/*_test.{js,{ts,tsx}}', 'login')).to.eql(['e2e/login_test.js'])
+  })
+
+  it('should use the first item of a range', async () => {
+    expect(await createTest('./suite{1..3}/*_test.js', 'login')).to.eql(['suite1/login_test.js'])
+  })
+
   it('should create a test for a config without tests', async () => {
     expect(await createTest(undefined, 'login')).to.eql(['login_test.js'])
   })
