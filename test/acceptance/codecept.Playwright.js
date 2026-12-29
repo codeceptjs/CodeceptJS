@@ -25,6 +25,7 @@ export const config = {
     JSONResponse: {
       requestHelper: 'Playwright',
     },
+    BrowserRequest: {},
     ScreenshotSessionHelper: {
       require: '../support/ScreenshotSessionHelper.js',
       outputPath: 'test/acceptance/output',

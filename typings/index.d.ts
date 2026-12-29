@@ -232,6 +232,21 @@ declare namespace CodeceptJS {
        */
       JSONResponse?: any
 
+      /**
+       * Check, wait for, send and mock HTTP requests of the page.
+       * Works with any browser helper.
+       *
+       * https://codecept.io/helpers/browser-request
+       *
+       * Available commands:
+       * ```js
+       * I.seeRequest('POST', '/api/settings');
+       * I.waitForResponse('/api/user', 200);
+       * I.mockRequest('GET', '/api/users', [{ name: 'jon' }]);
+       * ```
+       */
+      BrowserRequest?: { timeout?: number; helper?: string }
+
       [key: string]: any
     }
     /**

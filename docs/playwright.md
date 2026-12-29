@@ -486,6 +486,8 @@ I.mockRoute('**/*.{png,jpg,jpeg}', route => route.abort());
 I.stopMockingRoute('**/*.{png,jpg,jpeg}'
 ```
 
+To check requests of the page, or to mock them without a function, use the [BrowserRequest](/helpers/browser-request) helper.
+
 To master request intercepting [use `route` object](https://playwright.dev/docs/api/class-route) object passed into mock request handler.
 
 ## Instant Animations

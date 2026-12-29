@@ -286,6 +286,24 @@ describe('Definitions', function () {
     })
   })
 
+  it('def should use methods of BrowserRequest instead of the same methods of a browser helper', done => {
+    exec(`node ${runner} def --config ${codecept_dir}/codecept.browser-request.js`, (err, stdout) => {
+      stdout.should.include('Definitions were generated in steps.d.ts')
+      const types = typesFrom(`${codecept_dir}/steps.d.ts`)
+      types.createSourceFile(
+        `${codecept_dir}/browser_request_test.ts`,
+        `async function test(I: CodeceptJS.I) {
+          I.click('Save')
+          const { status } = await I.waitForResponse('POST', '/api/settings', 201)
+        }`,
+      )
+      types.should.be.valid
+
+      assert(!err)
+      done()
+    })
+  })
+
   it('def should create definition file with empty Methods interface when no helpers configured', done => {
     exec(`node ${runner} def --config ${codecept_dir}/codecept.no-helpers.js`, (err, stdout) => {
       stdout.should.include('Definitions were generated in steps.d.ts')

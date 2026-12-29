@@ -10,6 +10,7 @@ export const config = {
     Moli: {
       url: TestHelper.siteUrl(),
     },
+    BrowserRequest: {},
     ScreenshotSessionHelper: {
       require: '../support/ScreenshotSessionHelper.js',
       outputPath: 'test/acceptance/output',

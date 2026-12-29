@@ -58,6 +58,7 @@ Limitations:
 - `attachFile` does not upload files.
 - `Secure` cookies are stored but not sent to `http://localhost`: a login that sets a `Secure` session cookie does not stick on a local HTTP server.
 - Clicks inside nested shadow DOM do not work.
+- [BrowserRequest](/helpers/browser-request) can't mock requests. A request is reported only when its response is received, and without its headers and body.
 - `focus` and `blur` have no effect.
 - Clipboard actions do not work.
 - A `<select multiple>` submits only its first selected option.

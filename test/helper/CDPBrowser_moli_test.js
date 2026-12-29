@@ -7,6 +7,7 @@ import Moli from '../../lib/helper/Moli.js'
 import TestHelper from '../support/TestHelper.js'
 import * as webApiTests from './webapi.js'
 import browserStateTests from '../support/cdpBrowserState.js'
+import browserRequestTests from '../support/browserRequestTests.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -68,6 +69,10 @@ describe('Moli helper (self-managed moli serve)', function () {
   })
 
   browserStateTests(config => new Moli(config))
+
+  browserRequestTests(config => new Moli(config), {
+    skip: ['reports and mocks requests of a new tab', 'reports requests of a tab opened by the page', 'reports and mocks requests of a session'],
+  })
 
   webApiTests.tests()
 })

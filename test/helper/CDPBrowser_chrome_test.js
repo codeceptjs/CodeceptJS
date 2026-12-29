@@ -9,6 +9,7 @@ import CDPBrowser from '../../lib/helper/CDPBrowser.js'
 import TestHelper from '../support/TestHelper.js'
 import * as webApiTests from './webapi.js'
 import browserStateTests from '../support/cdpBrowserState.js'
+import browserRequestTests from '../support/browserRequestTests.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -32,7 +33,7 @@ describe('CDPBrowser (against Chrome)', function () {
       if (!process.env.CI) this.skip()
       throw new Error(msg)
     }
-    chrome = spawn(puppeteer.executablePath(), ['--headless=new', '--remote-debugging-port=9333', '--no-sandbox', '--disable-gpu', 'about:blank'], { stdio: 'ignore' })
+    chrome = spawn(await puppeteer.executablePath(), ['--headless=new', '--remote-debugging-port=9333', '--no-sandbox', '--disable-gpu', 'about:blank'], { stdio: 'ignore' })
     await new Promise(r => setTimeout(r, 2000))
     I = new CDPBrowser({ url: siteUrl, endpoint: 'http://127.0.0.1:9333' })
     await I._init()
@@ -202,6 +203,10 @@ describe('CDPBrowser (against Chrome)', function () {
   })
 
   browserStateTests(config => new CDPBrowser({ endpoint: 'http://127.0.0.1:9333', ...config }))
+
+  browserRequestTests(config => new CDPBrowser({ endpoint: 'http://127.0.0.1:9333', ...config }), {
+    skip: ['reports and mocks requests of a new tab', 'reports requests of a tab opened by the page', 'reports and mocks requests of a session'],
+  })
 
   webApiTests.tests()
 })

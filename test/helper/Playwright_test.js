@@ -16,6 +16,8 @@ import Playwright from '../../lib/helper/Playwright.js'
 
 import AssertionFailedError from '../../lib/assert/error.js'
 import * as webApiTests from './webapi.js'
+import browserRequestTests from '../support/browserRequestTests.js'
+import BrowserRequest from '../../lib/helper/BrowserRequest.js'
 import FileSystem from '../../lib/helper/FileSystem.js'
 import { deepClone, deepMerge, deleteDir } from '../../lib/utils.js'
 import Secret from '../../lib/secret.js'
@@ -2806,4 +2808,114 @@ describe('Playwright - step element output', function () {
       expect(run(flag)).not.to.include('↳')
     })
   }
+})
+
+describe('Playwright - BrowserRequest', function () {
+  this.timeout(35000)
+
+  const createHelper = options => config => new Playwright({ ...config, show: false, ...options })
+
+  for (const restart of [false, 'session', 'context', 'browser']) {
+    describe(`restart: ${restart}`, () => {
+      browserRequestTests(createHelper({ browser: process.env.BROWSER || 'chromium', restart }))
+    })
+  }
+
+  const describeFirefox = fs.existsSync(playwright.firefox.executablePath()) ? describe : describe.skip
+  describeFirefox('firefox', () => {
+    browserRequestTests(createHelper({ browser: 'firefox', restart: false }))
+  })
+
+  describe('with other network features', () => {
+    let browserRequest
+
+    const startTest = async () => {
+      await I._before()
+      await browserRequest._before()
+      await I.amOnPage('/')
+    }
+
+    const endTest = async () => {
+      await I._after()
+      await browserRequest._after()
+    }
+
+    const fetchText = url => I.executeScript(url => fetch(url).then(response => response.text()), url)
+
+    const loadImage = url =>
+      I.executeScript(
+        url =>
+          new Promise(resolve => {
+            const image = new Image()
+            image.onload = () => resolve(true)
+            image.onerror = () => resolve(false)
+            image.src = url
+          }),
+        url,
+      )
+
+    before(async () => {
+      I = createHelper({ restart: false, blockResources: ['image'] })({ url: siteUrl })
+      browserRequest = new (class extends BrowserRequest {
+        get helpers() {
+          return { Playwright: I }
+        }
+      })()
+      await I._init()
+      await browserRequest._init()
+      await I._beforeSuite()
+    })
+
+    beforeEach(() => startTest())
+
+    afterEach(() => endTest())
+
+    after(() => I._afterSuite())
+
+    it('should mock a resource blocked by blockResources', async () => {
+      const headers = { 'Content-Type': 'image/svg+xml' }
+      await browserRequest.mockRequest({ url: '/mocked.svg', headers, body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' })
+      expect(await loadImage('/mocked.svg')).to.equal(true)
+      expect(await loadImage('/blocked.svg')).to.equal(false)
+      const [blocked] = await browserRequest.grabRequests('/blocked.svg')
+      expect(blocked.status).to.equal(undefined)
+    })
+
+    it('should pass requests without a mock to mockRoute', async () => {
+      await I.mockRoute('**/api/user', route => route.fulfill({ body: 'route' }))
+      await browserRequest.mockRequest('/api/settings', 'mock')
+      expect(await fetchText('/api/user')).to.equal('route')
+      expect(await fetchText('/api/settings')).to.equal('mock')
+    })
+
+    it('should answer with the last added of a mock and mockRoute', async () => {
+      await I.mockRoute('**/api/user', route => route.fulfill({ body: 'first route' }))
+      await browserRequest.mockRequest('/api/user', 'mock')
+      expect(await fetchText('/api/user')).to.equal('mock')
+      await I.mockRoute('**/api/user', route => route.fulfill({ body: 'last route' }))
+      expect(await fetchText('/api/user')).to.equal('last route')
+    })
+
+    it('should record traffic and report requests at the same time', async () => {
+      I.startRecordingTraffic()
+      await browserRequest.mockRequest('/api/user', { name: 'mocked' })
+      await fetchText('/api/user')
+      await I.seeTraffic({ name: 'user', url: `${siteUrl}/api/user` })
+      I.stopRecordingTraffic()
+      await fetchText('/api/user')
+      expect(await browserRequest.grabRequests('/api/user')).to.have.length(2)
+    })
+
+    it('should not report requests of a page left open by the previous test', async () => {
+      await browserRequest.mockRequest('/api/poll', 200)
+      await I.executeScript(() => {
+        setInterval(() => fetch('/api/poll'), 50)
+      })
+      await browserRequest.waitForRequest('/api/poll')
+      await endTest()
+      await startTest()
+      await new Promise(resolve => setTimeout(resolve, 300))
+      expect(await browserRequest.grabRequests('/api/poll')).to.eql([])
+    })
+  })
 })

@@ -18,6 +18,12 @@ function createHelper(mode, cassette) {
   return { helper, sent }
 }
 
+async function mock(helper, answer) {
+  helper.sessionId = 'session'
+  helper._trackRequests({ mockFor: () => answer })
+  await helper._interceptRequests(true)
+}
+
 const request = { requestId: 'r1', request: { method: 'GET', url: API, headers: {} } }
 
 describe('CDPBrowser cassette', () => {
@@ -60,6 +66,83 @@ describe('CDPBrowser cassette', () => {
     await helper._onRequestPaused({ requestId: 'r3', request: { method: 'GET', url: API, headers: {} }, ...response }, 'session')
 
     expect(cassette.entries.map(e => e.request.method)).to.eql(['GET'])
+  })
+
+  it('answers with a mock before the cassette', async () => {
+    const cassette = new Cassette('c.har', { match: '**/api/**' })
+    cassette.record({ method: 'GET', url: API }, { status: 200, headers: {}, body: 'recorded' })
+    const { helper, sent } = createHelper('replay', cassette)
+    await mock(helper, { status: 201, headers: { 'x-mocked': 'yes' }, body: 'mocked ✓' })
+
+    await helper._onRequestPaused(request, 'session')
+    await helper._interceptRequests(false)
+    await helper._onRequestPaused(request, 'session')
+
+    const [mocked, recorded] = sent.filter(s => s.method === 'Fetch.fulfillRequest').map(s => s.params)
+    expect(mocked).to.deep.include({ requestId: 'r1', responseCode: 201, responseHeaders: [{ name: 'x-mocked', value: 'yes' }] })
+    expect(Buffer.from(mocked.body, 'base64').toString()).to.equal('mocked ✓')
+    expect(Buffer.from(recorded.body, 'base64').toString()).to.equal('recorded')
+  })
+
+  it('sends every cookie of a mock and fails the request when the mock is refused', async () => {
+    const { helper, sent } = createHelper()
+    await mock(helper, { status: 200, headers: { 'set-cookie': ['a=1', 'b=2'] }, body: '' })
+    const { send } = helper.cdp
+    helper.cdp.send = async (method, ...args) => {
+      await send(method, ...args)
+      if (method === 'Fetch.fulfillRequest') throw new Error('Invalid header')
+    }
+
+    await helper._onRequestPaused(request, 'session')
+
+    expect(sent.map(s => s.method)).to.eql(['Fetch.enable', 'Fetch.fulfillRequest', 'Fetch.failRequest'])
+    expect(sent[1].params.responseHeaders).to.eql([
+      { name: 'set-cookie', value: 'a=1' },
+      { name: 'set-cookie', value: 'b=2' },
+    ])
+    expect(sent[2]).to.deep.include({ params: { requestId: 'r1', errorReason: 'Failed' }, sessionId: 'session' })
+  })
+
+  it('keeps long bodies of requests for BrowserRequest when traffic is recorded', async () => {
+    const { helper, sent } = createHelper()
+    helper.cdp.on = () => {}
+    helper._ensureClient = async () => {}
+    await helper.startRecordingTraffic()
+    helper._trackRequests({})
+    await helper.startRecordingTraffic()
+
+    expect(sent.map(s => s.method)).to.eql(['Network.enable', 'Network.enable'])
+    expect(sent.map(s => s.params.maxPostDataSize)).to.eql([undefined, 2 ** 31 - 1])
+  })
+
+  it('does not record a mocked request and does not mock a received response', async () => {
+    const cassette = new Cassette('c.har', { match: '**/api/**' })
+    const { helper, sent } = createHelper('record', cassette)
+    const response = { responseStatusCode: 200, responseHeaders: [] }
+    await mock(helper, { abort: true })
+
+    await helper._onRequestPaused(request, 'session')
+    await helper._onRequestPaused({ ...request, ...response }, 'session')
+
+    expect(sent.map(s => s.method)).to.eql(['Fetch.enable', 'Fetch.failRequest', 'Fetch.continueRequest'])
+    expect(cassette.entries).to.eql([])
+  })
+
+  it('merges patterns of mocks, blocked resources and a cassette', async () => {
+    const image = { urlPattern: '*', resourceType: 'Image' }
+    const requests = { urlPattern: '*', requestStage: 'Request' }
+    const responses = { urlPattern: '*', requestStage: 'Response' }
+    const { helper, sent } = createHelper('record', new Cassette('c.har'))
+    helper.options.blockResources = ['image']
+    await mock(helper, { abort: true })
+    helper._useCassette(null)
+    await helper._interceptRequests(true)
+    await helper._interceptRequests(false)
+    helper.options.blockResources = []
+    await helper._interceptRequests(false)
+
+    expect(sent.map(s => s.params.patterns)).to.eql([[image, requests, responses], [image, requests], [image], undefined])
+    expect(sent.at(-1).method).to.equal('Fetch.disable')
   })
 
   it('fails a request in replay instead of sending it to the network when the cassette throws', async () => {
