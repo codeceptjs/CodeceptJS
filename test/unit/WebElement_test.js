@@ -338,6 +338,30 @@ describe('WebElement', () => {
   })
 
   describe('child element search', () => {
+    it('should evaluate, find and wrap children through a CDPBrowser element handle', async () => {
+      const calls = []
+      const handle = {
+        evaluate: (...args) => {
+          calls.push(['evaluate', ...args])
+          return Promise.resolve('evaluated')
+        },
+        $: locator => Promise.resolve({ id: 'cdp-child', locator }),
+        $$: locator => Promise.resolve([{ id: 'cdp-child-1', locator }, { id: 'cdp-child-2', locator }]),
+      }
+      const webElement = new WebElement(handle, { constructor: { name: 'CDPBrowser' } })
+
+      expect(await webElement.evaluate((el, arg) => el, 'arg')).to.equal('evaluated')
+      expect(calls[0][1]).to.be.a('function')
+      expect(calls[0][2]).to.equal('arg')
+
+      const child = await webElement.$('.child')
+      expect(child.getNativeElement().id).to.equal('cdp-child')
+      expect(child.getNativeElement().locator).to.equal('.child')
+
+      const children = await webElement.$$('.children')
+      expect(children.map(el => el.getNativeElement().id)).to.eql(['cdp-child-1', 'cdp-child-2'])
+    })
+
     it('should find single child element with $()', async () => {
       const mockChildElement = { id: 'child' }
       const mockElement = {

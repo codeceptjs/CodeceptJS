@@ -33,11 +33,8 @@ describe('CodeceptJS session', function () {
       // Filter out status lines to get just the step executions
       const steps = list.filter(line => !line.includes('✔ OK') && !line.includes('passed') && !line.includes('ms'))
 
-      // NOTE: In ESM mode, execution timing has changed. Session steps now execute
-      // after main flow steps complete, rather than interleaved synchronously.
-      // This is a known side effect of the ESM migration affecting promise chain timing.
       steps.should.eql(
-        ['Scenario()', 'I do "writing"', 'I do "playing"', 'I do "laughing"', 'I do "waving"', 'davert: I do "reading"', 'john: I do "crying"', 'davert: I do "smiling"', 'mike: I do "spying"', 'john: I do "lying"'],
+        ['Scenario()', 'I do "writing"', 'davert: I do "reading"', 'I do "playing"', 'john: I do "crying"', 'davert: I do "smiling"', 'I do "laughing"', 'mike: I do "spying"', 'john: I do "lying"', 'I do "waving"'],
         'check steps execution order',
       )
       done()
@@ -56,10 +53,7 @@ describe('CodeceptJS session', function () {
       // Filter out status lines to get just the step executions
       const steps = list.filter(line => !line.includes('✔ OK') && !line.includes('passed') && !line.includes('ms'))
 
-      // NOTE: In ESM mode, execution timing has changed. Session steps now execute
-      // after main flow steps complete, rather than interleaved synchronously.
-      // This is a known side effect of the ESM migration affecting promise chain timing.
-      steps.should.eql(['Scenario()', 'I do "writing"', 'I do "playing"', 'I do "laughing"', 'I do "waving"', 'john: I do "crying"', 'davert: I do "smiling"', 'davert: I do "singing"'], 'check steps execution order')
+      steps.should.eql(['Scenario()', 'I do "writing"', 'I do "playing"', 'john: I do "crying"', 'davert: I do "smiling"', 'I do "laughing"', 'davert: I do "singing"', 'I do "waving"'], 'check steps execution order')
       done()
     })
   })
