@@ -90,6 +90,112 @@ describe('BDD', () => {
     expect(4).is.equal(matchStep('I see world')())
   })
 
+  it('should run the scenarios of a rule with its background', async () => {
+    const text = `
+      @shop
+      Feature: checkout
+
+      Scenario: outside of a rule
+        Given the shop is open
+
+      @discount
+      Rule: big orders get a discount
+        Background:
+          Given a discount of 10 percent
+
+        @fast
+        Scenario: order of 100
+          When I pay 90
+
+        Scenario Outline: order of <price>
+          When I pay <paid>
+
+          Examples:
+            | price | paid |
+            | 200   | 180  |
+
+      Rule: small orders
+        Scenario: order of 100
+          When I pay 100
+    `
+    const steps = []
+    await Given('the shop is open', () => steps.push('open'))
+    await Given('a discount of {int} percent', percent => steps.push(`discount ${percent}`))
+    await When('I pay {int}', price => steps.push(`pay ${price}`))
+    const suite = await run(text)
+
+    expect(suite.tests.map(test => test.title.trim())).to.eql([
+      'outside of a rule',
+      'big orders get a discount: order of 100 @discount @fast',
+      'big orders get a discount: order of 200  @discount',
+      'small orders: order of 100',
+    ])
+    expect(suite.tests.map(test => test.tags)).to.eql([['@shop'], ['@shop', '@discount', '@fast'], ['@shop', '@discount'], ['@shop']])
+    for (const test of suite.tests) await checkTestForErrors(test)
+    expect(steps).to.eql(['open', 'discount 10', 'pay 90', 'discount 10', 'pay 180', 'pay 100'])
+  })
+
+  it('should not replace placeholders in the background of a rule', async () => {
+    const text = `
+      Feature: checkout
+
+      Rule: discounts
+        Background:
+          Given a note "<paid>"
+
+        Scenario Outline: order
+          When I pay <paid>
+
+          Examples:
+            | paid |
+            | 90   |
+    `
+    const steps = []
+    await Given('a note {string}', note => steps.push(note))
+    await When('I pay {int}', price => steps.push(price))
+    const suite = await run(text)
+    await checkTestForErrors(suite.tests[0])
+    expect(steps).to.eql(['<paid>', 90])
+  })
+
+  it('should not keep the error of a background step for the next scenario of a rule', async () => {
+    const text = `
+      Feature: checkout
+
+      Rule: discounts
+        Background:
+          Given the shop is open
+
+        Scenario: first
+          When I pay 10
+
+        Scenario: second
+          When I pay 10
+    `
+    let isOpen = false
+    await Given('the shop is open', () => {
+      if (!isOpen) throw new Error('closed')
+    })
+    await When('I pay {int}', () => {})
+    const suite = await run(text)
+    const finished = []
+    const onStep = step => finished.push([step.text, step.status, step.err?.message])
+    event.dispatcher.on(event.bddStep.after, onStep)
+    try {
+      const error = await checkTestForErrors(suite.tests[0]).catch(err => err)
+      expect(error?.message).to.equal('closed')
+      isOpen = true
+      await checkTestForErrors(suite.tests[1])
+    } finally {
+      event.dispatcher.off(event.bddStep.after, onStep)
+    }
+    expect(finished).to.eql([
+      ['the shop is open', 'failed', 'closed'],
+      ['the shop is open', 'passed', undefined],
+      ['I pay 10', 'passed', undefined],
+    ])
+  })
+
   it('should fail on duplicate step definitions with option', async () => {
     Config.append({
       gherkin: {
