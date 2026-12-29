@@ -218,16 +218,24 @@ describe('Decision helper', () => {
     expect(calls).to.be.empty
   })
 
-  it('requires visual model for visual decisions', async () => {
+  it('uses model for visual decisions when visualModel is not set', async () => {
     decision = createDecision({ visualModel: undefined })
     decision._actingHelper = () => browser
-    const outputDir = store.outputDir
-    store.outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'decision-'))
+    decision._grabScreenshot = async () => 'png'
+    fetchImpl = fakeFetch(noul(0.8), calls)
+
+    expect(await decision.decideVisually('sidebar is shown')).to.equal(0.8)
+    expect(calls[0].body.model).to.equal('typesafe/jev-1.13')
+    expect(calls[0].body.state[1].type).to.equal('image_url')
+  })
+
+  it('requires a model for visual decisions', async () => {
+    decision = createDecision({ model: undefined, visualModel: undefined })
+    decision._actingHelper = () => browser
+    decision._grabScreenshot = async () => 'png'
 
     const err = await decision.decideVisually('sidebar is shown').catch(e => e)
-    fs.rmSync(store.outputDir, { recursive: true, force: true })
-    store.outputDir = outputDir
-    expect(err.message).to.include('No decision model is set in ai.decisionModel.visualModel')
+    expect(err.message).to.include('No decision model is set in ai.decisionModel.model')
   })
 
   describe('extract', () => {

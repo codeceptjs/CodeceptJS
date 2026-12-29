@@ -32,7 +32,7 @@ It can also [extract][3] typed data from the page with a regular language model.
 
 The model receives the page URL, title and ARIA snapshot.
 Helpers without ARIA snapshots (anything but Playwright) send minified HTML instead.
-`decideVisually` also sends a screenshot, so it requires a model with image input.
+`decideVisually` also sends a screenshot, so the model must accept image input.
 
 This helper must be enabled together with a web helper (Playwright, Puppeteer, WebDriver).
 
@@ -62,19 +62,11 @@ export default {
 }
 ```
 
-*   `model` - decision model used by `decide`.
+*   `model` - decision model used by `decide` and `decideVisually`.
+*   `visualModel` (default: `model`) - another decision model for `decideVisually`, set it when `model` does not accept images.
 *   `confidence` (default: `0.7`) - minimal probability, between 0 and 1, for a statement to pass.
 *   `timeout` (default: `15000`) - request timeout in ms.
 *   `maxLength` (default: `12000`) - maximal length of ARIA snapshot or HTML sent to the model.
-
-`decideVisually` uses a separate decision model with image input, configured as `visualModel`:
-
-```js
-decisionModel: {
-  model: openrouter.evaluationModel('typesafe/jev-1.13'),
-  visualModel: openrouter.evaluationModel('cloudflare/clef'),
-},
-```
 
 The helper has one option:
 
@@ -118,7 +110,7 @@ Returns **[Promise][7]<([number][8] | [Array][6]<[number][8]> | [undefined][9])>
 
 Asserts that a statement (or each of statements) is true for the current page using a screenshot.
 The decision model receives page URL, title, ARIA snapshot and a screenshot.
-Requires `visualModel` with image input. Experimental.
+Uses `visualModel` when it is set, `model` otherwise. The model must accept image input. Experimental.
 
 ```js
 I.decideVisually('sidebar is shown');
