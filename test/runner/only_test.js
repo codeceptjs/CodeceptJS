@@ -46,4 +46,15 @@ describe('Feature.only', () => {
       done()
     })
   })
+
+  it('should run only the tagged Feature.only when a feature with the same title has another tag', done => {
+    exec(`${codecept_run} tagged_feature_test.js`, (err, stdout, stderr) => {
+      stdout.should.include('Tagged feature scenario executed')
+      stdout.should.not.include('This should not run')
+      stdout.should.include('1 passed')
+
+      assert(!err)
+      done()
+    })
+  })
 })
