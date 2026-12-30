@@ -39,6 +39,10 @@ You don't need to rewrite the tests by hand. We prepared a skill, so you can [le
 - [Lightweight browsers](/alternative-browsers)
 - Visual testing, in CodeceptJS through [community helpers](/community-helpers#visual-testing)
 
+### Exploratory testing
+
+E2E has an [exploration mode](https://e2e.com/docs/explore), where an agent uses your app without a test and reports bugs. With CodeceptJS, use [Explorbot](https://github.com/testomatio/explorbot) for this. It is a separate tool that explores your web app, reports what it finds, and saves the flows that passed as CodeceptJS tests. The AI explores once, and you keep scripted tests that run without it.
+
 ### Features only in CodeceptJS
 
 | Feature | Use |
@@ -117,4 +121,5 @@ Then ask: *"Migrate this E2E suite to CodeceptJS."*
 - [/assertions](/assertions#decision-assertions) for assertions in plain language
 - [/heal](/heal) for self-healing tests
 - [/locators](/locators) for the ways to name an element
+- [Explorbot](https://github.com/testomatio/explorbot) for exploratory testing with AI
 - [E2E documentation](https://e2e.com/docs)
