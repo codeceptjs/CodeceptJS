@@ -17,6 +17,7 @@ import * as timeouts from './timeouts.js'
 import * as gherkin from './gherkin.js'
 import * as assertions from './assertions.js'
 import * as locator from './locator.js'
+import * as healing from './heal.js'
 
 // Run serially in a dedicated process so Mocha can't consume rejection events.
 const { PBT_SEED, PBT_PATH, PBT_RUNS = '100' } = process.env
@@ -106,9 +107,17 @@ const examples = {
   ],
   abandoned: [[{ restart: false, nested: false, reject: true }]],
   hooks: [[{ name: 'before', retries: 1, failures: 1, queued: true }]],
+  healedScenarios: [
+    [{ scenarios: [{ steps: [{ kind: 'throw', fixes: ['sync'] }, { kind: 'sync', fixes: [] }], mode: 'sync' }], healLimit: 1, retryRule: false }],
+    [{ scenarios: [{ steps: [{ kind: 'reject', fixes: ['async'] }, { kind: 'sync', fixes: [] }], mode: 'await' }], healLimit: 1, retryRule: true }],
+    [{ scenarios: [{ steps: [{ kind: 'reject', fixes: ['sync'] }, { kind: 'sync', fixes: [] }], mode: 'sync' }], healLimit: 1, retryRule: false }],
+    [{ scenarios: [{ steps: [{ kind: 'reject', fixes: [] }, { kind: 'sync', fixes: ['sync'] }], mode: 'sync' }], healLimit: 1, retryRule: false }],
+  ],
+  healedScopes: [[{ stack: ['tryTo'], kind: 'throw', fix: 'sync', retryRule: false }], [{ stack: ['tryTo'], kind: 'throw', fix: 'throw', retryRule: false }]],
+  healedHooks: [[{ name: 'before', steps: [{ kind: 'reject', fixes: ['sync'] }, { kind: 'sync', fixes: [] }], awaited: false, healLimit: 1, retryRule: false }]],
 }
 
-const properties = { ...queue, ...lifecycle, ...pool, ...shell, ...effects, ...steps, ...interruption, ...data, ...retryModels, ...timeouts, ...gherkin, ...assertions, ...locator }
+const properties = { ...queue, ...lifecycle, ...pool, ...shell, ...effects, ...steps, ...interruption, ...data, ...retryModels, ...timeouts, ...gherkin, ...assertions, ...locator, ...healing }
 const selected = process.argv[2]
 if (selected) assert(Object.hasOwn(properties, selected), 'Unknown property')
 for (const [name, [inputs, run]] of Object.entries(properties)) {
