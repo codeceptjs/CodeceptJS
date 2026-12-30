@@ -1,6 +1,7 @@
 ---
 permalink: /migrate-from-cypress
 title: Migrate from Cypress to CodeceptJS
+description: "Move a Cypress suite to CodeceptJS with an AI agent. Compare the same test in both frameworks and install the skill that ports commands, page objects and specs."
 ---
 
 # Migrate from Cypress to CodeceptJS
@@ -73,18 +74,13 @@ The **`migrate-cypress-to-codeceptjs`** skill in the [CodeceptJS skills bundle](
 
 First runs fail, because locators drift and timing changes. The agent then uses the `debugging-codeceptjs-tests` skill to fix each failure against the live browser before moving on. Your Cypress suite keeps running in CI until the port is green, so nothing is at risk while the agent works.
 
-Install the bundle in Claude Code:
-
-```text
-/plugin marketplace add codeceptjs/skills
-/plugin install codeceptjs@codeceptjs-skills
-```
-
-Or any other agent:
+Install the skills from your project directory:
 
 ```bash
-npx skills add codeceptjs/skills
+npx codeceptjs skills install
 ```
+
+The command works with Claude Code, Codex, Cursor, and other agents.
 
 Then ask: *"Migrate this Cypress suite to CodeceptJS."* The skill triggers on the Cypress signatures in your repo. Start it, do other work, and read the step output when it reports back.
 

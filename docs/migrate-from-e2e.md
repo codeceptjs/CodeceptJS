@@ -1,30 +1,33 @@
 ---
 permalink: /migrate-from-e2e
-title: Migrate from E2E to CodeceptJS
+title: Migrate from E2E (e2e.com) to CodeceptJS
+description: "Move from E2E (e2e.com) to CodeceptJS, an open source alternative with deterministic tests. Actions are scripted, and AI is used only in assertions."
 ---
 
-# Migrate from E2E to CodeceptJS
+# Migrate from E2E (e2e.com) to CodeceptJS
 
 ## Start here: what an AI action costs you
 
-[E2E](https://e2e.com/docs) lets you write a test as a goal: `agent.act('apply the discount code SUMMER')`. A model reads the page and decides what to click. The test is quick to write, but it doesn't say which button must work. The model fills that gap, and it can fill it in two wrong ways:
+E2E is an **AI testing framework** that lets you write a test as a goal: `agent.act('apply the discount code SUMMER')`. A model reads the page and decides what to click. The test is quick to write, but it doesn't say which button must work. The model fills that gap, and it can fill it in two wrong ways:
 
-- **The test passes and proves nothing (false positive).** The model reaches the goal by another path. The button you care about is broken, and the test is green. The E2E docs [warn about it](https://e2e.com/docs/self-healing): "A goal can still pass in a way you didn't intend, for example with a different discount."
-- **The test fails and nothing is broken (false negative).** The model picks the wrong control, runs out of steps, or doesn't notice that the action worked. In E2E, a save with no visible confirmation [can end the step as `failed`](https://e2e.com/docs/agent-steps).
+- **The test passes and proves nothing (false positive).** The model reaches the goal by another path. The button you care about is broken, and the test is green. The E2E docs on self-healing warn about it: "A goal can still pass in a way you didn't intend, for example with a different discount."
+- **The test fails and nothing is broken (false negative).** The model picks the wrong control, runs out of steps, or doesn't notice that the action worked. In E2E, a save with no visible confirmation can end the step as `failed`.
 
 The instruction gives you no control over this. You can reword it, but you can't see from the test which element will be used, and neither can a reviewer.
 
-The E2E cache doesn't solve this. It replays the clicks the model chose the first time. By default, when the page changes, the model takes over and chooses again. **Such tests are fragile and unreliable**: a test can take a different path from one run to the next, and nobody changed it.
+The E2E cache doesn't solve this. It replays the clicks the model chose the first time. By default, when the page changes, the model takes over and chooses again. Such **AI end-to-end tests** are fragile and unreliable: a test can take a different path from one run to the next, and nobody changed it.
 
-You don't need to rewrite the tests by hand. We prepared a skill, so you can [let an agent do the migration](#let-an-agent-do-the-migration).
+CodeceptJS is an open source **E2E alternative** with scripted actions and AI assertions. You don't need to rewrite the tests by hand. We prepared a skill, so you can [let an agent do the migration](#let-an-agent-do-the-migration).
 
 ## How CodeceptJS keeps tests reliable
 
-- **Scripted steps in readable language.** Every action is a fixed step, such as `I.click('Apply', '#discount')`. No AI chooses the element. You can read the test and know exactly what it does, and every run does the same. When the element is gone, the step fails and shows its locator.
-- **The same browsers.** CodeceptJS runs on [Playwright](/playwright), as E2E does, so you keep Chromium, Firefox, and WebKit. The same steps also run on [WebDriver](/webdriver) and [Puppeteer](/puppeteer).
-- **Built for agents.** An [MCP server and skills](/agents) let a coding agent write, run, and debug tests in a live browser. The result is test code that you review.
-- **Self-healing that you control.** A [healing recipe](/heal) says what to do when a step fails: log in again, close a popup, reload the page. Recipes are code and need no AI. AI healing is optional: it runs only with the `--ai` flag, and it prints the change it suggests for your test.
-- **AI only in assertions.** [`I.decide`](/helpers/decision) judges whether a statement about the page is true. It can't change the page.
+CodeceptJS runs **deterministic tests**: the test names every element, and AI only judges the result.
+
+- Scripted steps in readable language. Every action is a fixed step, such as `I.click('Apply', '#discount')`. No AI chooses the element. You can read the test and know exactly what it does, and every run does the same. When the element is gone, the step fails and shows its locator.
+- The same browsers. CodeceptJS runs on [Playwright](/playwright), as E2E does, so you keep Chromium, Firefox, and WebKit. The same steps also run on [WebDriver](/webdriver) and [Puppeteer](/puppeteer).
+- Built for agents. An [MCP server and skills](/agents) let a coding agent write, run, and debug tests in a live browser. The result is test code that you review.
+- Self-healing that you control. A [healing recipe](/heal) says what to do when a step fails: log in again, close a popup, reload the page. Recipes are code and need no AI. AI healing is optional: it runs only with the `--ai` flag, and it prints the change it suggests for your test.
+- AI only in assertions. [`I.decide`](/helpers/decision) judges whether a statement about the page is true. It can't change the page.
 
 ### Features in both E2E and CodeceptJS
 
@@ -41,7 +44,7 @@ You don't need to rewrite the tests by hand. We prepared a skill, so you can [le
 
 ### Exploratory testing
 
-E2E has an [exploration mode](https://e2e.com/docs/explore), where an agent uses your app without a test and reports bugs. With CodeceptJS, use [Explorbot](https://github.com/testomatio/explorbot) for this. It is a separate tool that explores your web app, reports what it finds, and saves the flows that passed as CodeceptJS tests. The AI explores once, and you keep scripted tests that run without it.
+E2E has an exploration mode, where an agent uses your app without a test and reports bugs. With CodeceptJS, use [Explorbot](https://github.com/testomatio/explorbot) for **AI exploratory testing**. It is a separate tool that explores your web app, reports what it finds, and saves the flows that passed as CodeceptJS tests. The AI explores once, and you keep scripted tests that run without it.
 
 ### Features only in CodeceptJS
 
@@ -98,18 +101,13 @@ If an E2E test passed by clicking something you didn't expect, the agent tells y
 
 The agent works only while the tests are written. You review the steps, and the finished tests run without it.
 
-Install the bundle in Claude Code:
-
-```text
-/plugin marketplace add codeceptjs/skills
-/plugin install codeceptjs@codeceptjs-skills
-```
-
-Or any other agent:
+Install the skills from your project directory:
 
 ```bash
-npx skills add codeceptjs/skills
+npx codeceptjs skills install
 ```
+
+The command works with Claude Code, Codex, Cursor, and other agents.
 
 Then ask: *"Migrate this E2E suite to CodeceptJS."*
 
@@ -122,4 +120,3 @@ Then ask: *"Migrate this E2E suite to CodeceptJS."*
 - [/heal](/heal) for self-healing tests
 - [/locators](/locators) for the ways to name an element
 - [Explorbot](https://github.com/testomatio/explorbot) for exploratory testing with AI
-- [E2E documentation](https://e2e.com/docs)
