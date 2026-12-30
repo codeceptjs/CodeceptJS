@@ -1,7 +1,7 @@
 import Helper from '@codeceptjs/helper'
 
 class CustomHelper extends Helper {
-  click(locator) {
+  async click(locator) {
     if (locator === 'Place order') throw new Error(`Clickable element "${locator}" was not found`)
     console.log(`clicked ${locator}`)
   }
