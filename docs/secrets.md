@@ -43,7 +43,7 @@ I.sendPostRequest(
 
 The object created from `secret` is as Proxy to the object passed in. When printed password will be replaced with \*\*\*\*.
 
-> ⚠️ Only direct properties of the object can be masked via `secret`
+> ⚠️ Field names match only direct properties of the object. To mask a nested value, wrap the value itself: `{ user: { password: secret('123456') } }`
 
 ## 2. Global Sensitive Data Masking
 

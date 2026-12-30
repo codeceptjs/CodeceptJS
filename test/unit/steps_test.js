@@ -72,6 +72,39 @@ describe('Steps', () => {
       expect(step.humanizeArgs()).eql('*****, 1')
     })
 
+    it('should mask secrets nested in objects and arrays', () => {
+      step.args = [
+        { user: { name: 'a', password: secret('word') } },
+        { user: secret({ name: 'a', password: 'word' }, 'password') },
+        secret({ name: 'a', auth: { token: secret('word') } }, 'name'),
+        ['a', secret('word')],
+        { users: [{ password: secret('word') }] },
+      ]
+      const masked = ['{"user":{"name":"a","password":"*****"}}', '{"user":{"name":"a","password":"*****"}}', '{"name":"*****","auth":{"token":"*****"}}', '["a","*****"]', '{"users":[{"password":"*****"}]}']
+
+      expect(step.humanizeArgs()).eql(masked.join(', '))
+      expect(step.simplify().args).eql(masked)
+      expect(step.args[0].user.password.toString()).eql('word')
+    })
+
+    it('should mask secrets in an array that can not be serialized', () => {
+      step.args = [['a', secret('word'), [secret('word')], 1n]]
+      expect(step.humanizeArgs()).eql('[a,*****,[...],1]')
+    })
+
+    it('should mask a secret that toJSON of the object reads', () => {
+      step.args = [
+        {
+          password: secret('word'),
+          toJSON() {
+            return { password: `${this.password}` }
+          },
+        },
+      ]
+      expect(step.humanizeArgs()).eql('{"password":"*****"}')
+      expect(step.simplify().args).eql(['{"password":"*****"}'])
+    })
+
     it('should show falsy arguments other than null and undefined', () => {
       step.args = ['li', 0]
       expect(step.humanizeArgs()).eql('"li", 0')
