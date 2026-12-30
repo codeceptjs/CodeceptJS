@@ -51,3 +51,16 @@ Run `npm run test:props -- retryLifecycle` to compare the recorder with this mod
 `outlineExecution` runs parsed examples with tables and doc strings. `stepLoading` exercises step definition factories, registry changes and temporary globals. `bddPause` controls an external pause driver and observes BDD events on success and failure.
 
 `assertionReuse` checks both assertion directions and reuses the same instance to detect changes to earlier errors. `locatorChain` evaluates XPath on an in-memory XML document after every command and compares the selected nodes with an array filter.
+
+## Healing
+
+The healing properties run the real heal plugin, recorder and Mocha wrapper with function steps. `models/heal.js` predicts which steps and fixes run and which error reaches Mocha.
+
+| Property | Observable behavior |
+| --- | --- |
+| `healedScenarios` | Consecutive scenarios share one plugin. A healed step continues the scenario. An error without a working fix fails the test at its own step, whatever recipes the next steps have. `healLimit` starts over in each scenario. |
+| `healedScopes` | Steps heal inside nested `tryTo`, `hopeThat`, `retryTo` and `within`. A failed heal leaves the scope usable, so later steps run and heal. |
+| `healedHooks` | Steps heal in `Before`, `After`, `BeforeSuite` and `AfterSuite`. |
+| `healRecipes` | Recipes are filtered by step, `when`, error, grep and URL, and sorted by priority. |
+
+`retryRule` adds a recorder retry rule, as the Playwright and Puppeteer helpers do. Failed asynchronous steps take a different path in the recorder without it.
