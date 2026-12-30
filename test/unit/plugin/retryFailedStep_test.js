@@ -237,6 +237,28 @@ describe('retryFailedStep', () => {
     // expects to retry only once
   })
 
+  it('should not retry an ignored step after a failed step', async () => {
+    retryFailedStep({ retries: 2, minTimeout: 1 })
+    event.dispatcher.emit(event.test.before, createTest('test'))
+
+    const failedCalls = async title => {
+      let counter = 0
+      event.dispatcher.emit(event.step.started, { title })
+      recorder.add(title, () => {
+        counter++
+        throw new Error(`${title} failed`)
+      })
+      await recorder.promise().catch(() => {})
+      recorder.reset()
+      recorder.start()
+      return counter
+    }
+
+    expect(await failedCalls('see')).to.equal(3)
+    expect(await failedCalls('sendPostRequest')).to.equal(1)
+    expect(await failedCalls('see')).to.equal(3)
+  })
+
   it('should add custom steps to ignore', async () => {
     retryFailedStep({ retries: 2, minTimeout: 1, ignoredSteps: ['somethingNew*'] })
     event.dispatcher.emit(event.test.before, createTest('test'))
