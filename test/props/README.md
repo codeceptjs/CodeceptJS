@@ -20,6 +20,8 @@ The step properties use core function steps with the real recorder and trace lis
 
 `listenerErrors` checks the dispatcher's reporting contract. Event dispatch is synchronous. A listener that returns a rejected promise is logged, even after it has unsubscribed. Work that must delay or fail a test belongs on the recorder chain.
 
+`listenerTasks` queues tasks from listeners of `test.started`, `test.passed` and `test.failed` next to the real helpers listener. A task that fails there is printed, and the test keeps its own result. Only a terminal error on `test.started`, such as a closed browser, fails the test.
+
 The interruption cases in `interruption.js` release timed-out work during recovery, reset queues during retries, and trace dynamically queued tasks through Mocha completion. Nested `within` and `session` cases use a lifecycle stub to measure cleanup order, listener counts, and asynchronous session shutdown. Run a single property with `npm run test:props -- lateInjection`, `dynamicQueue`, `scopes`, `retryBoundary`, or `afterCleanup`.
 
 The data properties check row identity through discovery, cloning, and result aggregation. They generate masked collisions, skipped examples, partial Gherkin titles, and Unicode artifact names. The CLI regression in `test/runner/data_identity_test.js` checks actual execution counts and JUnit output in sequential and worker modes.
@@ -51,3 +53,16 @@ Run `npm run test:props -- retryLifecycle` to compare the recorder with this mod
 `outlineExecution` runs parsed examples with tables and doc strings. `stepLoading` exercises step definition factories, registry changes and temporary globals. `bddPause` controls an external pause driver and observes BDD events on success and failure.
 
 `assertionReuse` checks both assertion directions and reuses the same instance to detect changes to earlier errors. `locatorChain` evaluates XPath on an in-memory XML document after every command and compares the selected nodes with an array filter.
+
+## Healing
+
+The healing properties run the real heal plugin, recorder and Mocha wrapper with function steps. `models/heal.js` predicts which steps and fixes run and which error reaches Mocha.
+
+| Property | Observable behavior |
+| --- | --- |
+| `healedScenarios` | Consecutive scenarios share one plugin. A healed step continues the scenario. An error without a working fix fails the test at its own step, whatever recipes the next steps have. `healLimit` starts over in each scenario. |
+| `healedScopes` | Steps heal inside nested `tryTo`, `hopeThat`, `retryTo` and `within`. A failed heal leaves the scope usable, so later steps run and heal. |
+| `healedHooks` | Steps heal in `Before`, `After`, `BeforeSuite` and `AfterSuite`. |
+| `healRecipes` | Recipes are filtered by step, `when`, error, grep and URL, and sorted by priority. |
+
+`retryRule` adds a recorder retry rule, as the Playwright and Puppeteer helpers do. Failed asynchronous steps take a different path in the recorder without it.

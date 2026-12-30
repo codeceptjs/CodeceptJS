@@ -247,6 +247,13 @@ describe('Locator', () => {
         expect(l.value).to.equal('[data-testid="directions"]')
         expect(l.toString()).to.equal('{pw: [data-testid="directions"]}')
       })
+
+      it('should print all fields of a role locator', () => {
+        const l = new Locator({ role: 'button', name: 'Save', exact: true })
+        expect(l.type).to.equal('role')
+        expect(l.value).to.equal('button')
+        expect(l.toString()).to.equal('{role: button, name: Save, exact: true}')
+      })
     })
 
     describe('with object argument', () => {
@@ -587,7 +594,7 @@ describe('Locator', () => {
 
       it('does not change selectors with a position, `+`, `~` or another axis', () => {
         const condition = locator => button.inside(locator).toXPath()
-        expect(condition('ul li:first-child')).to.eql("//button[ancestor::ul//*[(name() = 'li') and (position() = 1)]]")
+        expect(condition('ul li:first-child')).to.eql('//button[ancestor::ul//li[count(preceding-sibling::*) = 0]]')
         expect(condition('//ul/li[2]')).to.eql('//button[ancestor::ul/li[2]]')
         expect(condition('ul ~ ol')).to.eql('//button[ancestor::ul/following-sibling::ol]')
         expect(condition('ul + .a')).to.contain('[ancestor::ul/following-sibling::*[(position() = 1) and')
@@ -769,6 +776,43 @@ describe('Locator', () => {
     expect(nodes[0].firstChild.nextSibling.firstChild.data).to.eql('Authoring', l.toXPath())
   })
 
+  describe('form state pseudo-classes', () => {
+    const form = new DOMParser().parseFromString(
+      `<form>
+        <button id="save">Save</button>
+        <button id="delete" disabled="disabled">Delete</button>
+        <select id="country" required="required">
+          <optgroup id="europe" disabled="disabled"><option id="france">France</option></optgroup>
+          <option id="japan">Japan</option>
+        </select>
+        <fieldset id="address" disabled="disabled">
+          <legend><input id="use-address"/></legend>
+          <input id="street" required="required"/>
+        </fieldset>
+        <a id="link" disabled="disabled">Link</a>
+      </form>`,
+      'text/xml',
+    )
+
+    const selectors = {
+      'button:enabled': ['save'],
+      ':disabled': ['delete', 'europe', 'france', 'address', 'street'],
+      'option:enabled': ['japan'],
+      'input:not(:disabled)': ['use-address'],
+      ':required': ['country', 'street'],
+      ':required:enabled': ['country'],
+      '[id=":disabled"]': [],
+    }
+
+    for (const [css, expected] of Object.entries(selectors)) {
+      it(`should convert ${css}`, () => {
+        const l = Locator.build('form').find(css)
+        const nodes = xpath.select(l.toXPath(), form)
+        expect(nodes.map(node => node.getAttribute('id'))).to.eql(expected, l.toXPath())
+      })
+    }
+  })
+
   describe('nth-child formulas', () => {
     const list = new DOMParser().parseFromString(`<ul>${[1, 2, 3, 4, 5, 6, 7].map(i => `<li class="item">${i}</li>`).join('')}</ul>`, 'text/xml')
 
@@ -795,6 +839,29 @@ describe('Locator', () => {
       it(`should convert ${css}`, () => {
         const l = Locator.build('ul').find(css)
         const nodes = xpath.select(l.toXPath(), list)
+        expect(nodes.map(node => node.textContent).join('')).to.eql(expected, l.toXPath())
+      })
+    }
+  })
+
+  describe('child pseudo-classes', () => {
+    const page = new DOMParser().parseFromString('<div><h2>1</h2><p>2</p><p>3</p><ul><li>4</li><li>5</li><li>6</li></ul><p>7</p></div>', 'text/xml')
+
+    const selectors = {
+      'p:not(:first-child)': '237',
+      'p:not(:last-child)': '23',
+      'p:not(:only-child)': '237',
+      'li + li:last-child': '6',
+      'li + li:first-child': '',
+      'h2 ~ p:last-child': '7',
+      'h2 ~ :first-child': '',
+      'li:first-child': '4',
+    }
+
+    for (const [css, expected] of Object.entries(selectors)) {
+      it(`should convert ${css}`, () => {
+        const l = Locator.build('div').find(css)
+        const nodes = xpath.select(l.toXPath(), page)
         expect(nodes.map(node => node.textContent).join('')).to.eql(expected, l.toXPath())
       })
     }

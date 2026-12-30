@@ -9,21 +9,23 @@ title: properties
 
 ## properties
 
-Checks properties — rules about the application written once in `./properties/*.js` — after every acting step of every test.
-A property observes the page with ordinary CodeceptJS commands (`I.see*`, `I.dontSee*`, `I.grab*`, `I.wait*`, `I.expect*`)
+Checks properties — rules about the application written once in `./properties/*.js` — after the steps that change the page (`amOnPage`, `click`, `fillField` by default).
+A property observes the page with ordinary CodeceptJS commands (`I.see*`, `I.dontSee*`, `I.grab*`, `I.wait*`, `I.expect*`, `I.decide*`)
 or with any assertion library, and reports violations without failing the test.
 Network and logs are read through `I` as well (`I.waitForResponse`, `I.seeTraffic`, `I.grabRecordedNetworkTraffics`, `I.grabBrowserLogs`);
-for anything `I` can't do, `.before()` and `.check()` receive the browser `helper`.
+for anything `I` can't do, `.when()`, `.before()` and `.check()` receive the browser `helper`.
+
+`.when()` runs after the step and decides where the property applies: it filters on the `step` and the page `url`
+and returns the elements to check. A falsy value or an empty array skips the check, an array runs it once per item.
+`.check()` gets the value as `when` and asserts with `I` or with the element functions of `codeceptjs/els`.
 
 ```js
 // properties/dialogs.js
-Property('Escape closes an open dialog')
-  .when(step => step.name === 'pressKey' && step.args[0] === 'Escape')
-  .before(async ({ I }) => ({ dialogs: await I.grabNumberOfVisibleElements({ role: 'dialog' }) }))
-  .check(({ I, before }) => {
-    if (!before.dialogs) return
-    I.dontSeeElement({ role: 'dialog' })
-  })
+import { expectAnyElement } from 'codeceptjs/els'
+
+Property('every dialog offers Close or Cancel')
+  .when(({ I }) => I.grabWebElements({ role: 'dialog' }))
+  .check(({ when: dialog }) => expectAnyElement(dialog, 'button', async button => /close|cancel/i.test(await button.getText())))
 ```
 
 Create `./properties` with the default properties:
@@ -37,12 +39,14 @@ plugins: {
   properties: {
     enabled: true,
     specs: './properties/*.js',
+    steps: ['amOnPage', 'click', 'fillField'],
     failOn: 'none',
   }
 }
 ```
 
 *   `specs` — glob(s) of property files. Default: `./properties/*.js`
+*   `steps` — names of steps after which properties are checked. Default: `['amOnPage', 'click', 'fillField']`
 *   `skip` — names of properties to disable
 *   `only` — run only properties with these names
 *   `failOn` — `'none'` (default): report only; `'test'`: a violation fails the test right after the step;
@@ -63,6 +67,7 @@ CLI examples:
     npx codeceptjs run -p properties
     npx codeceptjs run -p properties:failOn=test
     npx codeceptjs run -p properties:specs=./checks/*.js
+    npx codeceptjs run -p properties:steps=amOnPage,click,fillField,pressKey
 
 ### Parameters
 

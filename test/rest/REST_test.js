@@ -205,6 +205,12 @@ describe('REST', () => {
       response.config.headers['Content-Type'].should.eql('application/json')
     })
 
+    it('should respect a Content-Type header written in lower case', async () => {
+      const response = await I.sendPostRequest('/user', '{"name":"john"}', { 'content-type': 'application/json' })
+
+      response.config.headers.get('Content-Type').should.eql('application/json')
+    })
+
     it('should set headers for all requests', async () => {
       I.haveRequestHeaders({ 'XY1-Test': 'xy1test' })
       // 1st request

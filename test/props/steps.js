@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { EventEmitter } from 'node:events'
 import { setImmediate as turn } from 'node:timers/promises'
 import * as fc from 'fast-check'
 import sinon from 'sinon'
@@ -11,23 +10,7 @@ import registerSteps from '../../lib/listener/steps.js'
 import registerStore from '../../lib/listener/store.js'
 import FuncStep from '../../lib/step/func.js'
 import StepConfig from '../../lib/step/config.js'
-import { runTask } from './task.js'
-
-// Keep process-wide plugin subscriptions intact while testing dispatcher cleanup.
-function isolated(check) {
-  return async input => {
-    const original = event.dispatcher
-    event.dispatcher = new EventEmitter()
-    try {
-      await check(input)
-    } finally {
-      event.dispatcher = original
-      store.currentTest = null
-      store.currentStep = null
-      store.stepOptions = null
-    }
-  }
-}
+import { isolated, runTask } from './task.js'
 
 const groups = ['test', 'step', 'suite', 'hook', 'bddStep', 'all', 'workers', 'multiple']
 const names = groups.flatMap(group => Object.values(event[group]))
