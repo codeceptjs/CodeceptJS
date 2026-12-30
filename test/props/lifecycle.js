@@ -5,7 +5,9 @@ import sinon from 'sinon'
 import recorder from '../../lib/recorder.js'
 import event from '../../lib/event.js'
 import output from '../../lib/output.js'
+import registerHelpers from '../../lib/listener/helpers.js'
 import { injected, test as wrap } from '../../lib/mocha/asyncWrapper.js'
+import { isolated, runTask } from './task.js'
 
 async function observe(events, execute) {
   const trace = []
@@ -42,7 +44,7 @@ function runScenarioStep(kind, id, completed, error) {
   }
 }
 
-async function runScenario({ steps, mode, failure, position, teardownFails }) {
+async function runScenario({ steps, mode, failure, position, teardownFails, aborted }) {
   const error = new Error('scenario')
   const completed = []
   const index = Math.min(position, steps.length)
@@ -64,8 +66,8 @@ async function runScenario({ steps, mode, failure, position, teardownFails }) {
   }
   const test = wrap({ fn: mode === 'sync' ? body : asyncBody, timeout() {} })
   const { started, passed, failed, finished } = event.test
-  const success = failure === 'none'
-  const expected = Array.from({ length: failure === 'step' ? index : steps.length }, (_, i) => i)
+  const success = failure === 'none' && !aborted
+  const expected = aborted ? [] : Array.from({ length: failure === 'step' ? index : steps.length }, (_, i) => i)
   const calls = []
   const done = Promise.withResolvers()
   const teardown = () => {
@@ -82,7 +84,7 @@ async function runScenario({ steps, mode, failure, position, teardownFails }) {
       await turn()
       assert.deepEqual(trace, [started, success ? passed : failed, finished])
       assert.equal(calls.length, 1)
-      assert.equal(calls[0].err, success ? undefined : error)
+      assert.equal(calls[0].err, success ? undefined : (aborted ?? error))
       assert.deepEqual(calls[0].steps, expected)
       assert.deepEqual(completed, expected)
     })
@@ -105,6 +107,33 @@ export const isolation = [
       log.restore()
     }
   },
+]
+
+const listenerQueue = fc.array(fc.constantFrom('sync', 'async', 'throw', 'reject'), { maxLength: 4 })
+const breaks = tasks => tasks.includes('throw') || tasks.includes('reject')
+
+export const listenerTasks = [
+  fc.record({ test: scenario, terminal: fc.boolean(), started: listenerQueue, passed: listenerQueue, failed: listenerQueue }),
+  isolated(async ({ test, terminal, ...queues }) => {
+    const log = sinon.stub(output, 'error')
+    const errors = {
+      started: Object.assign(new Error('started'), { isTerminal: terminal }),
+      passed: new Error('passed'),
+      failed: new Error('failed'),
+    }
+    for (const [name, error] of Object.entries(errors)) {
+      event.dispatcher.on(event.test[name], () => {
+        queues[name].forEach(kind => recorder.add('listener task', () => runTask(kind, error)))
+      })
+    }
+    registerHelpers()
+    const aborted = terminal && breaks(queues.started) ? errors.started : undefined
+    await runScenario({ ...test, aborted })
+    const result = aborted || test.failure !== 'none' ? 'failed' : 'passed'
+    const printed = ['started', result].filter(name => breaks(queues[name]) && errors[name] !== aborted)
+    if (result === 'failed' && test.teardownFails) printed.push('cleanup')
+    assert.deepEqual(log.args.map(([error]) => error.message), printed)
+  }),
 ]
 
 export const hooks = [
