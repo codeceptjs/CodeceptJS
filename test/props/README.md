@@ -20,6 +20,8 @@ The step properties use core function steps with the real recorder and trace lis
 
 `listenerErrors` checks the dispatcher's reporting contract. Event dispatch is synchronous. A listener that returns a rejected promise is logged, even after it has unsubscribed. Work that must delay or fail a test belongs on the recorder chain.
 
+`listenerTasks` queues tasks from listeners of `test.started`, `test.passed` and `test.failed` next to the real helpers listener. A task that fails there is printed, and the test keeps its own result. Only a terminal error on `test.started`, such as a closed browser, fails the test.
+
 The interruption cases in `interruption.js` release timed-out work during recovery, reset queues during retries, and trace dynamically queued tasks through Mocha completion. Nested `within` and `session` cases use a lifecycle stub to measure cleanup order, listener counts, and asynchronous session shutdown. Run a single property with `npm run test:props -- lateInjection`, `dynamicQueue`, `scopes`, `retryBoundary`, or `afterCleanup`.
 
 The data properties check row identity through discovery, cloning, and result aggregation. They generate masked collisions, skipped examples, partial Gherkin titles, and Unicode artifact names. The CLI regression in `test/runner/data_identity_test.js` checks actual execution counts and JUnit output in sequential and worker modes.

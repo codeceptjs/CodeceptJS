@@ -50,7 +50,12 @@ async function checked(run) {
 
 // Always replay the minimized failures, including in short smoke runs.
 const fastWorker = { delay: 0, crash: false, messages: 0 }
+const plainTest = { steps: [], mode: 'sync', failure: 'none', position: 0, teardownFails: false }
 const examples = {
+  listenerTasks: [
+    [{ test: plainTest, terminal: false, started: ['throw'], passed: [], failed: [] }],
+    [{ test: { ...plainTest, failure: 'step' }, terminal: false, started: ['throw'], passed: [], failed: [] }],
+  ],
   sessions: [[['a', 'nest', 'restore', 'reset']]],
   timeoutLifecycle: [[{ spent: 1, left: 2, limit: 0, disabled: false, offset: 0, action: 'resolve', retry: false, lateReject: true }]],
   outlineExecution: [[['<role>', '$&', '東京']]],
