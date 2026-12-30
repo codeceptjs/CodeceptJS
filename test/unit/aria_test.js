@@ -36,6 +36,15 @@ describe('aria', () => {
     expect(diffAriaSnapshots(before, after)).to.include('removed: 1 interactive elements')
   })
 
+  it('keeps a snapshot with colons and hashes in names readable', () => {
+    const snapshot = name => ariaSnapshotFromTree({ role: 'list', children: [{ role: 'button', name: 'Save' }, { role: 'listitem', name, children: [{ role: 'link', name }] }] })
+    for (const name of ['Total: 5', 'Issue #5', "it's: 5", 'say: "hi" # now']) {
+      const label = JSON.stringify(name)
+      expect(compactAriaSnapshot(snapshot(name))).to.equal(`- list:\n  - button "Save"\n  - listitem ${label}:\n    - link ${label}`)
+      expect(diffAriaSnapshots(snapshot('Other'), snapshot(name))).to.equal(`ariaDiff:\n  added:\n    - link ${label}\n    - listitem ${label}\n  removed: 2 interactive elements`)
+    }
+  })
+
   it('keeps all attributes of a node', () => {
     expect(compactAriaSnapshot('- checkbox "Agree" [checked] [disabled]')).to.equal('- checkbox "Agree" [checked disabled]')
     expect(compactAriaSnapshot('- button "Menu" [expanded] [pressed=mixed]:\n  - text: Open')).to.equal('- button "Menu" [expanded pressed=mixed]:\n  - text: Open')
