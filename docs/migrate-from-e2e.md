@@ -16,7 +16,7 @@ The instruction gives you no control over this. You can reword it, but you can't
 
 The E2E cache doesn't solve this. It replays the clicks the model chose the first time. By default, when the page changes, the model takes over and chooses again. **Such tests are fragile and unreliable**: a test can take a different path from one run to the next, and nobody changed it.
 
-E2E has already recorded the clicks, so you can turn them into a scripted test. We prepared a skill for that: [let an agent do the migration](#let-an-agent-do-the-migration).
+You don't need to rewrite the tests by hand. We prepared a skill, so you can [let an agent do the migration](#let-an-agent-do-the-migration).
 
 ## How CodeceptJS keeps tests reliable
 
@@ -28,19 +28,16 @@ E2E has already recorded the clicks, so you can turn them into a scripted test. 
 
 ### Features in both E2E and CodeceptJS
 
-| Feature | E2E | CodeceptJS |
-|---|---|---|
-| Saved logins | `test.setup` sessions | [`auth` plugin](/auth) |
-| Two users in one test | `launch()` from `@e2e-dev/core` | [`session()`](/sessions) |
-| Network mocking | `browser.route` | [`I.mockRoute`](/playwright) |
-| API requests | `request` | [REST and GraphQL helpers](/api) |
-| Mobile apps | `@e2e-dev/mobile` | [Appium helper](/mobile) |
-| Page objects | Classes and fixtures | [Page objects](/pageobjects), injected into tests |
-| Parallel runs | `--workers`, `--shard` | [`run-workers`, `--shard`](/parallel) |
-| Traces for agents | `trace.md` | [`aiTrace` plugin](/aitrace) |
-| Decision models | `@e2e-dev/decision` | [`I.decide`](/assertions#decision-assertions) |
-| Lightweight browsers | Lightpanda, Moli | [Lightpanda, Obscura, Moli](/alternative-browsers) |
-| Visual testing | `toHaveScreenshot` | [Community helpers](/community-helpers#visual-testing) |
+- [Saved logins](/auth)
+- [Several users in one test](/sessions)
+- [Network mocking](/playwright) and [API requests](/api)
+- [Mobile testing](/mobile)
+- [Page objects](/pageobjects)
+- [Parallel runs](/parallel)
+- [Traces for agents](/aitrace)
+- [AI assertions](/assertions#decision-assertions)
+- [Lightweight browsers](/alternative-browsers)
+- Visual testing, in CodeceptJS through [community helpers](/community-helpers#visual-testing)
 
 ### Features only in CodeceptJS
 
@@ -83,146 +80,19 @@ Scenario('applies a discount', ({ I }) => {
 
 The goal became two steps, and the assertion kept its text. The test now says which `Apply` button it clicks. The page has two, and the E2E test never mentioned it.
 
-## How the migration works
-
-### 1. Run the E2E test
-
-Run the test with a trace page. By default, E2E keeps one only for tests that fail or are flaky:
-
-```bash
-npx e2e run tests/cart.e2e.ts --trace on
-```
-
-The test must pass. A failed run doesn't show you the right clicks.
-
-### 2. See what was actually clicked
-
-The trace page `.e2e/results/<test>/trace.md` lists the actions under each instruction:
-
-```text
-2. ✓ `agent.act` "apply the discount code SUMMER"
-   - type "SUMMER" into textbox "Discount code"
-   - tap button "Apply" (2 of 2)
-   - screen: 2 changes since step 1 at `/cart`, 13 nodes
-     - `changed status "Order total" text="Total: $36.00 (10% off)" (was: status "Order total" text="Total: $40.00")`
-```
-
-The cache in `.e2e/cache/*.json` has the same actions with the details of each element. This entry is shortened:
-
-```json
-{
-  "actions": [
-    {
-      "name": "type",
-      "target": { "role": "textbox", "name": "Discount code" },
-      "value": "SUMMER"
-    },
-    {
-      "name": "tap",
-      "target": { "role": "button", "name": "Apply", "position": { "index": 1, "of": 2 } }
-    }
-  ],
-  "recordedFor": { "testId": "tests/cart.e2e.ts::applies%20a%20discount" }
-}
-```
-
-Not every step gets a cache entry. A step that changed nothing visible, or had no check after it, isn't saved. Use the trace page for those.
-
-**Compare the clicks with what the test should check.** If the model took a path you didn't mean, the E2E test was passing for the wrong reason. Script the path you meant.
-
-### 3. Write the actions as steps
-
-| Recorded in E2E | CodeceptJS |
-|---|---|
-| `tap` on `button "Apply"` | `I.click('Apply')` |
-| `type` into `textbox "Discount code"` | `I.fillField('Discount code', 'SUMMER')` |
-| `typeSecret` | `I.fillField('Password', secret(process.env.PASSWORD))` |
-| `select` | `I.selectOption('Country', 'France')` |
-| `check` | `I.checkOption('I agree')` or `I.uncheckOption('I agree')` |
-| `press` | `I.pressKey('Enter')` |
-| `navigate` | `I.amOnPage('/cart')` |
-| `"testId": "save"` | `I.click('[data-testid="save"]')` |
-| `"position": { "index": 1, "of": 2 }` | Several elements match, so add a context: `I.click('Apply', '#discount')` |
-| `tapAt` with a point | No element was recorded. Find it on the page and use its locator |
-
-Turn on [strict mode](/element-selection) in the browser helper. A locator that matches several elements then fails the step instead of clicking the first one:
-
-```js
-helpers: {
-  Playwright: { url: 'http://localhost:3000', strict: true },
-}
-```
-
-E2E tests written with locators, such as `screen.getByRole('button', 'Add').tap()`, already name their elements. They convert line by line.
-
-### 4. Keep AI in the assertions
-
-The [Decision helper](/helpers/decision) replaces `agent.assert`. In most cases the statement needs no changes:
-
-| E2E | CodeceptJS |
-|---|---|
-| `agent.assert('the discount is applied')` | `I.decide('the discount is applied')` |
-| `agent.assert(..., { vision: true })` | `I.decideVisually(...)` |
-| `agent.waitFor('the report is ready')` | `I.waitForText('Report ready')`, then `I.decide('the report is ready')` |
-| `agent.extract('order total', { schema })` | `await I.grabTextFrom('.total')`, or `await I.extract('order total', schema)` |
-| `expect(locator).toHaveText('10% off')` | `I.see('10% off', '.total')` |
-| `expect(browser).toHaveURL('/orders')` | `I.seeInCurrentUrl('/orders')` |
-
-`I.decide` asks a decision model how likely the statement is to be true, and passes when the probability reaches the `confidence` you set. To enable it, [configure a decision model](/ai#configure-decision-models):
-
-```js
-export default {
-  ai: {
-    decisionModel: {
-      model: openrouter.evaluationModel('typesafe/jev-1.13'),
-      confidence: 0.8,
-    },
-  },
-  helpers: {
-    Playwright: { url: 'http://localhost:3000', strict: true },
-    Decision: {},
-  },
-}
-```
-
-A decision is still a model's judgment. Choose the assertion by what you check:
-
-- **Use `I.decide` for meaning**: "the form explains what went wrong".
-- **Use `I.see` for exact values**: `I.see('Total: $36.00')`.
-- **Wait for the content before `I.decide`.** It reads the page once.
-
-### 5. Run it
-
-```bash
-npx codeceptjs run --steps
-```
-
-Every action is printed as it runs, and every run performs the same actions:
-
-```text
-applies a discount
-  I am on page "/cart"
-  I fill field "Discount code", "SUMMER"
-  I click "Apply", "#discount"
-  I decide "the discount is applied to the order total"
-```
-
-When a button is renamed, the test fails on that line. You decide whether it's a bug or a change to the test.
-
 ## Let an agent do the migration
 
-The agent works only while the tests are written. It proposes the steps, you review them, and the finished tests run without it.
+Install the skills bundle, point an agent at your project, and ask it to migrate the tests. The **`migrate-e2e-to-codeceptjs`** skill in the [CodeceptJS skills bundle](https://github.com/codeceptjs/skills) does the whole port:
 
-The **`migrate-e2e-to-codeceptjs`** skill in the [CodeceptJS skills bundle](https://github.com/codeceptjs/skills) does the whole port:
+1. Sets up CodeceptJS beside your E2E suite.
+2. Runs each E2E test and sees which elements were actually clicked.
+3. Writes those clicks as scripted steps and checks them in a live browser.
+4. Turns AI assertions into `I.decide`, and exact checks into `I.see`.
+5. Runs the full suite and fixes what fails.
 
-1. Inventories the E2E tests and sets up CodeceptJS beside them.
-2. Runs each E2E test and reads the recorded actions from the trace and the cache.
-3. Reports the tests where the recorded clicks don't match the goal.
-4. Writes the actions as scripted steps and checks each locator on the live page.
-5. Moves `agent.assert` to `I.decide`, and exact checks to `I.see*`.
-6. Runs the full suite.
+If an E2E test passed by clicking something you didn't expect, the agent tells you and asks what the test should do. Your E2E suite keeps running in CI until the port is green.
 
-Your E2E suite keeps running in CI until the port is green.
+The agent works only while the tests are written. You review the steps, and the finished tests run without it.
 
 Install the bundle in Claude Code:
 
@@ -239,12 +109,12 @@ npx skills add codeceptjs/skills
 
 Then ask: *"Migrate this E2E suite to CodeceptJS."*
 
+`I.decide` needs a [decision model](/ai#configure-decision-models). It is fast and costs a fraction of a cent per check, so you can run it in every CI build.
+
 ## Pointers
 
-- [/assertions](/assertions#decision-assertions) for decision assertions and their options
-- [/locators](/locators) for semantic, ARIA, and `locate()` locators
-- [/element-selection](/element-selection) for strict mode and choosing one of several matches
-- [/auth](/auth) for the plugin that replaces `test.setup` sessions
-- [/agents](/agents) for how the agent and MCP loop works
-- [/mobile](/mobile) for tests of iOS and Android apps
-- [E2E documentation](https://e2e.com/docs) for the [cache](https://e2e.com/docs/cache) and [trace page](https://e2e.com/docs/debugging)
+- [/agents](/agents) for how agents work with CodeceptJS
+- [/assertions](/assertions#decision-assertions) for assertions in plain language
+- [/heal](/heal) for self-healing tests
+- [/locators](/locators) for the ways to name an element
+- [E2E documentation](https://e2e.com/docs)
