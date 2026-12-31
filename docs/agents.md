@@ -208,6 +208,8 @@ Skills teach the agent best practices for using CodeceptJS. Plug them in when yo
 | `codeceptjs-run-analysis` | Read trace artifacts, cluster CI failures into root causes, verify a fix held across many traces. |
 | `codeceptjs-auth` | Authorize efficiently with `auth` plugin. |
 
+To move an existing suite, use the migration skill for your framework: [Cypress](/migrate-from-cypress), [TestCafe](/migrate-from-testcafe), [Protractor](/migrate-from-protractor), [Java Selenium](/migrate-from-java), or [E2E](/migrate-from-e2e).
+
 ## Pointers
 
 - [/mcp](/mcp) — full MCP tool reference, client setup

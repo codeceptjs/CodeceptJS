@@ -20,7 +20,7 @@ npm install codeceptjs@4
 Then install the skills bundle. It works the same in Claude Code or any other agent:
 
 ```bash
-npx skills add codeceptjs/skills
+npx codeceptjs skills install
 ```
 
 The bundle ships a `migrate-codeceptjs-4` skill. Point an agent at the project and run it:
