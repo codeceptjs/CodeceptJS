@@ -55,13 +55,14 @@ Options:
     *   **replay** — never send matching requests to the network
 *   `dir`: directory for cassettes, relative to the config file. Default: `./cassettes`.
 *   `liveAfter`: request after which the cassette is switched off for the rest of the test, see below.
+*   `websocket`: set to `true` to record WebSocket messages too, or to a glob or RegExp of socket URLs, see below. Default: `false`.
 *   `on`: set to `fail` to record every test and keep only the cassettes of failed ones, see below.
 
 Without `match` in the config no test uses a cassette unless it sets its own.
 
 #### Per-test settings
 
-A scenario overrides `match`, `mode` and `liveAfter` in its options, or opts out with `vcr: false`:
+A scenario overrides `match`, `mode`, `websocket` and `liveAfter` in its options, or opts out with `vcr: false`:
 
 ```js
 Scenario('discounts', { vcr: { match: '**/api/products/**' } }, ({ I }) => {
@@ -91,6 +92,21 @@ the preconditions. The live requests run against the real backend, so everything
 showed (session, ids, records) has to exist there. `store.vcr.live` turns `true` after the switch.
 
 A cassette is saved only when the test passes, so a failed run never leaves a partial cassette behind.
+
+#### WebSockets
+
+With `websocket` the messages of a page's WebSockets are recorded into the same cassette:
+
+    npx codeceptjs run -p vcr:mode=record:websocket=true
+
+`match` does not apply to sockets. To cover some of them, pass a pattern: `websocket: '**/cable'`.
+
+Replay needs no option: sockets found in the cassette are played back and never reach the network. A message is played
+back when the page has sent what it had sent before it in the recording, and the HTTP requests that had started before it
+are answered. Delays between messages are not kept, and what the page sends is not compared with the recording.
+
+Works with **Playwright** and with **CDPBrowser** and its subclasses. Sockets opened by workers are not covered,
+and sockets stay live in a test with `liveAfter`.
 
 #### Replay a failed run
 
@@ -132,6 +148,7 @@ function uniqueName() {
 CLI examples:
 
     npx codeceptjs run -p vcr:mode=record
+    npx codeceptjs run -p vcr:mode=record:websocket=true
     npx codeceptjs run -p vcr:mode=replay
     npx codeceptjs run -p vcr:on=fail
 

@@ -18,6 +18,15 @@ Scenario('goes live after the first POST', { vcr: { liveAfter: 'POST /api/items'
   I.waitForText(`${backend} seed, ${backend} added`, 5, '#items')
 })
 
+Scenario('messages of a socket come through the cassette', { vcr: { websocket: true } }, ({ I }) => {
+  I.amOnPage('/socket')
+  I.waitForText(`${expected} text`, 5, '#text')
+  I.waitForText(`${expected} bytes`, 5, '#binary')
+  I.dontSee('answer', '#answer')
+  I.click('#ask')
+  I.waitForText(`${expected} answer`, 5, '#answer')
+})
+
 Scenario('uses no cassette when a scenario opts out', { vcr: false }, ({ I }) => {
   I.amOnPage('/items')
   I.waitForText(`${backend} seed`, 5, '#items')
