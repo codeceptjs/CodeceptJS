@@ -226,7 +226,7 @@ setCommonPlugins()
 - `aiTrace` — *registered*. Capture AI traces: `-p aiTrace`, narrow with `on=fail|test|step|file|url`.
 - `heal` — *registered*. Self-heal failing steps: `-p heal`, narrow with `on=file|url`.
 
-> `eachElement`, `tryTo`, and `retryTo` are no longer plugins in 4.x — import them from `codeceptjs/effects`.
+> `eachElement`, `tryTo`, and `retryTo` are no longer plugins in 4.x — import `eachElement` from `codeceptjs/els`, and `tryTo` and `retryTo` from `codeceptjs/effects`.
 
 ## Profile
 
