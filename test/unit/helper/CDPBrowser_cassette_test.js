@@ -1,6 +1,7 @@
 import { expect } from 'chai'
 import CDPBrowser from '../../../lib/helper/CDPBrowser.js'
 import Cassette from '../../../lib/helper/network/cassette.js'
+import CassetteSockets, { SOCKET_OUT } from '../../../lib/helper/network/cassette_sockets.js'
 
 const API = 'http://localhost/api/users'
 
@@ -168,5 +169,21 @@ describe('CDPBrowser cassette', () => {
     await helper._onRequestPaused(request, 'session')
 
     expect(sent.map(s => s.method)).to.eql(['Fetch.continueRequest'])
+  })
+
+  it('puts the socket script into a page and hears only pages of the running test', async () => {
+    const cassette = new Cassette('c.har')
+    cassette.sockets = new CassetteSockets(cassette, 'record', true)
+    const { helper, sent } = createHelper('record', cassette)
+    helper.cdp.on = (event, fn) => (helper.cdp[event] = fn)
+    helper.sessionId = 'session'
+    await helper._replaceSockets()
+    expect(sent.map(s => s.method)).to.eql(['Runtime.addBinding', 'Page.addScriptToEvaluateOnNewDocument'])
+
+    const opened = { name: SOCKET_OUT, payload: JSON.stringify({ id: '1', type: 'open', url: 'wss://app.io/cable' }), executionContextId: 1 }
+    helper.cdp['Runtime.bindingCalled'](opened, 'session of the previous test')
+    expect(cassette.socketEntries).to.have.length(0)
+    helper.cdp['Runtime.bindingCalled'](opened, 'session')
+    expect(cassette.socketEntries).to.have.length(1)
   })
 })

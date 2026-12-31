@@ -15,7 +15,7 @@ import store from '../../../lib/store.js'
 const aTest = (title = 'loads users', suite = 'Users API') => ({ title, parent: { title: suite } })
 
 function detachAll() {
-  for (const evt of [event.test.before, event.test.passed, event.test.failed, event.test.after]) {
+  for (const evt of [event.step.before, event.test.before, event.test.passed, event.test.failed, event.test.after]) {
     event.dispatcher.removeAllListeners(evt)
   }
 }
@@ -73,6 +73,38 @@ describe('vcr plugin', () => {
       await runTest(aTest('one'), { during: () => seen.push(store.vcr) })
       expect(seen[0]).to.not.equal(seen[1])
       expect(seen[1].mode).to.equal('replay')
+    })
+  })
+
+  describe('websocket', () => {
+    const socketsOf = () => helper.calls.filter(call => call.cassette).map(call => call.cassette.sockets?.mode || null)
+    const recordSocket = () => helper.calls.at(-1).cassette.recordSocket('wss://app.io/cable')
+
+    it('records sockets only when it is switched on', async () => {
+      vcr({ match: '**/api/**', mode: 'record' })
+      await runTest(aTest())
+      detachAll()
+      vcr({ match: '**/api/**', mode: 'record', _args: ['websocket=true'] })
+      await runTest(aTest())
+      expect(socketsOf()).to.eql([null, 'record'])
+    })
+
+    it('replays recorded sockets without the switch, unless it is off', async () => {
+      vcr({ match: '**/api/**', websocket: true })
+      await runTest(aTest(), { during: recordSocket })
+      detachAll()
+      vcr({ match: '**/api/**' })
+      await runTest(aTest())
+      detachAll()
+      vcr({ match: '**/api/**', websocket: false })
+      await runTest(aTest())
+      expect(socketsOf()).to.eql(['record', 'replay', null])
+    })
+
+    it('leaves sockets live with liveAfter', async () => {
+      vcr({ match: '**/api/**', websocket: true, liveAfter: 'mutation' })
+      await runTest(aTest())
+      expect(socketsOf()).to.eql([null])
     })
   })
 
