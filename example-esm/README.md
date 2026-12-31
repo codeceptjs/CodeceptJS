@@ -76,7 +76,7 @@ Scenario('demonstrates async/await', async ({ I }) => {
 
 ## Migration from CommonJS
 
-If migrating from CommonJS format, see the [ESM Migration Guide](../docs/esm-migration.md) for detailed instructions and important behavioral changes.
+If migrating from CommonJS format, see the [ESM Migration Guide](../docs/migration-4.md) for detailed instructions and important behavioral changes.
 
 ## Node.js Version
 

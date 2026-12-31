@@ -293,7 +293,7 @@ Scenario('validate all elements meet criteria', async ({ I }) => {
 
 ## WebElement API
 
-Elements passed to your callbacks are wrapped in a `WebElement` class that provides a consistent API across all helpers. For complete documentation of the WebElement API, see [WebElement](WebElement.md).
+Elements passed to your callbacks are wrapped in a `WebElement` class that provides a consistent API across all helpers. For complete documentation of the WebElement API, see [WebElement](web-element.md).
 
 Quick reference of available methods:
 

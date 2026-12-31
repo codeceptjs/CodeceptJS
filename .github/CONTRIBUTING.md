@@ -89,11 +89,14 @@ Demo application is located at: [http://davertmik.github.io/angular-demo-app](ht
 
 Adding a test is highly appreciated.
 
-Start JSON server to run tests:
+Start the internal test server and the mock server before running the REST tests:
 
 ```sh
-npm run json-server
+npm run test-server
+npm run mock-server:start
 ```
+
+`npm run test-server` replaces the removed `json-server` script and serves `test/data/rest/db.json` on port 8010. `npm run mock-server:start` starts the mock server on port 3001, which one test in `test/rest` calls.
 
 Edit a test at `test/rest/REST_test.js` or `test/rest/ApiDataFactory_test.js`
 

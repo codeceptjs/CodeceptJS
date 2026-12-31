@@ -105,7 +105,7 @@ If you want to write your tests using TypeScript just generate standard Type Def
 npx codeceptjs def .
 ```
 
-Later you can even automagically update Type Definitions to include your own custom [helpers methods](docs/helpers.md).
+Later you can even automagically update Type Definitions to include your own custom [helpers methods](docs/custom-helpers.md).
 
 Note:
 
