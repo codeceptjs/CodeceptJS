@@ -116,4 +116,27 @@ describe('CodeceptJS Timeouts', function () {
       done()
     })
   })
+
+  it('should not count the time of a test against its After hook', done => {
+    exec(config_run_config('codecept.conf.cjs', 'Timeout with After hook'), (err, stdout) => {
+      debug_this_test && console.log(stdout)
+      expect(stdout).toContain('✖ exceeds its timeout')
+      expect(stdout).toContain('✔ uses most of its timeout')
+      expect(stdout).toContain('✔ runs after a timed out test')
+      expect(stdout).toContain('2 passed, 1 failed')
+      expect(stdout).not.toContain('"after each" hook')
+      expect(err).toBeTruthy()
+      done()
+    })
+  })
+
+  it('should stop an After hook that exceeds the timeout', done => {
+    exec(config_run_config('codecept.conf.cjs', 'Timeout of After hook'), (err, stdout) => {
+      debug_this_test && console.log(stdout)
+      expect(stdout).toContain('"after each" hook: After for "has a hanging hook"')
+      expect(stdout).toContain('Timeout 0.5s exceeded')
+      expect(err).toBeTruthy()
+      done()
+    })
+  })
 })

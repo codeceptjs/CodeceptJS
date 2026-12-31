@@ -35,6 +35,8 @@ Scenario('slow test', { timeout: 120 }, ({ I }) => {
 })
 ```
 
+The timeout covers `Before` hooks and the scenario itself. `After` hooks start with the full timeout again, so cleanup also runs after a scenario that timed out.
+
 ## Feature Timeout
 
 Set timeout for all scenarios in a feature:
