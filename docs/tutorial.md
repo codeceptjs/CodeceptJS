@@ -159,7 +159,7 @@ Scenario('fill in the checkout form', ({ I }) => {
 });
 ```
 
-A few things worth noting:
+Notes on this test:
 
 - **`secret()`** wraps the card number so it is masked (`****`) in logs and reports. Use it for any sensitive value — see [Secrets](/secrets).
 - Never use a real card number. Payment providers like Stripe publish [test card numbers](https://docs.stripe.com/testing) for exactly this.

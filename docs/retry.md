@@ -5,7 +5,7 @@ title: Retry Mechanisms
 
 # Retry Mechanisms
 
-CodeceptJS provides flexible retry mechanisms to handle flaky tests. Use retries when dealing with unstable environments, network delays, or timing issues — not to mask bugs in your code.
+CodeceptJS provides flexible retry mechanisms to handle flaky tests. Use retries when dealing with unstable environments, network delays, or timing issues. Don't use them to hide bugs in your code.
 
 ## Retry Levels
 
@@ -292,7 +292,7 @@ When multiple retry configurations exist, higher-priority retries take precedenc
 4. **Enable `deferToScenarioRetries`** — prevents excessive retries (default)
 5. **Don't over-retry** — if tests fail consistently, fix the root cause
 6. **Use grep patterns** — apply retries only where needed
-7. **Retry timeouts, not bugs** — retries handle environmental issues, not code defects
+7. **Retry only timeouts** — fix code defects instead of retrying them
 8. **Consider healing for complex recovery** — see [Self-Healing Tests](/heal)
 
 ## Troubleshooting

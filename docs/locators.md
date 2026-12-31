@@ -82,7 +82,7 @@ Pair CSS with stable test attributes — `data-testid`, `data-qa` — rather tha
 I.click('[data-testid="submit-order"]')
 ```
 
-Tie locators to structure, not to presentation: `.btn-primary` survives a redesign; `.bg-green-500` does not.
+Tie locators to structure: `.btn-primary` survives a redesign; `.bg-green-500` does not.
 
 Force CSS when a bare string would trigger fuzzy matching:
 
@@ -198,7 +198,7 @@ Why scope every action:
 
 - Duplicate labels stop being a problem ("Save" in the toolbar vs. the modal).
 - The semantic locator stays semantic — no need to rewrite as `[data-testid="save-toolbar"]` to disambiguate.
-- The lookup is faster: each strategy queries only inside the context, not the whole DOM.
+- The lookup is faster: each strategy queries only inside the context.
 - Tests read like a sentence about the page: "click Save in the header".
 
 The two sides can be any combination — semantic+CSS, ARIA+CSS, semantic+`locate()`. Mix freely.

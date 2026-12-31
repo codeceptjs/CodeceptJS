@@ -428,7 +428,7 @@ When [Selenoid Plugin](/plugins#selenoid) is enabled video can be automatically 
 
 ## Auto Login
 
-To share the same user session across different tests CodeceptJS provides [autoLogin plugin](/plugins#autologin). It simplifies login management and reduces time consuming login operations. Instead of filling in login form before each test it saves the cookies of a valid user session and reuses it for next tests. If a session expires or doesn't exist, logs in a user again.
+To share the same user session across different tests CodeceptJS provides the [auth plugin](/auth). It simplifies login management and reduces time consuming login operations. Instead of filling in login form before each test it saves the cookies of a valid user session and reuses it for next tests. If a session expires or doesn't exist, logs in a user again.
 
 This plugin requires some configuration but is very simple in use:
 
@@ -439,9 +439,9 @@ Scenario('do something with logged in user', ({ I, login }) => {
 });
 ```
 
-With `autoLogin` plugin you can save cookies into a file and reuse same session on different runs.
+With the `auth` plugin you can save cookies into a file and reuse same session on different runs.
 
-> [▶ How to set up autoLogin plugin](/plugins#autologin)
+> [▶ How to set up the auth plugin](/auth)
 
 
 ## Multiple Windows

@@ -9,6 +9,8 @@ Wrap data in `secret` function to mask sensitive values in output and logs.
 For basic string `secret` just wrap a value into a string:
 
 ```js
+import { secret } from 'codeceptjs'
+
 I.fillField('password', secret('123456'))
 ```
 

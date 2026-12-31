@@ -1,6 +1,6 @@
 # Self-Healing Tests
 
-Browser and Mobile tests can fail for vareity of reasons. However, on a big projects there are about 5-10 causes of flaky tests. The more you work and understand your end-to-end tests the more you learn patterns of failure. And after the research you understand how a test could have been fixed: to reload a page, to click that button once again, restart API request. If by looking into a failure you understand what, as a user, you would do to fix that error, then maybe you could teach your tests to heal themselves.
+Browser and Mobile tests can fail for variety of reasons. However, on a big projects there are about 5-10 causes of flaky tests. The more you work and understand your end-to-end tests the more you learn patterns of failure. And after the research you understand how a test could have been fixed: to reload a page, to click that button once again, restart API request. If by looking into a failure you understand what, as a user, you would do to fix that error, then maybe you could teach your tests to heal themselves.
 
 ## What is Healing
 
@@ -53,7 +53,7 @@ There are some ideas where healing can be useful to you:
 
 ## Healing Ideas
 
-Good recipes encode what a manual tester does when something goes wrong. A few that pay off on most web apps:
+Good recipes encode what a manual tester does when something goes wrong. These are useful for most web apps:
 
 ```js
 // something covers the element: a toast, chat widget or forgotten modal

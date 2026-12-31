@@ -64,7 +64,7 @@ Tests repository demonstrate usage of
 
 - Puppeteer helper
 - ApiDataFactory helper
-- autoLogin plugin
+- autoLogin plugin (replaced by the [auth plugin](/auth) in 4.x)
 - Dynamic config with profiles
 
 ## [Practical E2E Tests](https://gitlab.com/paulvincent/codeceptjs-e2e-testing)

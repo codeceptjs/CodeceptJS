@@ -5,7 +5,7 @@ title: Migrating from 3.x to 4.x
 
 # Migrating from 3.x to 4.x
 
-CodeceptJS 4.x is a major release. It moves the codebase from CommonJS to native ESM, drops several long-deprecated helpers and plugins, replaces legacy plugins with first-class APIs, and bumps most third-party dependencies.
+CodeceptJS 4.x is a major release. It moves the codebase from CommonJS to native ESM, drops several long-deprecated helpers and plugins, replaces legacy plugins with built-in APIs, and bumps most third-party dependencies.
 
 ## Migrate Automatically with an Agent
 
@@ -717,7 +717,7 @@ plugins: {
 If you write tests in TypeScript, 4.x is significantly better:
 
 - **`tsx` loader** instead of `ts-node/esm` — faster startup, better ESM compatibility. Install `tsx` (optional peer dep). `ts-node/esm` still works but emits a deprecation warning.
-- **Error stack traces** point at `.ts` source lines, not transpiled output.
+- **Error stack traces** point at `.ts` source lines.
 - **`__dirname` / `__filename`** are injected for TypeScript files that use them (ESM normally hides these globals).
 - **Path aliases** from `tsconfig.json` (`paths`) are resolved at runtime — `import x from '@/utils'` works without extra runtime config.
 - **`codecept.conf.ts`** supports top-level `await` via dynamic imports.
@@ -749,13 +749,13 @@ If your project depends on these directly, check for breakage:
 | `@modelcontextprotocol/sdk` | — | added |
 | `@testomatio/reporter` | — | added |
 
-## 8. New Capabilities Worth Knowing
+## 8. New Capabilities
 
-You don't need these to upgrade, but they unlock new workflows:
+You don't need these to upgrade:
 
 - **MCP server** — `bin/mcp-server.js` (also installed as `codeceptjs-mcp`) exposes CodeceptJS to AI agents through Model Context Protocol. See [MCP](/mcp).
 - **WebElement wrapper** — `grabWebElements()` returns helper-agnostic `WebElement` instances with a unified API.
-- **ARIA-first locators** — `{ role: 'button', name: 'Submit' }` works in Playwright, Puppeteer, and WebDriver. The `role` type is now first-class in `Locator`. See [Locators](/locators#aria-locators).
+- **ARIA-first locators** — `{ role: 'button', name: 'Submit' }` works in Playwright, Puppeteer, and WebDriver. `Locator` supports the `role` type. See [Locators](/locators#aria-locators).
 - **Locator DSL** — `locate(...)` gains `.withClass()`, `.not()` negation, raw-predicate helpers, and a `role` selector type.
 - **Workers** — the `event` dispatcher fires inside worker processes, so listeners and plugins observe parallel runs the same way they observe single-process runs.
 - **Path normalization** — file-path handling is normalized cross-platform; tests authored on Windows run unchanged on Linux/CI.

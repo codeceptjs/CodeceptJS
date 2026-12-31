@@ -1921,7 +1921,7 @@ per run and counts directly toward real-world startup latency.
 
 [1]: https://github.com/context-dot-dev/blood-browser
 
-[2]: https://codecept.io/alternative-browsers#blood-browser
+[2]: https://codecept.io/blood-browser#strengths
 
 [3]: https://github.com/context-dot-dev/blood-browser#quickstart
 
