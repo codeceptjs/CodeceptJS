@@ -396,29 +396,7 @@ For ad-hoc `run_code` / `snapshot` runs, only a single set of artifacts is produ
 
 ### `trace.md` shape
 
-```markdown
-# Test: Login functionality
-
-**Status**: failed
-**File**: tests/login_test.js
-
-## Steps
-
-1. **I.amOnPage("/login")** — passed (150ms)
-2. **I.fillField("#username", "user")** — passed (80ms)
-3. **I.click("#login")** — passed (100ms)
-4. **I.see("Welcome")** — failed (50ms)
-
-## Error
-
-Element "Welcome" not found
-
-## Artifacts
-
-- Screenshot: 0004_screenshot.png
-- HTML: 0004_page.html
-- ARIA: 0004_aria.txt
-```
+See [AI Trace](/aitrace#trace-file-format) for an example of `trace.md`.
 
 ## HTML formatting
 
@@ -458,7 +436,7 @@ Storage capture is **enabled** for `run_code`, `snapshot`, `run_step_by_step` fa
 ### Tests not found
 
 - Confirm the project's `tests:` glob in `codecept.conf.js` matches your files.
-- `list_tests` runs from the same project — if it returns `[]`, the config is the issue, not MCP.
+- `list_tests` runs from the same project — if it returns `[]`, check the config.
 
 ### Browser launch issues
 

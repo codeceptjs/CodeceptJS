@@ -8,6 +8,8 @@ title: Test Structure
 A CodeceptJS test file contains one **Feature** (suite) and one or more **Scenarios** (tests).
 
 ```js
+import { secret } from 'codeceptjs'
+
 Feature('User Authentication')
 
 Scenario('user logs in', ({ I }) => {

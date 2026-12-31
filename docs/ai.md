@@ -7,8 +7,6 @@ title: Testing with AI
 
 **CodeceptJS is the first open-source test automation framework with AI** features to improve the testing experience. CodeceptJS uses AI provider like OpenAI or Anthropic to auto-heal failing tests, assist in writing tests, and more...
 
-Think of it as your testing co-pilot built into the testing framework
-
 > This is guide on using AI features inside CodeceptJS. To control CodeceptJS via AI Agents, see [Agentic Testing Guide](/agents/).
 
 ## How AI Improves Automated Testing
@@ -29,13 +27,13 @@ CodeceptJS AI can do the following:
 
 ## How it works
 
-As we can't send a browser window with ChatGPT we are not be able to fully share the context. But we can chare HTML of the current page, which is quite enough to analyze and identify if a page contains an element which can be used in a test.
+As we can't send a browser window with ChatGPT we are not be able to fully share the context. But we can share HTML of the current page, which is quite enough to analyze and identify if a page contains an element which can be used in a test.
 
 AI providers have limits on input tokens but HTML pages can be huge. However, some information from a web page may be irrelevant for testing. For instance, if you test a blog, you won't need text contents of a post, as it can't be used in locators. That's why CodeceptJS sends HTML with **all non-interactive HTML elements removed**. So, only links, buttons, fields, etc will be sent to AI as a context. In case you have clickable `<div>` but with no `role="button"` it will be ignored. Also, we minify HTML before sending.
 
 Even though, the HTML is still quite big and may exceed the token limit. So we recommend using models with at least 16K input tokens, (approx. 50K of HTML text), which should be enough for most web pages. It is possible to strictly limit the size of HTML to not exceed tokens limit.
 
-> ❗AI features require sending HTML contents to AI provider. Choosing one may depend on the descurity policy of your company. Ask your security department which AI providers you can use.
+> ❗AI features require sending HTML contents to AI provider. Choosing one may depend on the security policy of your company. Ask your security department which AI providers you can use.
 
 ## Set up AI Provider
 
@@ -174,7 +172,7 @@ AI healing can solve exactly one problem: if a locator of an element has changed
 
 > You can define your own [heal recipes](./heal) that won't use AI to revive failing tests.
 
-Heal actions \*\*work only on actions like `click`, `fillField`, etc, and won't work on assertions, waiters, grabbers, etc. Assertions can't be guessed by AI, the same way as grabbers, as this may lead to unpredictable results.
+Heal actions work only on actions like `click`, `fillField`, etc, and won't work on assertions, waiters, grabbers, etc. Assertions can't be guessed by AI, the same way as grabbers, as this may lead to unpredictable results.
 
 If Heal plugin successfully fixes the step, it will print a suggested change at the end of execution. Take it as actionable advice and use it to update the codebase. Heal plugin is supposed to be used on CI, and works automatically without human assistance.
 
@@ -228,7 +226,7 @@ plugins: {
     analyze: 3,
     // group similar failures when 5 or more tests fail
     clusterize: 5,
-    // enable screenshot analysis (requires modal that can analyze  screenshots)
+    // enable screenshot analysis (requires a model that can analyze screenshots)
     vision: false
   }
 }
@@ -448,7 +446,9 @@ ai: {
 
 CodeceptJS uses three main prompts for AI features:
 
+- `writeStep` - writes steps from a request in the interactive shell
 - `healStep` - suggests fixes for failing tests
+- `generatePageObject` - builds a page object from the current page
 
 To customize a prompt, generate it using:
 

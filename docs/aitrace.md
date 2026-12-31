@@ -1,266 +1,131 @@
 ---
 permalink: /aitrace
-title: AI Trace Plugin
+title: What the Agent Sees (AI Trace)
 ---
 
-# AI Trace Plugin
+# What the Agent Sees (AI Trace)
 
-AI Trace Plugin generates AI-friendly trace files for debugging with AI agents like Claude Code.
+The `aiTrace` plugin saves the page to files after each step, and the agent reads the ones it needs. You can open the same files to see what the agent saw.
 
-When a test fails, you need to understand what went wrong: what the page looked like, what elements were present, what errors occurred, and what led to the failure. This plugin automatically captures all that information and organizes it in a format optimized for AI analysis.
+When an agent works through the [MCP server](/mcp), the plugin is on by default. For your own runs, enable it in `codecept.conf.js`:
 
-## Quick Start
-
-Enable the plugin in your `codecept.conf.js`:
-
-```javascript
-export const config = {
-  tests: './*_test.js',
-  output: './output',
-  helpers: {
-    Playwright: {
-      url: 'https://example.com',
-      // Optional: Enable HAR/trace for HTTP capture
-      recordHar: {
-        mode: 'minimal',
-        content: 'embed',
-      },
-      trace: 'on',
-      keepTraceForPassedTests: true,
-    },
-  },
-  plugins: {
-    aiTrace: {
-      enabled: true,
-    },
+```js
+plugins: {
+  aiTrace: {
+    enabled: true,
   },
 }
 ```
 
-Run tests:
+Or turn it on for one run:
 
 ```bash
-npx codeceptjs run
+npx codeceptjs run -p aiTrace
 ```
 
-After test execution, trace files are created in `output/trace_*/trace.md`.
+## What is saved
 
-## Artifacts Created
+Each test gets a folder in `output/`, such as `trace_Checkout__customer_pays_by_card_435bcdf6`. File names start with the step number and include the step name.
 
-For each test, a `trace_<sha256>` directory is created with the following files:
+| File | What is in it |
+|---|---|
+| `trace.md` | All steps with links to their files, and the error if the test failed |
+| `*_aria.txt` | ARIA snapshot: a short list of headings, fields and buttons with their names. Works in Playwright, Puppeteer and [agentic browsers](/alternative-browsers) |
+| `*_page.html` | The full page, one element per line. Scripts, styles and generated class names are removed, `id`, `role`, `aria-*` and `data-*` are kept |
+| `*_screenshot.png` | The page as you see it |
+| `*_console.json` | Browser console logs |
 
-**trace.md** - AI-friendly markdown file with test execution history
+Cookies and `localStorage` are not saved, because they rarely change between steps. Use the [`pageInfo` plugin](/plugins#pageinfo) for those.
 
-**0000_step_name_screenshot.png** - Screenshot for each step (file names include step names)
+## ARIA and HTML
 
-**0000_step_name_page.html** - Full HTML of the page at each step. Processed through a `minify -> clean -> beautify` pipeline so the file is multi-line indented, free of `<script>` / `<style>` / `<noscript>` content, free of inline `style=""` attributes, and free of trash class names (Tailwind utilities, framework-generated `v-*` / `ember-*`, hashed classes, scoped `xl:hidden`-style classes). Semantic attributes (`id`, `aria-*`, `data-*`, `role`, etc.) are preserved.
+Many tools give an agent only the ARIA snapshot, because it is small. For the [Bootstrap checkout page](https://getbootstrap.com/docs/5.3/examples/checkout/), it is 2.7 KB instead of 13.7 KB of HTML. The snapshot doesn't show everything. Here is a cart with a delete icon:
 
-**0000_step_name_aria.txt** - ARIA accessibility snapshot (AI-readable structure without HTML noise; Playwright only)
+```text
+- list:
+  - listitem:
+    - text: Blue shirt $20
+    - img
+- button "Checkout"
+```
 
-**0000_step_name_console.json** - Browser console logs, normalized to plain `{ type, text }` objects (Playwright `ConsoleMessage` instances are coerced via their `.type()` / `.text()` methods so the JSON file is genuinely useful — not full of empty objects).
+The snapshot shows the icon as `img`, with no sign that it can be clicked. The HTML of the same page has it:
 
-When HAR or trace recording is enabled in your helper config, links to those files are also included.
+```html
+<li>Blue shirt <span class="total">$20</span>
+  <div class="remove" data-test="remove-item" onclick="this.parentElement.remove()">
+```
 
-**Note:** Artifact files are named using step names for easier identification (e.g., `0000_I_see_Product_screenshot.png` instead of just `0000_screenshot.png`).
+The agent starts with ARIA and searches the HTML when something is missing. Here it can write a working step: `I.click('[data-test=remove-item]')`.
 
-**Storage state:** Cookies and `localStorage` are intentionally **not** captured per-step by `aiTrace` (they rarely change between actions, so per-step `_storage.json` files would be noise). Use the `pageInfo` plugin or the MCP `snapshot()` tool when you need a storage snapshot.
+You can help it: give icons and fields an `aria-label`. The agent finds them at once, and your tests get readable locators.
 
-## Trace File Format
+## Trace file format
 
-The `trace.md` file contains a structured execution log with links to all artifacts:
+`trace.md` is the file to open first:
 
 ```markdown
-file: /path/to/test.js
-name: My test scenario
-time: 3.45s
+file: /path/to/tests/checkout_test.js
+name: customer pays by card
+time: 1.41s
 ---
 
-I am on page "https://example.com"
-  > navigated to https://example.com/
-  > [HTML](./0000_I_am_on_page_https_example.com_page.html)
-  > [ARIA Snapshot](./0000_I_am_on_page_https_example.com_aria.txt)
-  > [Screenshot](./0000_I_am_on_page_https_example.com_screenshot.png)
-  > [Browser Logs](./0000_I_am_on_page_https_example.com_console.json) (7 entries)
-  > HTTP: see [HAR file](../har/...) for network requests
+Error: Clickable element "Place order" was not found by text|CSS|XPath
 
-I see "Welcome"
-  > navigated to https://example.com/
-  > [HTML](./0001_I_see_Welcome_page.html)
-  > [ARIA Snapshot](./0001_I_see_Welcome_aria.txt)
-  > [Screenshot](./0001_I_see_Welcome_screenshot.png)
-  > [Browser Logs](./0001_I_see_Welcome_console.json) (0 entries)
+---
+
+### Step 1: I am on page "/checkout"
+  > duration: 0.21s
+  > navigated to http://localhost:3000/checkout
+  > [HTML](./0000_I_am_on_page_checkout_page.html)
+  > [ARIA](./0000_I_am_on_page_checkout_aria.txt)
+  > [Screenshot](./0000_I_am_on_page_checkout_screenshot.png)
+  > [Browser Logs](./0000_I_am_on_page_checkout_console.json) (0 entries)
+
+### Step 2: I click "Place order"
+  > duration: 0.74s
+  ...
 ```
 
-Files are named with step descriptions for easier navigation and debugging.
+## Save less
 
-## Configuration
+By default every step of every test is saved. In long runs, choose what to keep:
 
-### Basic Configuration
+| Option | Default | What it does |
+|---|---|---|
+| `on` | `'step'` | `'fail'` saves only the failed step, `'test'` only the last step of each test |
+| `deleteSuccessful` | `false` | Delete traces of passed tests |
+| `ignoreSteps` | `[]` | Skip steps by name, such as `[/^grab/, /^wait/]` |
+| `captureHTML` | `true` | Save HTML |
+| `captureARIA` | `true` | Save ARIA snapshots |
+| `captureBrowserLogs` | `true` | Save console logs |
+| `captureDebugOutput` | `true` | Add CodeceptJS debug messages to `trace.md` |
+| `captureHTTP` | `true` | Link to HAR and Playwright trace files |
+| `fullPageScreenshots` | `false` | Save the whole page instead of the visible part |
+| `output` | `output` | Folder for traces |
 
-```javascript
-plugins: {
-  aiTrace: {
-    enabled: true,
-  }
-}
+For CI, keep failures only:
+
+```bash
+npx codeceptjs run -p aiTrace:on=fail
 ```
 
-### Advanced Configuration
+To include network requests, turn on recording in the Playwright helper. `captureHTTP` then adds links to these files:
 
-```javascript
-plugins: {
-  aiTrace: {
-    enabled: true,
-
-    // Artifact capture options
-    captureHTML: true,          // Save HTML for each step
-    captureARIA: true,          // Save ARIA snapshots
-    captureBrowserLogs: true,   // Save console logs
-    captureHTTP: true,          // Links to HAR/trace files
-    captureDebugOutput: true,   // CodeceptJS debug messages
-
-    // Screenshot options
-    fullPageScreenshots: false, // Full page or viewport only
-
-    // Output options
-    output: './output',         // Where to save traces
-    deleteSuccessful: false,    // Delete traces for passed tests
-
-    // Step filtering
-    ignoreSteps: [
-      /^grab/,                  // Ignore all grab* steps
-      /^wait/,                  // Ignore all wait* steps
-    ],
-  }
-}
-```
-
-### Configuration Options
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `enabled` | boolean | `false` | Enable/disable the plugin |
-| `captureHTML` | boolean | `true` | Capture HTML for each step |
-| `captureARIA` | boolean | `true` | Capture ARIA snapshots |
-| `captureBrowserLogs` | boolean | `true` | Capture browser console logs |
-| `captureHTTP` | boolean | `true` | Capture HTTP requests (requires HAR/trace) |
-| `captureDebugOutput` | boolean | `true` | Capture CodeceptJS debug output |
-| `fullPageScreenshots` | boolean | `false` | Use full page screenshots |
-| `output` | string | `'./output'` | Directory for trace files |
-| `deleteSuccessful` | boolean | `false` | Delete traces for passed tests |
-| `ignoreSteps` | array | `[]` | Steps to ignore (regex patterns) |
-
-## Best Practices
-
-### Optimize for Failing Tests
-
-Save disk space by only keeping traces for failed tests:
-
-```javascript
-plugins: {
-  aiTrace: {
-    enabled: true,
-    deleteSuccessful: true,  // Only keep failing tests
-  }
-}
-```
-
-### Ignore Noise
-
-Don't capture logs for `grab` and `wait` steps:
-
-```javascript
-plugins: {
-  aiTrace: {
-    enabled: true,
-    ignoreSteps: [/^grab/, /^wait/],
-  }
-}
-```
-
-### Selective Artifact Capture
-
-Capture only what you need to reduce file sizes:
-
-```javascript
-plugins: {
-  aiTrace: {
-    enabled: true,
-    captureHTML: false,        // Skip HTML (saves ~500KB per step)
-    captureARIA: true,         // Keep ARIA (only ~16KB)
-    captureBrowserLogs: false, // Skip console logs
-  }
-}
-```
-
-### Enable HTTP Capture
-
-For network debugging, enable HAR/trace in your helper:
-
-```javascript
+```js
 helpers: {
   Playwright: {
-    recordHar: {
-      mode: 'minimal',
-      content: 'embed',
-    },
+    recordHar: { mode: 'minimal', content: 'embed' },
     trace: 'on',
     keepTraceForPassedTests: true,
   },
-  plugins: {
-    aiTrace: {
-      enabled: true,
-      captureHTTP: true,  // Links to HAR/trace files
-    },
-  },
 }
 ```
 
-## Using with AI Agents
+## Private data
 
-The trace format is optimized for AI agents like Claude Code. When debugging a failing test, just point the AI agent to the `trace.md` file - it will read the file and all linked artifacts automatically to analyze the failure.
+The agent sends the files it reads to its AI provider. They contain everything that was on the page:
 
-## Troubleshooting
-
-### No trace files created
-
-**Possible causes:**
-1. Plugin not enabled
-2. No steps executed
-3. Tests skipped
-
-**Solution:**
-```bash
-# Check if plugin is enabled
-grep -A 5 "aiTrace" codecept.conf.js
-
-# Run with verbose output
-npx codeceptjs run --verbose
-```
-
-### ARIA snapshots missing
-
-**Possible cause:** Helper doesn't support `grabAriaSnapshot`
-
-**Solution:** Use Playwright or update to latest CodeceptJS
-
-### HAR files missing
-
-**Possible cause:** HAR/trace not enabled in helper config
-
-**Solution:**
-```javascript
-helpers: {
-  Playwright: {
-    recordHar: { mode: 'minimal' },
-    trace: 'on',
-  },
-}
-```
-
-## Related
-
-- [AI Features](/ai) - AI-powered testing features
-- [Plugins](/plugins) - All available plugins
-- [Configuration](/configuration) - General configuration
-- [Playwright Helper](/playwright) - Playwright-specific configuration
+- Use test accounts without data of real customers.
+- Wrap passwords in [`secret()`](/secrets), so they don't appear in logs.
+- Keep `output/` out of git.

@@ -37,6 +37,14 @@ node run-bench.mjs
 | Moli | 1.39 s | 3.3x faster | 40–80 ms | 86 MB | 79 MB |
 | Playwright | 4.62 s | 1.0x | 150–775 ms | 1.4 GB | 368 MB |
 
+[Bloodcept](https://github.com/codeceptjs/bloodcept) has the test runner inside, so `run-bench.mjs` does not start it. Run it on the Playwright config:
+
+```sh
+SITE_URL=http://127.0.0.1:8000 bloodcept run -c codecept.playwright.bench.js
+```
+
+On 2026-12-31 (version 0.1.0, same CPU, 5 runs) it took 1.48 s vs 4.78 s for Playwright. The whole run, test runner included, peaked at 168 MB of RSS vs 1.9 GB for Node.js with Playwright.
+
 Kitesurf was not part of this run. On 2026-11-15 (version 2026.11.9, local `wrangler dev`) it took 5.99 s against 5.65 s for Playwright, with 1.7 GB peak memory. That excludes its engine startup (about 25 s cold), since the helper attaches to a running engine.
 
 The pages of this suite are small. On a React 18 page that renders a 1000-row table, with 5 scenarios of 5 full re-renders each (3 runs), the order changes:

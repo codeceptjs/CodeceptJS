@@ -80,7 +80,7 @@ Checkout never loaded after login
   element (#checkout) still not visible after 10 sec
 ```
 
-It works for any step, not only assertions, and combines with other step options: `step.timeout(5).customMessage('...')`.
+It works for any step and combines with other step options: `step.timeout(5).customMessage('...')`.
 
 ## Custom Assertions
 
@@ -90,7 +90,7 @@ Reach for a custom assertion when a check is:
 
 - **Repeated across tests** — "is this table sorted?", "does this response match our Order schema?"
 - **Domain-specific** — "is the cart total equal to the sum of its items plus tax?"
-- **Structural, not textual** — shape of a JSON payload, ordering of a list, layout of elements
+- **Structural** — shape of a JSON payload, ordering of a list, layout of elements
 - **Too noisy with built-ins** — chains of `I.see` calls that obscure intent
 
 Four options, from least setup to most:
@@ -368,7 +368,7 @@ I.expectEqual(box.y, 0)
 
 ## Soft Assertions
 
-Use a soft assertion when one scenario needs to check many independent facts and you want to see **every** failure in one run, not just the first.
+Use a soft assertion when one scenario needs to check many independent facts and you want to see **every** failure in one run.
 
 CodeceptJS provides `hopeThat` from `codeceptjs/effects`. It wraps a block of `I.*` steps:
 
@@ -423,7 +423,7 @@ A [decision model](https://openrouter.ai/models?output_modalities=decisions), li
 
 - **Fast.** One request returns in a fraction of a second, so a decision step runs about as fast as a regular browser step.
 - **Cost-efficient.** A request costs a fraction of a cent. You can run decision assertions in every CI build.
-- **Reliable.** The answer is a probability, not free text. There is nothing to parse, and you choose how confident the model must be for the step to pass.
+- **Reliable.** The answer is a probability, so there is nothing to parse, and you choose how confident the model must be for the step to pass.
 
 Configure the decision model in `ai.decisionModel` as described in [Configure Decision Models](/ai#configure-decision-models), and enable the helper next to your browser helper:
 

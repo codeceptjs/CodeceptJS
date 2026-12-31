@@ -5,12 +5,12 @@ title: Continuous Integration
 
 # Continuous Integration
 
-CodeceptJS runs in any CI that can install Node.js. This page covers the setup, then provides ready-to-use configs for the major CI systems.
+CodeceptJS runs in any CI that can install Node.js. To run tests without Node.js, see [Testing with Bloodcept](/bloodcept). This page covers the setup, then provides ready-to-use configs for the major CI systems.
 
 ## Setup
 
 - **Node.js 22.12 or newer** — install it on the runner (`actions/setup-node`, the `node:22` image, `NodeTool@0` on Azure). Examples below use Node 22.
-- **Headless** — `codecept.conf.js` must contain `setHeadlessWhen(process.env.HEADLESS || process.env.CI)`. `codeceptjs init` adds it; since CI sets `CI=true`, the suite runs headless automatically.
+- **Headless** — `codecept.conf.js` must contain `setHeadlessWhen(process.env.HEADLESS || process.env.CI)`. `codeceptjs init` adds only the `HEADLESS` part, add `process.env.CI` yourself. CI sets `CI=true`, so the suite then runs headless automatically.
 
   ```js
   import { setHeadlessWhen } from '@codeceptjs/configure'

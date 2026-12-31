@@ -97,7 +97,7 @@ export const config = {
 }
 ```
 
-See [Alternative Browser Engines](/alternative-browsers) for connection modes and limitations, and the [Obscura helper reference](/helpers/obscura) for every option.
+See [Testing with Obscura](/obscura) for connection modes and limitations, and the [Obscura helper reference](/helpers/obscura) for every option.
 
 ## Lightpanda (experimental)
 
@@ -113,11 +113,11 @@ export const config = {
 }
 ```
 
-See [Alternative Browser Engines](/alternative-browsers) for running an existing Playwright suite on Lightpanda.
+See [Testing with Agentic Browsers](/alternative-browsers) for running an existing Playwright suite on Lightpanda.
 
 ## Moli (experimental)
 
-Moli is a headless browser for automation that runs your app's JavaScript in V8 and skips layout and painting. Install it following the [official instructions](https://github.com/lexmount/moli#direct-installation), then enable the helper:
+Moli is a headless browser for automation that runs your app's JavaScript in V8 and renders pages, so screenshots work. Install it following the [official instructions](https://github.com/lexmount/moli#direct-installation), then enable the helper:
 
 ```js
 export const config = {
@@ -129,7 +129,7 @@ export const config = {
 }
 ```
 
-See [Alternative Browser Engines](/alternative-browsers) for running an existing Playwright suite on Moli.
+See [Testing with Agentic Browsers](/alternative-browsers) for running an existing Playwright suite on Moli.
 
 ## Blood Browser (experimental)
 
@@ -145,7 +145,7 @@ export const config = {
 }
 ```
 
-See [Alternative Browser Engines](/alternative-browsers) for running an existing Playwright suite on Blood Browser.
+See [Testing with Agentic Browsers](/alternative-browsers) for running an existing Playwright suite on Blood Browser.
 
 ## Appium (mobile)
 

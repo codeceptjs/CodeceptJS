@@ -12,6 +12,8 @@ The `auth` plugin logs a user in once and reuses that session for every test tha
 Enable the plugin in `codecept.conf.js` and define one user with `login` and `check` functions:
 
 ```js
+import { secret } from 'codeceptjs'
+
 plugins: {
   auth: {
     enabled: true,
