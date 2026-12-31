@@ -899,6 +899,42 @@ describe('Playwright', function () {
       await I.dontSeeInField('select2', 'not seen three')
       await I.seeInField('select2', 'see test three')
     })
+
+    const expectToFail = async fn => {
+      let error
+      try {
+        await fn()
+      } catch (err) {
+        error = err
+      }
+      expect(error).to.be.instanceOf(AssertionFailedError)
+    }
+
+    it('should fail when the value of a select does not match', async () => {
+      await I.amOnPage('/form/field_values')
+      await expectToFail(() => I.seeInField('select1', 'not seen one'))
+      await expectToFail(() => I.dontSeeInField('select1', 'see test one'))
+      await expectToFail(() => I.seeInField('select2', 'not seen one'))
+      await expectToFail(() => I.dontSeeInField('select2', 'see test two'))
+    })
+
+    it('should check the value of a select after an option is selected', async () => {
+      await I.amOnPage('/form/select')
+      await I.selectOption('Select your age', '21-60')
+      await I.seeInField('Select your age', 'adult')
+      await expectToFail(() => I.seeInField('Select your age', 'oldfag'))
+    })
+
+    it('should check values in a select with multiple="multiple"', async () => {
+      await I.amOnPage('/form/select_multiple')
+      await I.seeInField('What do you like the most?', '')
+      await I.dontSeeInField('What do you like the most?', 'play')
+      await I.selectOption('What do you like the most?', ['Play Video Games', 'Have Sex'])
+      await I.seeInField('What do you like the most?', 'play')
+      await I.seeInField('What do you like the most?', 'adult')
+      await expectToFail(() => I.seeInField('What do you like the most?', 'eat'))
+      await expectToFail(() => I.dontSeeInField('What do you like the most?', 'adult'))
+    })
   })
 
   describe('#clearField', () => {
