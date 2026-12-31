@@ -246,23 +246,25 @@ I.see('0 items left', '.todo-count')
 ### Each Element <Badge text="Since 3.3" type="warning"/>
 
 Usually, CodeceptJS performs an action on the first matched element.
-In case you want to do an action on each element found, use the special function `eachElement` which comes from [eachElement](https://codecept.io/plugins/#eachelement) plugin.
+In case you want to do an action on each element found, use the special function `eachElement` which comes from `codeceptjs/els`.
 
-`eachElement` function matches all elements by locator and performs a callback on each of those element. A callback function receives [ElementHandle instance](https://playwright.dev/docs/api/class-elementhandle) from Playwright API. `eachElement` may perform arbitrary actions on a page, so the first argument should by a description of the actions performed. This description will be used for logging purposes.
+`eachElement` function matches all elements by locator and performs a callback on each of those element. A callback function receives a [WebElement](/web-element). `eachElement` may perform arbitrary actions on a page, so the first argument should by a description of the actions performed. This description will be used for logging purposes.
 
 Usage example
 
 ```js
+import { eachElement } from 'codeceptjs/els'
+
 await eachElement(
   'tick all checkboxes',
   'input.custom-checkbox',
   async (el, index) => {
-    await el.check();
-  });
+    await el.click();
+  }
 );
 ```
 
-> ℹ Learn more about [eachElement plugin](/plugins/#eachelement)
+> ℹ Learn more about [eachElement](/els#eachelement)
 
 ## Multi Session Testing
 
