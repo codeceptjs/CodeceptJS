@@ -61,4 +61,10 @@ describe('aria', () => {
     expect(compacted).to.include('text: buy milk')
     expect(compacted).to.include('text: 1 item left!')
   })
+
+  it('keeps headings, images and other named nodes when compacting', () => {
+    const snapshot = ['- heading "Payment failed" [level=1]', '- img "Visa card"', '- progressbar "Uploading"', '- table:', '  - row "Total $20"'].join('\n')
+    expect(compactAriaSnapshot(snapshot)).to.equal(snapshot)
+    expect(compactAriaSnapshot('- table:\n  - row\n- img ""')).to.equal('')
+  })
 })
