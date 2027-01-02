@@ -920,6 +920,14 @@ describe('Locator', () => {
       expect(xpath.select(Locator.build('a').withAttrEndsWith('href', "it's").toXPath(), quotesDoc)).to.have.length(1)
       expect(xpath.select(Locator.build('a').withAttrContains('href', "it's").toXPath(), quotesDoc)).to.have.length(1)
     })
+
+    it('should find element by CSS with a single quote in the attribute value', () => {
+      const selectors = [`[href="https://example.com/it's"]`, `[href='https://example.com/it\\'s']`, `[href^="https://example.com/it'"]`, `[href$="it's"]`, `[href*="it's"]:last-child`, `[href$='it\\'s']:last-child`]
+      for (const css of selectors) {
+        const l = Locator.build(css).withText('link')
+        expect(xpath.select(l.toXPath(), quotesDoc)).to.have.length(1, l.toXPath())
+      }
+    })
   })
 
   describe('Locator.clickable.self', () => {
