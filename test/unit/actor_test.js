@@ -107,6 +107,24 @@ describe('Actor', () => {
     expect(I.customStep()).toEqual(3)
   })
 
+  it('should keep the arguments of each call of a custom step', async () => {
+    actor(
+      {
+        greet(name) {
+          this.hello(name)
+        },
+      },
+      container,
+    )
+    const steps = []
+    event.dispatcher.on(event.step.started, step => steps.push(`${step.metaStep} > ${step}`))
+    recorder.start()
+    I.greet('first')
+    I.greet('second')
+    await recorder.promise()
+    expect(steps).toEqual(['I greet "first" > I hello "first"', 'I greet "second" > I hello "second"'])
+  })
+
   it('should correct add translation for step from Helper', () => {
     expect(I).toHaveProperty('привет')
   })
