@@ -19,6 +19,7 @@ CodeceptJS runs in any CI that can install Node.js. This page covers the setup, 
   ```
 
   Override the browser or viewport per run with the [`browser` plugin](/plugins#browser): `-p browser:browser=firefox:windowSize=1280x1024`.
+- **Application** — set [`webServer`](/web-server) in the config to start the app before the tests and stop it after them.
 - **Artifacts** — enable the on-failure capture plugins:
 
   ```js
